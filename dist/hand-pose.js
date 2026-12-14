@@ -6,6 +6,10 @@ export function automaticHands(person){
  return !person.fingers&&(!person.hands||Object.values(person.hands).every(v=>v===100));
 }
 export const relaxedGrip=24;
+export function motionGrip(person,name){
+ if(person.model!=='maleA')return name==='idle'?relaxedGrip:100;
+ return ({idle:27,walk:54,run:74,jump:47,leap:56,leapMirror:56})[name]??100;
+}
 
 // Derive the flexion plane from each bind-pose palm, not world-down: the two
 // Body figures have different wrist rolls. Store axes locally for walking too.
@@ -36,15 +40,22 @@ export function applyHandPose(figure,person,automaticGrip){
   const saved=person.handPose?.[side]?.joints?.[finger+segment];
   if(Array.isArray(saved)&&saved.length===4&&saved.every(Number.isFinite)&&Math.hypot(...saved)>.1){bone.quaternion.copy(rest).multiply(basis).multiply(rotation.fromArray(saved).normalize()).multiply(basis.clone().invert()).normalize();continue;}
   if(preserve)continue;
-  const auto=automaticHands(person),grip=auto?(automaticGrip??person.motionPose?.handGrip??(person.pose==='walk'?100:relaxedGrip)):person.fingers?.[side]?.[finger]??person.hands?.[side];if(!Number.isFinite(grip))continue;
-  bone.quaternion.copy(rest).multiply(rotation.setFromAxisAngle(axis,T.MathUtils.degToRad(degrees*T.MathUtils.clamp(grip,0,100)/100)));
+  const auto=automaticHands(person),grip=auto?(automaticGrip??person.motionPose?.handGrip??motionGrip(person,person.pose==='walk'?'walk':'idle')):person.fingers?.[side]?.[finger]??person.hands?.[side];if(!Number.isFinite(grip))continue;
+  const amount=T.MathUtils.clamp(grip,0,100)/100;
+  bone.quaternion.copy(rest);
+  if(person.model==='maleA'&&segment===1){
+   const gather={Index:13,Middle:4,Ring:-3,Pinky:-6,Thumb:0}[finger];
+   const palm=new T.Vector3(0,1,0).applyQuaternion(basis);
+   bone.quaternion.multiply(rotation.setFromAxisAngle(palm,T.MathUtils.degToRad((side==='left'?-1:1)*gather*amount)));
+  }
+  bone.quaternion.multiply(rotation.setFromAxisAngle(axis,T.MathUtils.degToRad(degrees*amount*(person.model==='maleA'&&finger==='Thumb'&&segment===1?.48:1))));
  }
 }
 // Keep relaxed wrists beside the thighs. Female idle has a narrower, slightly
 // asymmetric arm line; the male clearance remains unchanged. Manual arms win.
 export function clearIdleHands(figure,person,weight=1){
  if(person.motionPose?.preserveHands)return;
- if(!['bodychan','bodykun'].includes(person.model)||weight<=0)return;
+ if(!['bodychan','bodykun','bodychanFit','bodykunFit'].includes(person.model)||weight<=0)return;
  const bones=figure.userData.motionRig?.bones;if(!bones)return;
  figure.updateMatrixWorld(true);
  const local=b=>figure.worldToLocal(b.getWorldPosition(new T.Vector3()));
@@ -55,7 +66,7 @@ export function clearIdleHands(figure,person,weight=1){
   const arm=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'],leg=bones[side+'UpLeg'];if(!arm||!fore||!hand||!leg)continue;
   const a=local(arm),b=local(fore),c=local(hand),hip=local(leg);
   if(c.y>hip.y+.1||c.y<hip.y-.55||Math.abs(c.z-hip.z)>.2)continue;
-  const female=person.model==='bodychan',minimum=Math.abs(hip.x)+(female?(sign===1?.135:.14):.18),delta=(female?minimum-sign*c.x:Math.max(0,minimum-sign*c.x))*weight;
+  const female=person.model.startsWith('bodychan'),minimum=Math.abs(hip.x)+(female?(sign===1?.135:.14):.18),delta=(female?minimum-sign*c.x:Math.max(0,minimum-sign*c.x))*weight;
   if(Math.abs(delta)<.00001)continue;
   const target=c.clone();target.x+=sign*delta;
   const [mid,end]=solveLimb(a.toArray(),b.toArray(),c.toArray(),target.toArray());aim(arm,fore,mid);aim(fore,hand,end);

@@ -1,3 +1,4 @@
+import {pixelIcon} from './pixel-icons.js';
 import {librarySplit} from './library-split.js?v=20261029-controls2';
 import {motionLabel} from './motion-labels.js?v=20261029-equipment4';
 import * as T from 'three';
@@ -19,7 +20,7 @@ export class ScenePoseLibrary{
  constructor(movement){
   this.m=movement;this.e=movement.e;this.store=new PoseLibraryStore();this.thumbs=new PoseThumbnails();this.cardsToken=0;this.images=new Map();this.thumbQueue=[];this.selected=null;
   const css=el('link');css.rel='stylesheet';css.href=new URL('./pose-library.css?v=20261029-preview3',import.meta.url).href;document.head.append(css);
-  this.launch=button('',()=>this.open('motion'));this.launch.id='openPoseLibrary';this.launch.className='pose-library-launch';this.launch.setAttribute('aria-label','움직임 라이브러리 열기');this.launch.setAttribute('aria-controls','poseLibrary');this.launch.setAttribute('aria-expanded','false');this.count=el('span','불러오는 중','library-count');this.launch.append(el('b','움직임 라이브러리 · 포즈집'),this.count,el('small','썸네일 · 장르 검색 · 동작 콤보'));document.getElementById('dockPropsToggle').before(this.launch);this.launch.classList.add('library-icon-launch');this.launch.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="20" cy="5" r="3"/><path d="m7 12 8-3 6 4 7-3M15 9l-3 9 8 4-3 8M12 18l-6 7H2M21 13l-3 5"/></svg>');
+  this.launch=button('',()=>this.open('motion'));this.launch.id='openPoseLibrary';this.launch.className='pose-library-launch';this.launch.setAttribute('aria-label','움직임 라이브러리 열기');this.launch.setAttribute('aria-controls','poseLibrary');this.launch.setAttribute('aria-expanded','false');this.count=el('span','불러오는 중','library-count');this.launch.append(el('b','움직임 라이브러리 · 포즈집'),this.count,el('small','썸네일 · 장르 검색 · 동작 콤보'));document.getElementById('dockPropsToggle').before(this.launch);this.launch.classList.add('library-icon-launch');this.launch.insertAdjacentHTML('afterbegin',pixelIcon('run'));
   const layout=this.workspace=document.querySelector('#sceneDialog .scene-layout');layout.classList.add('pose-library-layout');
   this.toggle=button('‹',()=>this.panel.hidden?this.open():this.close());this.toggle.className='pose-library-toggle';this.toggle.setAttribute('aria-label','포즈집 펼치기');this.toggle.setAttribute('aria-expanded','false');this.toggle.setAttribute('aria-controls','poseLibrary');layout.append(this.toggle);
   const p=this.panel=el('section',null,'pose-library');p.id='poseLibrary';p.hidden=true;p.setAttribute('role','region');p.setAttribute('aria-label','포즈집');layout.append(p);

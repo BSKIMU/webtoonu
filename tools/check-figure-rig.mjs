@@ -18,7 +18,13 @@ export function checkFigureRig(T,api,joints,model){
    }
   });return result;
  };
- if(model!=='mixamo'){
+ if(model==='maleA'){
+  assert.equal(Object.keys(rig.bones).length,60);
+  assert.equal(rig.fingers.length,30);
+  for(const side of ['Left','Right']){
+   assert(pos(rig.bones[side+'Arm']).y>pos(rig.bones[side+'Hand']).y,'Male A relaxed arms');
+  }
+ }else if(model!=='mixamo'){
   assert.equal(Object.keys(rig.bones).length,62);
   assert.equal(rig.fingers.length,30,'All ten fingers have three controllable joints');
   const bind=movementModel(p),bones={};bind.traverse(o=>{if(o.isBone)bones[o.name.replace('mixamorig','')]=o;});

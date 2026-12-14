@@ -1,18 +1,9 @@
+import {pixelIcon} from './pixel-icons.js';
 import {setupSceneSplitter} from './scene-splitter.js?v=20261026-walk2';
-const tabIcons={
- '인물':'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 21v-3a8 8 0 0 1 16 0v3z',
- '소품':'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',
- '배경':'M2 4h20v16H2zM3 18l6-7 4 4 3-3 6 7M16 7h1',
- '움직임':'M15 3a1.5 1.5 0 1 0 .1 0M5 13l4-5 5 1 3 4h4M13 10l-3 6-7 4m8-5 5 2 2 5',
- '카메라':'M2 7h5l2-3h6l2 3h5v13H2zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
- '스타일':'m4 16 12-12 4 4L8 20l-6 2zM14 6l4 4',
- '톤·렌더':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18m3-16v14m3-12v10',
- '광원':'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
- '레이어':'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'
-};
+const tabIcons={'인물':'person','소품':'inline-scene','배경':'landscape','움직임':'run','카메라':'camera','스타일':'draw','톤·렌더':'tone','광원':'sun','의상':'shirt','레이어':'layers'};
 export function sceneTab(name,panel,onOpen){
  const tabs=document.querySelector('.scene-tabs'),button=document.createElement('button');
- button.title=name;button.setAttribute('aria-label',name);button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+tabIcons[name]+'"/></svg>';button.append(name);
+ button.title=name;button.setAttribute('aria-label',name);button.innerHTML=pixelIcon(tabIcons[name]);button.append(name);
  button.onclick=()=>{
   for(const item of tabs.parentElement.querySelectorAll('.scene-property-group'))item.hidden=item!==panel;
   for(const tab of tabs.children)tab.classList.toggle('active',tab===button);

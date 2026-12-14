@@ -74,6 +74,13 @@ export class SceneMovement{
  sync(){const s=this.settings();for(const [id,key]of speeds){$(id).value=s[key];$(id+'Value').textContent=$(id).value+' m/s';}$('moveFollow').checked=s.follow;$('movementStop').disabled=!this.engaged;const icon=$('cameraMovement');if(icon){icon.classList.toggle('active',this.engaged);icon.setAttribute('aria-pressed',String(this.engaged));}this.e.gizmo.transform.enabled=!this.engaged&&!this.e.fly?.active;$('sceneDialog').classList.toggle('movement-active',this.engaged);this.e.gizmo.sync();}
  async start(){
   const e=this.e;
+  const selected=e.state?.people[e.index];
+  const ready=selected&&e.models?.readyFor?.(selected);
+  if(ready){
+   const token=this.startToken;
+   try{await ready;}catch{return;}
+   if(token!==this.startToken||!e.isOpen||e.state.people[e.index]!==selected)return;
+  }
   if(this.active){e.renderer.domElement.focus({preventScroll:true});return;}
   if(this.starting||!e.isOpen||e.gizmo.transform.dragging)return;
   e.gizmo.keyboard?.finish(false);e.gizmo.quick?.cancel();

@@ -1,3 +1,7 @@
+import {rigMaleHands} from './male-fingers.js';
+import {bodyKey,bindFit,loadFit} from './body-fit.js';
+import {fitSneakers} from './posefold-sneaker.js';
+import {dress,loadOutfit,updateOutfit} from './posefold.js';
 import {updatePhone} from './scene-phone.js?v=20261025-release1';
 import {jointBones,limitJoint} from './joint-pose.js?v=20261031-stable';
 import {followRaisedArms} from './shoulder-follow.js?v=20261031-shoulder1';
@@ -6,8 +10,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {solveLimb} from './pose-math.js?v=20261025-release1';
-export const figureModels={bodychan:'여성',bodykun:'남성',mixamo:'Mixamo'};
-export const figureHeights={bodychan:165,bodykun:180,mixamo:175};
+export const figureModels={bodychan:'여성',bodykun:'남성',mixamo:'Mixamo',maleA:'Male A'};
+export const figureHeights={bodychan:165,bodykun:180,mixamo:175,maleA:190};
 export const customFigures=new Map();
 let catalogPending;
 export function registerCharacter(entry){
@@ -19,11 +23,13 @@ export async function refreshCharacterCatalog(){
  return catalogPending;
 }
 const templates=new Map(),pending=new Map();
+let maleDisplay;
 export const hasFigureModel=p=>Object.hasOwn(figureModels,p?.model);
 export const defaultPerson=(model='bodychan')=>({model,x:0,z:0,rotation:0,height:figureHeights[model],pose:'stand'});
 export function seedFigure(c){if(!c.scene.people.length){c.scene.people=[defaultPerson()];if(c.scene.asset==='empty'){c.scene.camera=[.3,1.2,2.8];c.scene.target=[0,.9,0];}}return c;}
 export function setFigureModel(person,model){
  if(!Object.hasOwn(figureModels,model)||person.model===model)return false;
+ if(bodyKey(person.model)===bodyKey(model)){person.model=model;return true;}
  person.model=model;person.height=figureHeights[model];person.pose='stand';
  // Frozen local transforms belong to their original skeleton and proportions.
  for(const key of ['motionPose','joints','targets','jointLocks','hands','fingers','handMode'])delete person[key];
@@ -31,6 +37,11 @@ export function setFigureModel(person,model){
 }
 export async function loadFigureModel(key){
   if(templates.has(key))return;
+  const base=bodyKey(key);
+  if(base!==key){
+   await Promise.all([loadFigureModel(base),loadFit(key)]);
+   templates.set(key,templates.get(base));return;
+  }
   const custom=customFigures.get(key),url=custom?custom.url:new URL(`./assets/${key}.glb${key==='bodykun'?'?v=20261027-body-restore1':''}`,import.meta.url).href;
   if(!Object.hasOwn(figureModels,key))throw Error('로컬 캐릭터 파일을 찾지 못했습니다.');
   if(!pending.has(key))pending.set(key,new GLTFLoader().loadAsync(url).then(g=>{
@@ -41,8 +52,8 @@ export async function loadFigureModel(key){
   await pending.get(key);
 }
 export async function loadMannequin(people=[]){
- await refreshCharacterCatalog();
- await Promise.all([...new Set(['bodychan','bodykun','mixamo',...people.map(p=>p.model).filter(key=>key?.startsWith('custom-'))])].map(loadFigureModel));
+ await Promise.all([refreshCharacterCatalog(),...people.filter(p=>p.model==='maleA').map(p=>loadOutfit(p.outfit).catch(error=>console.warn("PoseFold",error)))]);
+ await Promise.all([...new Set(['bodychan','bodykun','mixamo','maleA',...people.map(p=>p.model).filter(key=>key?.startsWith('custom-')||bodyKey(key)!==key)])].map(loadFigureModel));
 }
 // Pose Lab retargets from the bind pose in world metres, independently of the displayed pose.
 export function movementModel(p){
@@ -53,20 +64,51 @@ export function movementModel(p){
  model.position.multiply(scale);model.scale.multiply(scale);model.updateMatrixWorld(true);return model;
 }
 export function mannequin(p,i){
- const template=templates.get(p.model);
+ let template=templates.get(p.model);
  if(!template)return null;
+ if(p.model==='maleA'){
+  if(!maleDisplay){
+   const display=clone(template);
+   display.traverse(o=>{if(o.isSkinnedMesh)o.geometry=o.geometry.clone();});
+   rigMaleHands(display);
+   maleDisplay=display;
+  }
+  template=maleDisplay;
+ }
  const g=new T.Group(),model=clone(template);g.add(model);g.userData.person=i;g.userData.landmarks={};
  model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();o.frustumCulled=false;}});
+
  g.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(g);model.scale.multiplyScalar(1.75/(bounds.max.y-bounds.min.y));g.updateMatrixWorld(true);const box=new T.Box3().setFromObject(g);model.position.y-=box.min.y;if(p.pose==='sit')model.position.y-=.4;
  const bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace('mixamorig','')]=o;});
+ if(bodyKey(p.model)!==p.model)bindFit(g,p.model,model,bones);
+ if(p.model==='maleA'&&p.outfit?.shoes==='canvas')fitSneakers(model,bones,p.outfit.shoeColor);
  const fingers=createHandRig(bones);
  for(const [key,name]of Object.entries({leftShoulder:'LeftArm',rightShoulder:'RightArm',leftHip:'LeftUpLeg',rightHip:'RightUpLeg',leftElbow:'LeftForeArm',rightElbow:'RightForeArm',leftKnee:'LeftLeg',rightKnee:'RightLeg',head:'Head',chest:'Spine2',abdomen:'Spine',pelvis:'Hips'})){const hit=new T.Mesh(new T.SphereGeometry(.024,16,12),new T.MeshBasicMaterial({color:0x9e8bdf,transparent:true,opacity:.65,depthWrite:false,depthTest:false}));hit.userData.part=key;hit.userData.poseMarker=true;g.add(hit);g.userData.landmarks[key]=[0,0,0];}
  const pos=b=>{g.updateMatrixWorld(true);return b.getWorldPosition(new T.Vector3());};
  function aim(b,end,target){const start=pos(b),dir=pos(end).sub(start).normalize(),to=new T.Vector3(...target).sub(start).normalize(),world=b.getWorldQuaternion(new T.Quaternion()),parent=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.copy(parent.invert().multiply(new T.Quaternion().setFromUnitVectors(dir,to).multiply(world)));g.updateMatrixWorld(true);}
+ const formal=p.model==='maleA'&&p.pose==='stand'&&!p.motionPose?
+  (p.outfit?.top==='suit'?1:p.outfit?.top==='shirt'?.78:0):0;
+ const fleeceRest=p.model==='maleA'&&p.pose==='stand'&&!p.motionPose&&['ziphood','zipraised'].includes(p.outfit?.top);
+ const hanging=fleeceRest?.73:formal&&['tailored','open'].includes(p.outfit.quality)?formal:0;
+ if(formal){
+  // Open the upper chest while preserving the head's viewing direction.
+  for(const [key,angle] of [['Spine1',-.025],['Spine2',-.039],['Neck',.064]]){
+   const b=bones[key],parent=b.parent.getWorldQuaternion(new T.Quaternion());
+   const axis=new T.Vector3(1,0,0).applyQuaternion(parent.invert());
+   b.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,angle*formal));
+   g.updateMatrixWorld(true);
+  }
+ }
  for(const [side,sign] of [['Left',1],['Right',-1]]){
   const arm=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'],leg=bones[side+'UpLeg'],knee=bones[side+'Leg'],foot=bones[side+'Foot'];
-  const relaxed=p.model==='bodychan';
-  let a=pos(arm);aim(arm,fore,[a.x+sign*(relaxed?(sign===1?.05:.06):.07),a.y-.3,a.z+.015]);a=pos(fore);aim(fore,hand,[a.x+sign*(relaxed?.025:p.model==='bodykun'?.01:-.01),a.y-.28,a.z+(relaxed?(sign===1?.035:.045):.055)]);
+  const relaxed=bodyKey(p.model)==='bodychan';
+  // Open the resting clavicles, keeping captured motion on its own axes.
+  const open=p.model==='maleA'&&p.pose==='stand'&&!p.motionPose;
+  if(open){
+   const pivot=pos(arm);
+   aim(bones[side+'Shoulder'],arm,[pivot.x,pivot.y+.009+.006*formal-.022*hanging,pivot.z-.012-.016*formal+.012*hanging]);
+  }
+  let a=pos(arm);aim(arm,fore,[a.x+sign*(relaxed?(sign===1?.05:.06):.07-.026*hanging),a.y-.3,a.z+(open?.004+.013*formal:.015)]);a=pos(fore);aim(fore,hand,[a.x+sign*(relaxed?.025:bodyKey(p.model)==='bodykun'?.01:-.01+.003*hanging),a.y-.28,a.z+(relaxed?(sign===1?.035:.045):.055+.016*formal-.019*hanging)]);
   if(p.pose==='reach'&&sign===1){a=pos(arm);aim(arm,fore,[a.x+.4,a.y,a.z+.1]);a=pos(fore);aim(fore,hand,[a.x+.3,a.y,a.z]);}
   if(p.pose==='walk'){a=pos(leg);aim(leg,knee,[a.x,a.y-.45,a.z+sign*.22]);a=pos(arm);aim(arm,fore,[a.x+sign*.08,a.y-.3,a.z-sign*.15]);}
   if(p.pose==='sit'){a=pos(leg);aim(leg,knee,[a.x,a.y-.04,a.z+.45]);a=pos(knee);aim(knee,foot,[a.x,a.y-.45,a.z]);}
@@ -76,12 +118,13 @@ export function mannequin(p,i){
   }
  }
  g.userData.baseModel=p.model;g.userData.basePose=p.pose;g.userData.motionRig={bones,model,fingers,jointFrames:Object.fromEntries(Object.entries(bones).map(([name,b])=>[name,b.parent.getWorldQuaternion(new T.Quaternion())])),transforms:Object.fromEntries(Object.entries(bones).map(([name,b])=>[name,{p:b.position.clone(),s:b.scale.clone()}])),modelBase:{p:model.position.clone(),q:model.quaternion.clone(),s:model.scale.clone()},base:Object.fromEntries(Object.entries(bones).map(([name,b])=>[name,b.quaternion.clone()]))};
+ if(p.model==='maleA')dress(g,p);
  applyMovementPose(g,p);
  applyFigureTransform(g,p);return g;
 }
 
 // Frozen local bone transforms reproduce the authored motion in previews, saved cuts and exports.
-export function applyMovementPose(g,p){
+export function applyMovementPose(g,p,preview=false){
  const rig=g.userData.motionRig;if(!rig)return;
  const placement={p:g.position.clone(),q:g.quaternion.clone(),s:g.scale.clone()};
  g.position.set(0,0,0);g.quaternion.identity();g.scale.set(1,1,1);
@@ -92,6 +135,19 @@ export function applyMovementPose(g,p){
   const restore=(object,value)=>{if(!object||!value)return;for(const [key,property,length]of [['p','position',3],['q','quaternion',4],['s','scale',3]])if(Array.isArray(value[key])&&value[key].length===length&&value[key].every(Number.isFinite))object[property].fromArray(value[key]);};
   restore(rig.model,pose.model);
   for(const value of pose.bones)restore(bones[value.name?.replace('mixamorig','')],value);
+  // Previously frozen Male A locomotion stored T-pose deltas on an A-pose rig.
+  // Correct once on read, keeping the original project data untouched.
+  if(p.model==='maleA'&&!pose.armAxes&&pose.foldPhase?.length&&!pose.preserveHands){
+   for(const side of ['Left','Right']){
+    const arm=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'];
+    const lateral=new T.Vector3(side==='Left'?1:-1,0,0);
+    const align=bone=>new T.Quaternion().setFromUnitVectors(bone.position.clone().normalize(),lateral);
+    const upper=align(fore),lower=align(hand);
+    arm.quaternion.multiply(upper);
+    fore.quaternion.premultiply(upper.invert()).multiply(lower);
+    hand.quaternion.multiply(lower).premultiply(lower.invert());
+   }
+  }
  }else if(pose&&Number.isFinite(pose.phase)){
   // Read-only compatibility for frozen poses in projects saved by the previous version.
   // New movement never generates this format.
@@ -117,11 +173,12 @@ export function applyMovementPose(g,p){
   const point=g.localToWorld(new T.Vector3(...target)),[mid,end]=solveLimb(world(a).toArray(),world(b).toArray(),world(c).toArray(),point.toArray());aim(a,b,mid);aim(b,c,end);if(p.jointLimits!==false){a.quaternion.copy(limitJoint(rig,upper,a.quaternion));b.quaternion.copy(limitJoint(rig,lower,b.quaternion));g.updateMatrixWorld(true);}
  }
 
- if(!pose&&p.pose==='stand'&&p.model==='bodychan'||pose?.kind==='pose-lab'&&pose.handGrip===undefined&&p.pose==='stand'&&automaticHands(p))clearIdleHands(g,p);
- applyHandPose(g,p);g.position.copy(placement.p);g.quaternion.copy(placement.q);g.scale.copy(placement.s);updateFigureLandmarks(g);updatePhone(g,p);
+ if(!pose&&p.pose==='stand'&&bodyKey(p.model)==='bodychan'||pose?.kind==='pose-lab'&&pose.handGrip===undefined&&p.pose==='stand'&&automaticHands(p))clearIdleHands(g,p);
+ applyHandPose(g,p);g.userData.adjustedPose=!!(p.joints||p.targets);g.userData.foldPhase=p.motionPose?.foldPhase;g.position.copy(placement.p);g.quaternion.copy(placement.q);g.scale.copy(placement.s);updateFigureLandmarks(g,preview);g.userData.tieMotion?.restore(p.motionPose?.tieAngles);updatePhone(g,p);
 }
-export function updateFigureLandmarks(g){
+export function updateFigureLandmarks(g,preview=false){
  const bones=g.userData.motionRig?.bones;if(!bones)return;g.updateMatrixWorld(true);
+ if(g.userData.updateFit)g.userData.updateFit();else updateOutfit(g,g.userData.foldPhase,preview);
  for(const [key,name]of [['leftHand','LeftHand'],['rightHand','RightHand'],['leftFoot','LeftFoot'],['rightFoot','RightFoot'],['leftShoulder','LeftArm'],['rightShoulder','RightArm'],['leftHip','LeftUpLeg'],['rightHip','RightUpLeg'],['leftElbow','LeftForeArm'],['rightElbow','RightForeArm'],['leftKnee','LeftLeg'],['rightKnee','RightLeg'],['head','Head'],['chest','Spine2'],['abdomen','Spine'],['pelvis','Hips']]){
   if(!bones[name])continue;
   const local=g.worldToLocal(bones[name].getWorldPosition(new T.Vector3()));g.userData.landmarks[key]=local.toArray();

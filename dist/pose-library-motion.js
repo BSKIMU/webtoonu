@@ -48,8 +48,54 @@ export function sampleCombo(combo,time){
  if(i&&s.overlap&&t<s.at+s.overlap){const a=sampleSegment(segments[i-1],t),x=(t-s.at)/s.overlap,u=x*x*(3-2*x);sample.hip.lerpVectors(a.hip,sample.hip,u);for(const [name,q]of sample.q){if(a.q.has(name))q.slerpQuaternions(a.q.get(name),q.clone(),u);}for(const [name,q]of a.q)if(!sample.q.has(name))sample.q.set(name,q.slerp(new T.Quaternion(),u));}
  return sample;
 }
+// World-space capsule clearance. Rotate at the shoulder only; don't stretch
+// the elbow or change the root, finger curls, or the source clip.
+function clearForearms(rig,leg){
+ const pos=b=>new T.Vector3().setFromMatrixPosition(b.matrixWorld);
+ const sides=['left','right'],torso=rig.bones.find(b=>boneName(b.name)==='Spine2');
+ if(!torso)return;
+ const capsules=[[new T.Line3(pos(rig.pelvis),pos(torso)),.18*leg]];
+ for(const side of sides){
+  const {a,b}=rig.chains[side+'Foot'];
+  capsules.push([new T.Line3(pos(a),pos(b)),.135*leg]);
+ }
+ const point=new T.Vector3(),delta=new T.Vector3(),axis=new T.Vector3(),lever=new T.Vector3();
+ for(const side of sides){
+  const {a,b,c}=rig.chains[side+'Hand'],pivot=pos(a);
+  for(let pass=0;pass<3;pass++){
+   const arm=new T.Line3(pos(b),pos(c));
+   let angle=0;
+   for(const [line,radius] of capsules){
+    for(let i=0;i<=6;i++){
+     arm.at(i/6,point);
+     line.closestPointToPoint(point,true,delta);
+     const gap=delta.subVectors(point,delta).length();
+     if(gap>=radius||gap<1e-6)continue;
+     lever.subVectors(point,pivot).cross(delta.divideScalar(gap));
+     const scale=lever.length();
+     if(scale<.04*leg)continue;
+     const correction=Math.min(.09,(radius-gap)/scale);
+     if(correction>angle){angle=correction;axis.copy(lever).normalize();}
+    }
+   }
+   if(angle<.0001)break;
+   rig.setWorldQ(a,a.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(axis,angle)));
+  }
+ }
+}
 export class MotionRetargeter{
- constructor(rig){this.rig=rig;this.leg=rig.chains.leftFoot.l1+rig.chains.leftFoot.l2;this.bindings=rig.bones.map(b=>({b,name:boneName(b.name),rest:rig.rest.get(b).worldQ.clone()}));}
+ constructor(rig){this.rig=rig;this.leg=rig.chains.leftFoot.l1+rig.chains.leftFoot.l2;this.bindings=rig.bones.map(b=>{
+   const name=boneName(b.name),rest=rig.rest.get(b).worldQ.clone();
+   // Library deltas use Mixamo's horizontal bind arms. Apply the same
+   // basis on capture and playback so entering a combo stays continuous.
+   if(rig.object?.userData?.poseFoldArms){
+    const side=name.startsWith('Left')?'left':'right',chain=rig.chains[side+'Hand'];
+    const axis=b===chain.a?chain.rest1:b===chain.b||b===chain.c?chain.rest2:null;
+    if(axis)rest.premultiply(new T.Quaternion().setFromUnitVectors(axis,new T.Vector3(side==='left'?1:-1,0,0)));
+   }
+   return {b,name,rest};
+  });
+ }
  apply(sample,{position=new T.Vector3(),heading=0}={}){
   const rig=this.rig,turn=rotation(heading);
   for(const [b,r]of rig.rest){b.position.copy(r.p);b.quaternion.copy(r.q);b.scale.copy(r.s);}
@@ -57,6 +103,7 @@ export class MotionRetargeter{
   for(const {b,name,rest}of this.bindings){const q=sample.q.get(name);if(q)rig.setWorldQ(b,turn.clone().multiply(q).multiply(rest));}
   const hip=sample.hip.clone().multiplyScalar(this.leg).applyQuaternion(turn).add(position);
   rig.pelvis.position.copy(rig.pelvis.parent.worldToLocal(hip));rig.root.updateMatrixWorld(true);
+  if(rig.object?.userData?.poseFoldArms)clearForearms(rig,this.leg);
  }
  recenter(){
   const rig=this.rig,hip=rig.pelvis.getWorldPosition(new T.Vector3());

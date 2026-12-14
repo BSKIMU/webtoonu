@@ -173,7 +173,18 @@ export class WalkController {
     const bindings=[];
     for(const target of rig.bones){const key=norm(target.name),bone=bones.get(key);
       if(!bone||used.has(key))continue;used.add(key);
-      bindings.push({target,source:bone,sourceRest:source.rest.get(bone).worldQ.clone().invert(),targetRest:rig.rest.get(target).worldQ.clone()});
+      const targetRest=rig.rest.get(target).worldQ.clone();
+      // PoseFold's Male A is bound with lowered arms. Align each segment
+      // with the corresponding source bind axis before applying its swing.
+      if(rig.object.userData.poseFoldArms){
+        for(const side of ['left','right']){
+          const dest=rig.chains[side+'Hand'],src=source.chains[side+'Hand'];
+          if(!dest||!src)continue;
+          const axis=target===dest.a?'rest1':target===dest.b||target===dest.c?'rest2':null;
+          if(axis)targetRest.premultiply(Q().setFromUnitVectors(dest[axis],src[axis]));
+        }
+      }
+      bindings.push({target,source:bone,sourceRest:source.rest.get(bone).worldQ.clone().invert(),targetRest});
     }
     return bindings;
   }

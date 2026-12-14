@@ -1,0 +1,137 @@
+/* Graphite • drawing surfaces and editor chrome */
+:root { color-scheme: light }
+::selection { background:#bababa; color:#191919 }
+body.studio-ui {
+  --bg:#787878; --panel:#d6d6d6; --panel2:#e6e6e6; --line:#aaa;
+  --muted:#505050; --text:#252525; --accent:#494949; --dark:#fff;
+  color:var(--text); accent-color:#555;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;
+}
+.studio-ui :is(input,select,output,kbd) { font-variant-numeric:tabular-nums }
+.studio-ui :is(button,input,select,textarea):focus-visible {outline:2px solid #484848;outline-offset:1px}
+.studio-ui :is(select,textarea,input:not([type=range],[type=checkbox],[type=color],[type=radio])) {
+  color:#242424; background-color:#f4f4f4; border-color:#a4a4a4; border-radius:2px;
+}
+.studio-ui :is(input,textarea)::placeholder {color:#686868}
+.studio-ui input[type=range] {accent-color:#585858;cursor:pointer}
+.studio-ui input[type=range]::-webkit-slider-thumb {transform:scale(.84)}
+body.studio-ui header, body.studio-ui .toolbar {background:#dedede;border-color:#a1a1a1}
+body.studio-ui .palette-grip {background:linear-gradient(#e7e7e7,#d5d5d5);border-color:#aaa;color:#252525}
+body.studio-ui #viewport,body.studio-ui #readerScroll {background:#797979; scrollbar-color:#999 #d0d0d0}
+body.studio-ui .canvas-label,body.studio-ui .paper-end {color:white}
+body.studio-ui .paint-layer.selected, body.studio-ui .page-thumbnail.active {
+  background:#b7b7b7!important; border-color:#707070;outline:1px solid #707070;
+}
+body.studio-ui button:is(.primary,.active),body.studio-ui [role=tab][aria-selected=true],
+body.studio-ui [data-tool][aria-pressed=true],body.studio-ui .scene-tabs button.active,
+body.studio-ui #activeLayerBadge,body.studio-ui .brandmark {
+  background:#555!important; color:#fff!important; border-color:#414141!important;
+}
+body.studio-ui button:is(.active,.primary):hover {background:#404040!important}
+body.studio-ui button:is(.active,.primary) :is(span,small,kbd) {color:inherit}
+body.studio-ui dialog {background:#d9d9d9;color:#222;border:1px solid #898989;border-radius:5px;box-shadow:0 8px 30px #0003}
+body.studio-ui dialog::backdrop {background:#18181855}
+
+/* These two previews draw fixed white ink on transparent pixels. */
+body #brushPicker canvas, body.studio-ui #drawingTools #brushPreview {
+  background:transparent; filter:brightness(.18);
+}
+body #brushPicker button {background:#ededed}
+body #brushPicker span {background:#edededf2;color:#222;font-weight:500}
+body #brushPicker button[aria-selected=true] span {background:#b8b8b8f2}
+body.studio-ui #pageOverview .page-thumbnail.active {background:#919191!important}
+body.studio-ui #pageOverview .page-thumbnail.active span {color:#fff}
+body.studio-ui #navigatorCanvas {background:#bcbcbc}
+body.studio-ui .canvas-document.active {background:#555;color:white}
+body.studio-ui .canvas-document.active button {color:white}
+body.studio-ui .canvas-document.active button:hover {background:#444}
+body.studio-ui .palette-body,body.studio-ui #pageOverview {scrollbar-color:#929292 #d6d6d6}
+body.studio-ui .toolbar button:hover:not(.active,.primary) {background-color:#c6c6c6;border-color:#999}
+/* Light selections keep focus on the artwork. */
+body.studio-ui { --accent:#535353; --ui-font:"Segoe UI Variable Text","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-family:var(--ui-font) }
+body.studio-ui :is(button,input,select,output,summary,label,kbd):not(#paper *) { font-family:var(--ui-font); letter-spacing:-.015em }
+body.studio-ui :is(.palette-grip,.palette-grip b,.toolbar button,header button,#projectName,.canvas-document button,.page-head b) {font-weight:500}
+body.studio-ui .palette-grip {background:#dcdcdc;border-bottom:1px solid #aaa}
+body.studio-ui .canvas-document.active {background:#efefef;border:1px solid #909090;border-bottom:2px solid #767676}
+body.studio-ui .canvas-document.active button,body.studio-ui .canvas-document.active button[role=tab][aria-selected=true] {background:transparent!important;color:#292929!important;font-weight:500}
+body.studio-ui .canvas-document.active button:hover {background:#ddd!important}
+body.studio-ui button:is(.primary,.active),body.studio-ui [role=tab][aria-selected=true],
+body.studio-ui [data-tool][aria-pressed=true],body.studio-ui .scene-tabs button.active,
+body.studio-ui #activeLayerBadge,body.studio-ui button:is(.active,.primary):hover {
+ background:#bcbcbc!important;color:#202020!important;border-color:#888!important;
+}
+body.studio-ui button:is(.active,.primary):hover {background:#ababab!important}
+body.studio-ui #pageOverview .page-thumbnail.active {background:#bdbdbd!important;outline:0}
+body.studio-ui #pageOverview .page-thumbnail.active span {color:#242424}
+body.studio-ui #navigatorCanvas {background:#737373;outline:1px solid #979797}
+body.studio-ui ::selection {background:#bababa;color:#191919}
+body.studio-ui #brushSizeCursor[data-kind=tip] {border:none;box-shadow:none!important}
+#brushSizeCursor img {display:none}
+#brushSizeCursor[data-kind=tip] img {display:block;width:100%;height:100%;opacity:.58;filter:drop-shadow(0 0 1px white)}
+#brushSizeCursor[data-kind=tip] svg {width:13px;height:13px}
+body.studio-ui #tipStudio,body.studio-ui #tipQuick {
+ color:#292929;background:#d5d5d5; font:12px/1.4 var(--ui-font);border:1px solid #858585;
+ border-radius:2px;box-shadow:0 5px 18px #0003;max-height:94vh;overflow:auto;
+}
+body.studio-ui #tipStudio {width:min(780px,96vw);padding:0}
+#tipStudio .tip-title,#tipStudio footer {display:flex;align-items:center;gap:5px;background:#dfdfdf;padding:5px 10px;border-bottom:1px solid #aaa}
+#tipStudio .tip-title button {margin-left:auto;min-height:20px;padding:0 6px}
+#tipStudio footer {border:0;padding:9px 12px;justify-content:flex-end}
+#tipStudio footer span {margin-right:auto;color:#832e22}
+#tipStudio footer button {min-width:62px}
+#tipStudio .tip-columns {display:grid;grid-template-columns:1fr 1.14fr;gap:20px;padding:12px}
+#tipStudio section {min-width:0}
+#tipStudio canvas {display:block;width:100%;background:white;outline:1px solid #aaa;touch-action:none;cursor:crosshair;margin:3px 0 7px}
+#tipStudio #tipPad {max-width:280px;aspect-ratio:1;image-rendering:pixelated}
+#tipStudio .tip-caption {margin:7px 0 4px}
+#tipStudio label,#tipQuick label {display:flex;align-items:center;gap:7px;margin:0;min-height:28px}
+:is(#tipStudio,#tipQuick) input[type=range] {flex:1;width:60px;min-width:0;margin:0;accent-color:#686868}
+:is(#tipStudio,#tipQuick) output {width:47px;text-align:right}
+#tipStudio label:has(output) {display:grid;grid-template-columns:68px 1fr 47px}
+#tipStudio label input[type=range] {width:100%}
+.tip-tools {display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:4px 0}
+#drawingTools .tip-tools button {flex:auto}
+body.studio-ui :is(.tip-tools,#tipQuick,#tipStudio) button {font-size:12px;font-weight:400;border:1px solid #aaa;border-radius:1px;background:#e5e5e5;color:#242424;padding:3px 6px}
+body.studio-ui :is(.tip-tools,#tipQuick,#tipStudio) button:hover {background:#f0f0f0}
+body.studio-ui :is(.tip-tools,#tipQuick,#tipStudio) button[aria-pressed=true] {background:#b2b2b2;border-color:#777}
+body.studio-ui #tipQuick {position:fixed;inset:auto;margin:0;width:min(260px,98vw);padding:8px}
+#tipQuick strong {margin-right:auto}
+#tipQuick .tips-grid {display:grid;grid-template-columns:repeat(5,1fr);max-height:220px;overflow:auto;gap:1px;margin-top:5px}
+body.studio-ui #tipQuick .tips-grid button {padding:2px;min-width:0}
+#tipQuick canvas {display:block;width:100%;filter:brightness(.13)}
+@media(max-width:640px){#tipStudio .tip-columns{grid-template-columns:1fr;gap:10px}}
+
+/* Dense, reversible brush shelf and compact page controls. */
+body.studio-ui #drawingTools .tip-tools {display:grid;grid-template-columns:1fr 1fr 20px;gap:1px;width:100%}
+body.studio-ui #drawingTools .tip-tools button {font-size:11px;min-height:21px;white-space:nowrap;padding:1px 0;min-width:0}
+body.studio-ui #drawingTools .tip-tools svg {vertical-align:middle}
+body.studio-ui #brushPicker.tip-matrix {display:grid;grid-template-columns:repeat(auto-fit,minmax(29px,1fr));gap:1px;max-height:146px}
+body.studio-ui #brushPicker.tip-matrix button {min-width:0;width:100%;height:34px;min-height:0;border-radius:1px;background:#ddd}
+body.studio-ui #brushPicker.tip-matrix button[hidden], #brushPicker img,.tip-matrix span {display:none!important}
+body.studio-ui #brushPicker.tip-matrix button:hover {background:#eee}
+body.studio-ui #brushPicker.tip-matrix button[aria-selected=true] {background:#b5b5b5;border-color:#676767}
+body.studio-ui #brushPicker.tip-matrix canvas {height:100%;object-fit:contain}
+body.studio-ui #brushPicker.tip-matrix img.tip-shape[src] {display:block!important;width:100%;height:100%;object-fit:contain}
+body.studio-ui #brushPicker.tip-matrix button:has(img[src]) canvas {display:none}
+.tip-choice {font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0;color:#424242}
+#brushPicker:not(.tip-matrix)+.tip-choice {display:none}
+body.studio-ui :is(#pageDocumentBar,#canvasDocumentBar) {min-height:27px;padding-block:1px;border-left:0;background:#d6d6d6}
+body.studio-ui :is(#pageDocumentBar,#canvasDocumentBar) button,body.studio-ui #pageDocumentBar #pageJump {min-height:22px;height:23px;padding-block:1px;font-size:11px}
+body.studio-ui #canvasDocumentBar :is(#canvasNew,#canvasReopen) {width:23px;flex-basis:23px;font-size:16px}
+body.studio-ui #layerPanel .sectionhead {font-size:11px;font-weight:400;margin-bottom:4px}
+body.studio-ui #tipStudio footer {position:static;width:auto;height:auto;display:flex}
+
+/* A narrow dock otherwise falls under the floating navigator and layer rail. */
+@media (max-width:760px){
+ body.studio-ui:not(.scene-maximized) #sceneDialog.scene-dock:not([hidden]){
+  position:fixed!important;inset:62px 0 0!important;z-index:100000;
+  width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;
+  min-width:0!important;background:#d6d6d6;
+ }
+ body.studio-ui:not(.scene-maximized) #sceneDialog .scene-layout.resizable-scene{
+  grid-template-rows:auto 14px minmax(110px,1fr) 8px min(30vh,var(--scene-settings-height,240px));
+ }
+ body.studio-ui #sceneDialog .scene-tabs{display:flex;flex-wrap:wrap}
+ body.studio-ui #sceneDialog .wardrobe-panel>.outfit-actions{flex-wrap:wrap}
+ body.studio-ui #sceneDialog .wardrobe-panel>.outfit-actions button{min-width:132px}
+}

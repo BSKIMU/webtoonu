@@ -28,6 +28,14 @@ for(let i=0;i<120;i++)loop.draw(4500+i*1000/60);
 assert.equal(captures,before,'Fullscreen also covers the manuscript');
 fullscreen=false;editor.advanced.skies.pending=true;loop.draw(6600);assert.equal(captures,before,'Do not capture a half-loaded sky');
 editor.advanced.skies.pending=false;editor.movement.active=false;loop.draw(6800);assert.equal(captures,before+1);
+editor.movement.active=true;
+editor.movement.figure={userData:{foldPhase:[{name:'jump',k:1}]}};
+for(let i=0;i<30;i++)loop.draw(7000+i*1000/60);
+assert.equal(captures,before+1,'Jump keeps the WebGL drawing buffer stable');
+assert(editor.previewDirty);
+editor.movement.figure.userData.foldPhase=[{name:'idle',k:1}];
+loop.draw(7600);
+assert.equal(captures,before+2,'Landing restores live cut capture');
 editor.isOpen=false;assert.equal(loop.draw(7000),false);assert.equal(info.autoReset,true);
 console.log('PASS: display-cadence motion, hidden/fullscreen capture suppression, dock refresh, idle sleep and pending sky');
 

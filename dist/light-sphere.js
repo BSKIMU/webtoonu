@@ -1,14 +1,30 @@
+import {pixelIcon} from './pixel-icons.js';
 import {Vector3,Quaternion,MathUtils} from 'three';
 
 // Analytic sphere normals: a shaded 3D preview without a second WebGL context.
 export function setupLightSphere(editor,advanced){
  const view=document.getElementById('sceneView'),button=document.createElement('button'),panel=document.createElement('section');
  button.id='lightSphereToggle';button.title='광원 방향 · 구체를 드래그';button.setAttribute('aria-label','광원 방향 조절');button.setAttribute('aria-expanded','false');
- button.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2"/></svg>';
+ button.innerHTML=pixelIcon('sun');
+ const cel=document.createElement('button');
+ cel.id='clothCelToggle';cel.type='button';cel.title='셀 셰이딩 · 인물과 의상 2톤';
+ cel.setAttribute('aria-label',cel.title);
+ cel.innerHTML='<svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path fill="white" stroke="currentColor" d="M6 2Q10 7 14 2L19 5L17 10L15 9V18H5V9L3 10L1 5Z"/><path fill="currentColor" d="M14 2L19 5L17 10L15 9V18H5V15L11 11L9 9Z"/></svg>';
+ cel.onclick=()=>{
+  if(!editor.state)return;
+  const s=advanced.settings();s.clothCel=!s.clothCel;
+  if(s.clothCel&&editor.previewLoop?.shading.mode==='solid'){
+   editor.previewLoop.shading.mode='light';editor.previewLoop.shading.sync();
+  }
+  advanced.sync();advanced.apply();editor.queueLive();
+ };
  panel.id='lightSpherePanel';panel.hidden=true;panel.innerHTML='<header><b>광원 방향</b><button aria-label="광원 방향 닫기">×</button></header><canvas width="160" height="160" tabindex="0" role="slider" aria-label="광원 구체 · 드래그 또는 방향키로 방향 조절" aria-valuemin="-180" aria-valuemax="180"></canvas><output></output><small>드래그: 회전 · 방향키: 미세 조절</small>';
- view.querySelector('.viewport-actions').append(button);view.append(panel);const canvas=panel.querySelector('canvas'),ctx=canvas.getContext('2d'),output=panel.querySelector('output');let drag=null,frame=0;
+ view.querySelector('.viewport-actions').append(button,cel);view.append(panel);const canvas=panel.querySelector('canvas'),ctx=canvas.getContext('2d'),output=panel.querySelector('output');let drag=null,frame=0;
  const setOpen=open=>{panel.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)sync();};button.onclick=()=>setOpen(panel.hidden);panel.querySelector('button').onclick=()=>setOpen(false);
- function sync(){if(panel.hidden||!editor.state)return;const s=advanced.settings(),a=MathUtils.degToRad(s.azimuth),h=MathUtils.degToRad(s.altitude),light=new Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),Math.cos(a)*Math.cos(h)).applyQuaternion(editor.camera.getWorldQuaternion(new Quaternion()).invert());
+ function sync(){
+  const on=!!editor.state?.look?.clothCel;
+  cel.setAttribute('aria-pressed',String(on));
+  if(panel.hidden||!editor.state)return;const s=advanced.settings(),a=MathUtils.degToRad(s.azimuth),h=MathUtils.degToRad(s.altitude),light=new Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),Math.cos(a)*Math.cos(h)).applyQuaternion(editor.camera.getWorldQuaternion(new Quaternion()).invert());
   const im=ctx.createImageData(160,160);for(let y=0;y<160;y++)for(let x=0;x<160;x++){const nx=(x-79.5)/72,ny=(79.5-y)/72,r=nx*nx+ny*ny;if(r>1)continue;const z=Math.sqrt(1-r),diffuse=Math.max(0,nx*light.x+ny*light.y+z*light.z),v=Math.round(255*Math.pow(.09+.78*diffuse,1/2.2)),i=(y*160+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=Math.min(255,(1-r)*3000);}ctx.putImageData(im,0,0);
   output.textContent=`방향 ${Math.round(s.azimuth)}° · 고도 ${Math.round(s.altitude)}°`;canvas.setAttribute('aria-valuenow',String(Math.round(s.azimuth)));canvas.setAttribute('aria-valuetext',output.textContent);
  }

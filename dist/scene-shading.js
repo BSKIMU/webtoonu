@@ -1,17 +1,14 @@
+import {pixelIcon} from './pixel-icons.js';
 import {Color,MeshMatcapMaterial,DoubleSide} from 'three';
 const gray=new Color('#45494f');
-const icons={
- sky:'<circle cx="17.5" cy="6" r="2.5"/><path d="M2 20 9 7l5 9 3-5 5 9H2Zm4-7 3 2 2-2"/>',
- light:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/>',
- solid:'<path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 10 9-5M12 12 3 7m9 5v10"/>'
-};
+const icons={sky:'landscape',light:'tone',solid:'inline-scene'};
 export class SceneShading{
  constructor(editor){
   this.e=editor;this.mode='sky';this.material=new MeshMatcapMaterial({color:'#c4c9ce',side:DoubleSide});
   try{const stored=localStorage.getItem('scroll-viewport-shading');if(icons[stored])this.mode=stored;}catch{}
   const group=document.createElement('div');group.className='scene-shading';group.setAttribute('role','group');group.setAttribute('aria-label','3D 화면 표시 모드');this.buttons=[];
   for(const [mode,name]of [['sky','하늘 + 조명'],['light','조명만'],['solid','모델링만']]){
-   const button=document.createElement('button');button.title=name+' · 편집 화면';button.setAttribute('aria-label',name);button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[mode]}</svg>`;button.dataset.shading=mode;
+   const button=document.createElement('button');button.title=name+' · 편집 화면';button.setAttribute('aria-label',name);button.innerHTML=pixelIcon(icons[mode]);button.dataset.shading=mode;
    button.onclick=()=>{editor.fly?.finish(true);this.mode=mode;if(mode==='sky'&&!editor.state?.look?.skyPreset){const sky=document.getElementById('skyPreset');sky.value='hdri-day';sky.onchange();}try{localStorage.setItem('scroll-viewport-shading',mode);}catch{}this.sync();editor.invalidate();};group.append(button);this.buttons.push(button);
   }
   document.querySelector('.viewport-actions').append(group);this.sync();

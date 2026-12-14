@@ -1,5 +1,6 @@
 import {sceneTab} from './scene-panels.js?v=20261028-guide3';
 import {setupLightSphere} from './light-sphere.js';
+import {syncCloth} from './cloth-cel.js';
 import {toneDefaults} from './scene-tone.js?v=20261030-movement1';
 import {backgroundLocked} from './scene-background-lock.js?v=20261030-physics60';
 import {setupSkyPicker} from './scene-sky-picker.js?v=20261031-tabs1';
@@ -85,6 +86,7 @@ field(atmosphere,'유리 불투명도','glassOpacity','range',0,1,.01);const pre
   applyObjectGroups(e);e.gizmo?.sync();this.lines.forEach(l=>{l.visible=s.lines;l.material.color.set(s.lineColor);l.material.linewidth=s.lineWidth;});
   e.skyDome.setTexture(this.skies.get(s.skyPreset,s));e.skyDome.configure(s,e.environment.position.y,this.groundColor);e.scene.environment=this.skies.hdri.target?.texture||null;e.scene.environmentIntensity=s.hdriLight;e.scene.environmentRotation.y=T.MathUtils.degToRad(s.skyRotation);e.scene.background=new T.Color(s.sky);e.renderer.setClearColor(s.sky,1);e.renderer.domElement.style.filter=this.filter();e.camera.near=s.near;e.camera.updateProjectionMatrix();e.controls.zoomSpeed=s.zoomSpeed;e.controls.panSpeed=s.panSpeed;this.cameraRoll();
   e.hdriLighting=this.skies.hdri.texture?.userData.hdriLighting;applyLighting(e,s);
+  syncCloth(e);
  }
  lightFrame(){if(this.e.state)updateLightFrame(this.e,this.settings());}
  png(source){const c=document.createElement('canvas');c.width=source.width;c.height=source.height;const ctx=c.getContext('2d');ctx.filter=this.filter();ctx.drawImage(source,0,0);try{return c.toDataURL('image/png');}finally{c.width=1;}}

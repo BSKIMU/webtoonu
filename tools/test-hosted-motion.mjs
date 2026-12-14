@@ -65,6 +65,7 @@ for(site of process.env.SCROLL_VERIFIED_SITE?[process.env.SCROLL_VERIFIED_SITE]:
   return box;
  };
  for(const model of Object.keys(figureModels)){
+ await figureAPI.loadFigureModel(model);
  checkFigureRig(T,figureAPI,joints,model);
  // Check rendered feet, not just the physics/root coordinate. Retargeting used
  // to leave BodyChan 14 cm and BodyKun 10 cm above an unchanged Z=0 root.

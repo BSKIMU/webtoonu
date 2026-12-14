@@ -1,4 +1,4 @@
-import {automaticHands,relaxedGrip} from './hand-pose.js?v=20261029-hands2';
+import {automaticHands,motionGrip} from './hand-pose.js?v=20261029-hands2';
 import {hasFigureModel} from './mannequin.js?v=20261031-joint-handles';
 export function setupHandControls(editor){
  const panel=document.createElement('details');panel.className='hand-pose';panel.open=true;
@@ -22,7 +22,7 @@ export function setupHandControls(editor){
  function sync(){
   const person=editor.state?.people[editor.index],enabled=hasFigureModel(person)&&!editor.movement?.active;
   automatic.checked=!!person&&automaticHands(person);automatic.disabled=!enabled;
-  for(const {input,out,side}of inputs){const value=automatic.checked?(person.motionPose?.handGrip??(person.pose==='walk'?100:relaxedGrip)):person?.hands?.[side];input.value=Number.isFinite(value)?Math.max(0,Math.min(100,value)):0;input.disabled=!enabled;out.textContent=person?.handPose?.[side]?.name|| (automatic.checked?'자동 · '+Math.round(value)+'%':Number.isFinite(value)?input.value+'%':'원래 포즈');}
+  for(const {input,out,side}of inputs){const value=automatic.checked?(person.motionPose?.handGrip??motionGrip(person,person.pose==='walk'?'walk':'idle')):person?.hands?.[side];input.value=Number.isFinite(value)?Math.max(0,Math.min(100,value)):0;input.disabled=!enabled;out.textContent=person?.handPose?.[side]?.name|| (automatic.checked?'자동 · '+Math.round(value)+'%':Number.isFinite(value)?input.value+'%':'원래 포즈');}
   for(const {input,side,finger}of fingerInputs){input.value=person?.fingers?.[side]?.[finger]??person?.hands?.[side]??0;input.disabled=!enabled;}
   panel.querySelectorAll('button').forEach(button=>button.disabled=!enabled);
  }

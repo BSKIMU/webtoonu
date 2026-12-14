@@ -1,0 +1,128 @@
+/* Scroll Studio · blue grey desktop. UI type only, keep artwork independent. */
+@font-face{font-family:StudioDot;src:url(fonts/galmuri/Galmuri11.woff2) format("woff2");font-display:swap}
+@font-face{font-family:StudioDot;src:url(fonts/galmuri/Galmuri11-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:StudioSmall;src:url(fonts/galmuri/Galmuri9.woff2) format("woff2");font-display:swap}
+html body.studio-ui {
+ --bg:#b3bac2; --panel:#d7e0e7; --panel2:#e1e9ee; --line:#a4afb7;
+ --muted:#465762; --text:#22292e; --accent:#7895ad; --ink:#435968;
+ --picked:#93aec2; --raised:0 1px 1px #43596816;
+ --ui-font:StudioDot,"Malgun Gothic",sans-serif;
+ color:var(--text);font:12px/1.4 var(--ui-font);accent-color:var(--accent);
+}
+body.studio-ui :is(button,input,select,output,summary,label,kbd):not(#paper *) {
+ font-family:var(--ui-font);letter-spacing:0
+}
+body.studio-ui :is(button,input,select,textarea,dialog,details,kbd):not(#paper *) {border-radius:0}
+body.studio-ui :is(button,input,select,textarea):focus-visible{outline:1px dashed var(--ink);outline-offset:-3px}
+body.studio-ui ::selection{background:#bac4dc;color:#1f2533}
+body.studio-ui :is(.palette-body,#pageOverview,#viewport,#readerScroll,.scene-controls){scrollbar-color:#8396a4 #e4ebef}
+body.studio-ui :is(#viewport,#readerScroll){background:#b3bac2}
+body.studio-ui #navigatorCanvas{background:#b3bac2;outline-color:#575b69}
+body.studio-ui :is(.canvas-label,.paper-end,#saveState,.header-status-region span,.page-thumbnail span){
+ font:10px StudioSmall,sans-serif;letter-spacing:0
+}
+body.studio-ui header {
+ background:#d2dde3;border-bottom:1px solid #a4afb7;box-shadow:inset 0 1px #e6edf1;color:var(--text)
+}
+body.studio-ui header :is(#saveState,.header-status-region span,.project-name #title,#homeBtn) {
+ color:var(--text);background:transparent;box-shadow:none
+}
+body.studio-ui header .project-name #title{font:400 12px var(--ui-font);border-color:#a4afb7}
+body.studio-ui header .project-name #title:focus{background:white;color:var(--text)}
+body.studio-ui header #homeBtn .brandmark{background:#eff1fb!important;color:#384055!important;border:1px solid #fff!important;border-radius:0}
+body.studio-ui .toolbar{background:#d2dde3;border-color:#a4afb7;box-shadow:inset 0 1px white}
+body.studio-ui :is(#leftSidebar,#rightPaletteDock,#toolPalette,#pageOverview,#sceneDialog,#layerPanel,.palette-body,.scene-controls,#pageDocumentBar,#canvasDocumentBar,#sceneTopControls){
+ background-color:var(--panel);border-color:var(--line);color:var(--text)
+}
+body.studio-ui :is(.palette-grip,#sceneDockHandle,.tip-title,.modal-head){
+ background:#d2dde3;color:var(--text);border-bottom:1px solid #a4afb7;box-shadow:inset 0 1px #e6edf1;border-radius:0
+}
+body.studio-ui .palette-grip .palette-handle{display:flex;align-items:center;gap:5px;color:var(--text);font:400 11px var(--ui-font);white-space:nowrap}
+body.studio-ui .palette-handle::after{content:"";flex:1;height:6px;background:none;margin-right:4px}
+body.studio-ui :is(.palette-grip,#sceneDockHandle,.modal-head,.tip-title) :is(b,h2,small,span){color:inherit}
+body.studio-ui :is(.palette-grip,#sceneDockHandle,.modal-head,.tip-title) button{
+ color:var(--text);background:transparent;border:1px solid #a4afb7;box-shadow:none
+}
+body.studio-ui .palette-grip button{height:16px;min-width:16px;padding:0;line-height:12px}
+body.studio-ui :is(.palette-grip,#sceneDockHandle,.modal-head,.tip-title) button:hover{background:#b3c8d7}
+body.studio-ui :is(.palette-body,.scene-controls,.toolbar,dialog,#pageOverview,#sceneTopControls,#pageDocumentBar) button:where(:not([style*="background"],[class*="swatch"],[class*="color"],.page-thumbnail,.modal-head *, .tip-title *,#sceneDockHandle *,#paper *)){
+ background-color:#e1e9ee;color:var(--text);border-color:var(--line);box-shadow:var(--raised)
+}
+body.studio-ui :is(.palette-body,.scene-controls,.toolbar,dialog,#pageOverview,#sceneTopControls,#pageDocumentBar) button:enabled:hover:where(:not([style*="background"],[class*="swatch"],[class*="color"],.page-thumbnail)){
+ background-color:#eaf0f4;color:#2a3148;border-color:#777f94
+}
+body.studio-ui :is(input[type=text],input[type=number],select,textarea):not(#paper *){
+ background-color:#eaf0f4;color:var(--text);box-shadow:inset 1px 1px #cfd2da;border-color:#a4afb7
+}
+body.studio-ui input[type=range]{accent-color:#7895ad}
+html body.studio-ui :is(button.active,button.primary,[role=tab][aria-selected=true],[data-tool][aria-pressed=true],.scene-tabs button.active,#activeLayerBadge,.paint-layer.selected,#pageOverview .page-thumbnail.active){
+ background:var(--picked)!important;color:#10191f!important;border-color:#66869e!important;box-shadow:inset 1px 1px #a6afc5,inset -1px -1px #eff1fb;outline:none
+}
+body.studio-ui #canvasDocumentBar .canvas-document{border-radius:0;background:#c8d5dd;color:var(--text)}
+body.studio-ui #canvasDocumentBar .canvas-document.active{background:#fafafe;border-color:#747c92;border-bottom:2px solid #7895ad}
+body.studio-ui #canvasDocumentBar .canvas-document.active button[role=tab][aria-selected=true]{background:transparent!important;color:#373d56!important;box-shadow:none;font-weight:400}
+body.studio-ui :is(dialog,#tipQuick,#tipStudio){
+ background:var(--panel);color:var(--text);border:1px solid var(--ink);border-radius:0;box-shadow:var(--raised),3px 3px #373c5066
+}
+body.studio-ui dialog::backdrop{background:#35394966}
+body.studio-ui dialog .modal-head{padding:5px 8px}
+body.studio-ui dialog .modal-head h2{font:400 12px var(--ui-font);letter-spacing:0}
+body.studio-ui #welcome::backdrop{background:#b3bac2}
+body.studio-ui #welcome{border:1px solid #3c455a;padding-top:48px}
+body.studio-ui #welcome::before{
+ content:"SCROLL STUDIO";position:absolute;top:3px;left:3px;right:3px;background:#d2dde3;color:var(--text);
+ padding:5px 9px;font:700 12px var(--ui-font);letter-spacing:1px;text-align:left
+}
+body.studio-ui #welcome h1{font:700 24px var(--ui-font);color:#373e55;letter-spacing:0}
+body.studio-ui #welcome :is(.intro,.start b,.start small,.textlink,.welcome-bottom){font-family:var(--ui-font);letter-spacing:0;color:#454c60}
+body.studio-ui #welcome .start b{font-size:12px}
+body.studio-ui #welcome .start small{font-size:10px;font-family:StudioSmall,sans-serif}
+body.studio-ui #welcome .start span{border-radius:0;background:#eaf0f4;color:#49536d;border:1px solid #959bac}
+body.studio-ui #welcome .recent-tabs button[aria-pressed=true]{background:#93aec2;color:var(--text)}
+
+body.studio-ui :is(.studio-menu,.toolbar,.palette-body,.scene-controls,#sceneDockHandle,#sceneTopControls,.page-head) :is(summary,b,strong,label,button,select){font-weight:400}
+/* Menu popups sit on light paper even when the parent strip is dark. */
+body.studio-ui header .studio-menu summary{color:var(--text);font-size:11px}
+body.studio-ui header .studio-menu :is(details[open]>summary,summary:hover){background:#b3c8d7}
+body.studio-ui header .studio-menu-items{
+ background:#e1e9ee;color:var(--text);border:1px solid var(--ink);box-shadow:var(--raised),2px 2px #373c5055
+}
+body.studio-ui header .studio-menu-items button{color:var(--text);font-size:11px}
+body.studio-ui header .studio-menu-items button:is(:hover,:focus-visible){background:var(--picked);color:#10191f}
+body.studio-ui #drawingTools .tip-tools button,
+body.studio-ui #layerPanel :is(.layer-actions button,.layer-appearance label,.layer-name,.layer-list-scroll button),
+body.studio-ui #newPaintLayer{
+ font:10px/1.4 StudioSmall,sans-serif;letter-spacing:0;padding-inline:1px
+}
+/* Keep icon-only tabs and miniature captions at their own sizes. */
+body.studio-ui :is(.toolbar,.palette-body,#sceneTopControls,.scene-controls,#tipStudio,#tipQuick) :is(label,select,summary,output,input[type=number]),
+body.studio-ui :is(.toolbar,.palette-body,#sceneTopControls,.scene-property-group,#tipStudio,#tipQuick) button:where(:not(:has(svg),.layer-name,.layer-actions *,#brushPicker *, .tip-tools *, .scene-tabs *, .tips-grid *)){
+ font-size:11px
+}
+body.studio-ui .hand-pose label.check{display:flex;align-items:center}
+body.studio-ui .hand-pose .check input[type=checkbox]{width:auto}
+body.studio-ui #welcome .start-actions .textlink{
+ width:100%;text-align:left;padding:5px 8px;border:1px solid transparent;box-shadow:none;background:transparent
+}
+body.studio-ui #welcome .start-actions .textlink:hover{background:#f2f3f9;border-color:var(--line)}
+body.studio-ui #welcome .recent-work{background:#c8d5dd;border:1px solid #8396a4;border-radius:0}
+body.studio-ui #welcome h1{background:url("moon.svg") no-repeat right center;background-size:92px 32px;line-height:34px}
+body.studio-ui #welcome .start span{width:36px;flex:none;text-align:center}
+body.studio-ui #welcome .recent-tabs button[aria-pressed=true]{box-shadow:inset 1px 1px #4b556d}
+body.studio-ui :is(.scene-tabs,.scene-top-controls,.page-head,.palette,.layer-actions,#layerRows){background-color:var(--panel);border-radius:0}
+body.studio-ui #toolPalette button:hover{background:#f7f8fd;color:var(--ink)}
+body.studio-ui button:enabled:active:where(:not(#paper *,[class*="swatch"])){box-shadow:inset 1px 1px #8c93a6}
+
+body.studio-ui #layerPanel .layer-actions{grid-template-columns:minmax(0,1fr) repeat(4,18px);gap:1px}
+body.studio-ui #layerPanel .layer-actions #newPaintLayer{padding-inline:0!important;letter-spacing:-.3px}
+html.app-starting body:not(.studio-ui) #welcome{
+ background:#d7e0e7;color:#373e55;border:1px solid #435968;border-radius:0;box-shadow:3px 3px #373c5066
+}
+html.app-starting #welcome .welcome-grid,html.app-starting #welcome .welcome-bottom{visibility:hidden}
+html.app-starting #welcome #bootStatus{position:absolute;inset:0;display:grid;place-items:center;font:12px StudioDot,sans-serif}
+
+body.studio-ui button svg.pixel-icon{width:16px!important;height:16px!important;flex:none;vertical-align:middle;pointer-events:none;shape-rendering:crispEdges}
+body.studio-ui button svg.pixel-icon path{fill:currentColor!important;stroke:none!important}
+
+body.studio-ui :is(.canvas-label,.paper-end){color:var(--text);text-shadow:none}
+html body.studio-ui :is(.paint-layer.selected,#pageOverview .page-thumbnail.active){background:var(--accent)!important;color:#10171d!important;box-shadow:none}
