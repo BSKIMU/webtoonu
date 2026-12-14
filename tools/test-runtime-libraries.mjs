@@ -8,8 +8,8 @@ const originalDist=new URL('../dist/',import.meta.url),dist=process.env.SCROLL_V
 registerHooks({resolve(s,c,next){if(s==='three')return{url:new URL('vendor/three.module.js',dist).href,shortCircuit:true};if(s.startsWith('three/addons/'))return{url:new URL('vendor/addons/'+s.slice(13),dist).href,shortCircuit:true};const r=next(s,c);return r.url.startsWith(originalDist.href)?{...r,url:new URL(r.url.slice(originalDist.href.length),dist).href}:r;}});
 globalThis.location={hostname:'bskimu.github.io'};
 globalThis.self=globalThis;globalThis.ProgressEvent=class{constructor(t,v){Object.assign(this,v);}};
-const BaseRequest=globalThis.Request;globalThis.Request=class extends BaseRequest{constructor(u,o){super(typeof u==='string'?new URL(u,'https://bskimu.github.io/scroll-studio/'):u,o);}};
-const requests=[];globalThis.fetch=async input=>{const u=new URL(typeof input==='string'?input:input.url);requests.push(u.href);assert(!u.pathname.includes('/api/'),'hosted app must not need local APIs');const path=u.protocol==='file:'?u:new URL(u.pathname.replace(/^\/scroll-studio\//,'').replace(/^\//,''),dist);const b=await readFile(path);return new Response(b,{headers:{'Content-Length':b.length}});};
+const BaseRequest=globalThis.Request;globalThis.Request=class extends BaseRequest{constructor(u,o){super(typeof u==='string'?new URL(u,'https://bskimu.github.io/webtoonu/'):u,o);}};
+const requests=[];globalThis.fetch=async input=>{const u=new URL(typeof input==='string'?input:input.url);requests.push(u.href);assert(!u.pathname.includes('/api/'),'hosted app must not need local APIs');const path=u.protocol==='file:'?u:new URL(u.pathname.replace(/^\/webtoonu\//,'').replace(/^\//,''),dist);const b=await readFile(path);return new Response(b,{headers:{'Content-Length':b.length}});};
 const {libraryCatalog,libraryClip}=await import('../dist/library-assets.js');
 const {validateMotion,compileCombo,sampleCombo,MotionRetargeter}=await import('../dist/pose-library-motion.js');
 const {loadMannequin,defaultPerson,movementModel}=await import('../dist/mannequin.js');

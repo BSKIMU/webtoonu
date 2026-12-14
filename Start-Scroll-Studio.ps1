@@ -14,6 +14,6 @@ if (-not $studioRunning) {
         try { $studioRunning = (Invoke-RestMethod 'http://127.0.0.1:8765/api/status' -TimeoutSec 1).skp -eq 'browser' } catch {}
         if ($studioRunning) { break }
     }
-    if (-not $studioRunning) { throw 'Scroll Studio did not start on port 8765.' }
+    if (-not $studioRunning) { throw 'webtoonu did not start on port 8765.' }
 }
 Start-Process 'http://127.0.0.1:8765'

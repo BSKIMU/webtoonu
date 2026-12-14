@@ -98,6 +98,6 @@ class Handler(SimpleHTTPRequestHandler):
     def fail(self,status,message):
         data=message.encode('utf-8');self.send_response(status);self.send_header('Content-Type','text/plain; charset=utf-8');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
 if __name__=='__main__':
-    print(f'SCROLL STUDIO: http://127.0.0.1:{PORT}',flush=True)
+    print(f'webtoonu: http://127.0.0.1:{PORT}',flush=True)
     print('Blender available:',bool(BLENDER),flush=True)
     StudioHTTPServer(('127.0.0.1',PORT),Handler).serve_forever()

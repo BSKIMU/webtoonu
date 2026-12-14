@@ -1,4 +1,4 @@
-/* Scroll Studio · blue grey desktop. UI type only, keep artwork independent. */
+/* webtoonu · blue grey desktop. UI type only, keep artwork independent. */
 @font-face{font-family:StudioDot;src:url(fonts/galmuri/Galmuri11.woff2) format("woff2");font-display:swap}
 @font-face{font-family:StudioDot;src:url(fonts/galmuri/Galmuri11-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:StudioSmall;src:url(fonts/galmuri/Galmuri9.woff2) format("woff2");font-display:swap}
@@ -70,7 +70,7 @@ body.studio-ui dialog .modal-head h2{font:400 12px var(--ui-font);letter-spacing
 body.studio-ui #welcome::backdrop{background:#b3bac2}
 body.studio-ui #welcome{border:1px solid #3c455a;padding-top:48px}
 body.studio-ui #welcome::before{
- content:"SCROLL STUDIO";position:absolute;top:3px;left:3px;right:3px;background:#d2dde3;color:var(--text);
+ content:"webtoonu";position:absolute;top:3px;left:3px;right:3px;background:#d2dde3;color:var(--text);
  padding:5px 9px;font:700 12px var(--ui-font);letter-spacing:1px;text-align:left
 }
 body.studio-ui #welcome h1{font:700 24px var(--ui-font);color:#373e55;letter-spacing:0}

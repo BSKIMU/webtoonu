@@ -39,7 +39,7 @@ globalThis.fetch=async input=>{
 globalThis.ProgressEvent=class{constructor(type,values){this.type=type;Object.assign(this,values);}};
 globalThis.self=globalThis;
 
-for(site of process.env.SCROLL_VERIFIED_SITE?[process.env.SCROLL_VERIFIED_SITE]:['http://localhost/','https://bskimu.github.io/scroll-studio/']){
+for(site of process.env.SCROLL_VERIFIED_SITE?[process.env.SCROLL_VERIFIED_SITE]:['http://localhost/','https://bskimu.github.io/webtoonu/']){
  requests=[];
  const motionSource=readFileSync(new URL('pose-lab-motion.js',dist),'utf8');
  const figureRef=motionSource.match(/from ['"](\.\/mannequin\.js[^'"]*)['"]/)[1];

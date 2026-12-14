@@ -1,4 +1,4 @@
-Scroll Studio runtime libraries
+webtoonu runtime libraries
 
 362 motion clips, 27 prop models and 500 static hand poses are bundled for
 playback on GitHub Pages. Character rigs and HDRI assets remain in the other

@@ -1,10 +1,10 @@
-# Scroll Studio
+# webtoonu
 
 **Sketch comics, arrange panels, and pose 3D characters in your browser.**
 
-Scroll Studio is a comic and webtoon editor that brings drawing, panel and speech-bubble detection, and interactive 3D scenes into one workspace. Create a vertical webtoon or a print-comic layout, use 3D characters to plan a shot, and export your pages as PNG or layered PSD files.
+webtoonu is a comic and webtoon editor that brings drawing, panel and speech-bubble detection, and interactive 3D scenes into one workspace. Create a vertical webtoon or a print-comic layout, use 3D characters to plan a shot, and export your pages as PNG or layered PSD files.
 
-**[Try Scroll Studio](https://bskimu.github.io/scroll-studio/)** · [한국어 안내](README.ko.md) · [Updates](https://github.com/BSKIMU/scroll-studio/commits/main/) · [Deployment status](https://github.com/BSKIMU/scroll-studio/actions)
+**[Try webtoonu](https://bskimu.github.io/webtoonu/)** · [한국어 안내](README.ko.md) · [Updates](https://github.com/BSKIMU/webtoonu/commits/main/) · [Deployment status](https://github.com/BSKIMU/webtoonu/actions)
 
 The app interface is currently in Korean. This guide includes the Korean button labels to help you get started.
 
@@ -19,7 +19,7 @@ The app interface is currently in Korean. This guide includes the Korean button 
 
 ## Quick start
 
-1. [Open the app](https://bskimu.github.io/scroll-studio/) and select **새 캔버스** (New Canvas). Choose **웹툰** (Webtoon) or **출판만화** (Print Comic).
+1. [Open the app](https://bskimu.github.io/webtoonu/) and select **새 캔버스** (New Canvas). Choose **웹툰** (Webtoon) or **출판만화** (Print Comic).
 2. Sketch your page, then use **컷 인식** (Panel Detection) to review detected panels and speech bubbles. You can also draw panels yourself with **컷 생성** (Create Panel).
 3. Select a panel and open **3D 창** (3D Window). Add a character guide under **인물** (Character), then select **움직임** (Movement) to control it.
 4. Freeze a pose, continue drawing, and save or export your work. Open **도움말** (Help) for the full in-app guide.
@@ -60,8 +60,8 @@ Your artwork is not uploaded to this GitHub repository.
 Install Git and Python 3, then run:
 
 ```sh
-git clone https://github.com/BSKIMU/scroll-studio.git
-cd scroll-studio
+git clone https://github.com/BSKIMU/webtoonu.git
+cd webtoonu
 python tools/server.py
 ```
 

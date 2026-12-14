@@ -1,10 +1,10 @@
-# 웹툰만화툴 · Scroll Studio
+# webtoonu
 
 [English](README.md) · 한국어
 
 웹툰과 출판만화의 러프, 컷, 말풍선, 3D 구도를 한곳에서 만드는 브라우저 편집 도구입니다.
 
-[도구 열기](https://bskimu.github.io/scroll-studio/) · [업데이트 기록](https://github.com/BSKIMU/scroll-studio/commits/main/) · [배포 상태](https://github.com/BSKIMU/scroll-studio/actions)
+[도구 열기](https://bskimu.github.io/webtoonu/) · [업데이트 기록](https://github.com/BSKIMU/webtoonu/commits/main/) · [배포 상태](https://github.com/BSKIMU/webtoonu/actions)
 
 ## 주요 기능
 
@@ -34,8 +34,8 @@
 Python 3이 설치된 환경에서 실행합니다.
 
 ```sh
-git clone https://github.com/BSKIMU/scroll-studio.git
-cd scroll-studio
+git clone https://github.com/BSKIMU/webtoonu.git
+cd webtoonu
 python tools/server.py
 ```
 

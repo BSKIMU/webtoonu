@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 
 // Fetch the real Pages responses, compare every byte to the published commit,
 // then run the real GLB/FBX loaders and motion engine on that verified snapshot.
-const root=resolve(import.meta.dirname,'..'),site=new URL(process.argv[2]||'https://bskimu.github.io/scroll-studio/');
+const root=resolve(import.meta.dirname,'..'),site=new URL(process.argv[2]||'https://bskimu.github.io/webtoonu/');
 assert(site.protocol==='https:'&&site.pathname.endsWith('/'));
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true}).trim();
 const output=resolve(root,process.argv[3]||'local/live-release-'+commit.slice(0,12));
