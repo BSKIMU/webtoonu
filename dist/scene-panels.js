@@ -1,9 +1,10 @@
 import {pixelIcon} from './pixel-icons.js';
 import {setupSceneSplitter} from './scene-splitter.js?v=20261026-walk2';
-const tabIcons={'인물':'person','소품':'inline-scene','배경':'landscape','움직임':'run','카메라':'camera','스타일':'draw','톤·렌더':'tone','광원':'sun','의상':'shirt','레이어':'layers'};
+const tabIcons={'인물':'person','소품':'inline-scene','배경':'landscape','움직임':'run','카메라':'camera','스타일':'draw','톤·광원':'tone','의상':'shirt','레이어':'layers'};
 export function sceneTab(name,panel,onOpen){
  const tabs=document.querySelector('.scene-tabs'),button=document.createElement('button');
- button.title=name;button.setAttribute('aria-label',name);button.innerHTML=pixelIcon(tabIcons[name]);button.append(name);
+ button.title=name;button.setAttribute('aria-label',name);button.innerHTML=pixelIcon(tabIcons[name]);if(name==='소품')button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l8-4 8 4-8 4zM2 6v10l8 5v-11M18 6v3M10 21l2-1"/><path fill="currentColor" stroke-width="1" d="M23 12a4 4 0 0 1-5 5l-4 5-2-2 5-5a4 4 0 0 1 5-5l-3 3 1 2z"/></svg>';
+ button.append(name);
  button.onclick=()=>{
   for(const item of tabs.parentElement.querySelectorAll('.scene-property-group'))item.hidden=item!==panel;
   for(const tab of tabs.children)tab.classList.toggle('active',tab===button);

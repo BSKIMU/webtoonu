@@ -3,6 +3,28 @@ import {customBlend} from './blend-modes.js?v=20261025-release1';
 import {compositeStack} from './layer-compositor.js?v=20261025-release1';
 import {pageStack,pageLayerRank} from './page-layer-stack.js?v=20261028-guide3';
 
+import {paintTools} from './tool-policy.js?v=20261025-release1';
+const dimKey='webtoonu.dimGuides';
+export function setupGuidePreview(box){
+ const option=document.createElement('label'),check=document.createElement('input');
+ option.className='check guide-dimming';check.type='checkbox';check.id='dimWhileDrawing';check.checked=true;
+ try{check.checked=localStorage.getItem(dimKey)!=='off';}catch{}
+ option.append(check,'작화 중 3D 가이드 흐리게');
+ option.title='그리기 도구를 쓰는 동안에만 설정한 농도의 35%로 표시합니다. 저장과 출력에는 영향을 주지 않습니다.';
+ box.querySelector('.sectionhead').after(option);
+ check.onchange=()=>{try{localStorage.setItem(dimKey,check.checked?'on':'off');}catch{}document.dispatchEvent(new Event('tool-change'));};
+ document.addEventListener('tool-change',queuePageComposite);
+}
+export function guidePreviewScale(){
+ return document.getElementById('dimWhileDrawing')?.checked&&paintTools.includes(document.body.dataset.tool)?0.35:1;
+}
+function screenLayer(cv,scale){
+ const l=cv.layerDescriptor;
+ if(!l||!['guideScene','background','guide'].includes(l.id))return l;
+ const opacity=(l.opacity??1)*scale;
+ cv.style.opacity=String(l.hidden?0:opacity);
+ return {...l,opacity};
+}
 // The interactive cut canvas remains the input target. Display layers are siblings
 // on the page so their order can cross cut boundaries without CSS stacking groups.
 export function presentPageLayers(project,c,target,layers){
@@ -25,10 +47,11 @@ let queued=0;
 export function queuePageComposite(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;refreshPageComposite();});}
 export function refreshPageComposite(){
  const paper=document.getElementById('paper');if(!paper)return;const layers=pageDisplayLayers(paper),needed=layers.some(c=>c.layerDescriptor&&(customBlend(c.layerDescriptor.blendMode)||c.layerDescriptor.adjustment||c.layerDescriptor.folders?.length));let output=paper.querySelector('.page-composite');
- for(const cv of layers)cv.style.visibility=needed?'hidden':'';
+ const previewScale=guidePreviewScale();
+ const displayed=layers.map(cv=>{cv.style.visibility=needed?'hidden':'';return screenLayer(cv,previewScale);});
  if(!needed){if(output){output.width=1;output.remove();}return;}if(!paper.clientWidth||!paper.clientHeight)return;
  if(!output){output=document.createElement('canvas');output.className='page-composite';Object.assign(output.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'19000000'});paper.append(output);}
  const scale=Math.min(2,Math.sqrt(4000000/(paper.clientWidth*paper.clientHeight)));output.width=Math.max(1,Math.round(paper.clientWidth*scale));output.height=Math.max(1,Math.round(paper.clientHeight*scale));const ctx=output.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,output.width,output.height);
- compositeStack(ctx,layers.map(cv=>({...cv.layerDescriptor,args:[cv.offsetLeft*scale,cv.offsetTop*scale,cv.clientWidth*scale,cv.clientHeight*scale]})));
+ compositeStack(ctx,layers.map((cv,i)=>({...displayed[i],args:[cv.offsetLeft*scale,cv.offsetTop*scale,cv.clientWidth*scale,cv.clientHeight*scale]})));
  document.dispatchEvent(new Event('page-composited'));
 }

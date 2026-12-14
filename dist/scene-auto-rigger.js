@@ -13,7 +13,7 @@ export class SceneAutoRigger{
  constructor(editor){
   this.e=editor;this.phase='upload';this.busy=false;this.markers={};this.loadToken=0;
   const css=make('link');css.rel='stylesheet';css.href=new URL('./auto-rigger.css?v=20261029-rig2',import.meta.url).href;document.head.append(css);
-  const launch=this.launch=make('button');launch.id='openAutoRigger';launch.className='pose-library-launch autorig-launch';launch.innerHTML='<b>＋ 캐릭터 불러오기 · Auto-Rigger</b><small>파일 선택 · 관절 마커 · 자동 리깅</small>';editor.movement.library.handLibrary.launch.after(launch);launch.onclick=()=>this.open();
+  const launch=this.launch=make('button');launch.id='openAutoRigger';launch.className='pose-library-launch autorig-launch';launch.innerHTML='<b>＋ 캐릭터 불러오기 · Auto-Rigger</b><small>파일 선택 · 관절 마커 · 자동 리깅</small>';editor.movement.library.launch.after(launch);launch.onclick=()=>this.open();
   const d=this.dialog=make('dialog');d.id='autoRigger';d.setAttribute('aria-labelledby','autoRiggerTitle');
   d.innerHTML=`<header><b id="autoRiggerTitle">캐릭터 불러오기</b><button data-close aria-label="Auto-Rigger 닫기">×</button></header>
    <ol class="autorig-steps"><li>1 파일 선택</li><li>2 마커 배치</li><li>3 리깅 확인</li></ol>

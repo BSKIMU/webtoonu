@@ -34,6 +34,7 @@ export function updateLightFrame(e,s){
  const natural=s.hdriNatural!==false&&s.skyPreset?.startsWith('hdri-')&&e.hdriLighting;
  if(natural){
   [e.sun,e.fillLight,e.rimLight].forEach((light,i)=>{const lobe=natural.lobes[i];light.position.copy(center).addScaledVector(lobe?rotatedHDRDirection(lobe.direction,s.skyRotation):new T.Vector3(0,1,0),60);});
+  if(s.manualSun)e.sun.position.copy(center).addScaledVector(new T.Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),Math.cos(a)*Math.cos(h)),60);
  }else{
   e.sun.position.copy(center).add(new T.Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),Math.cos(a)*Math.cos(h)).multiplyScalar(60));
   const eye=e.camera.position.clone().sub(center);eye.y=Math.max(2,eye.y);eye.normalize();

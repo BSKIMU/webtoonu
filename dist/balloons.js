@@ -113,10 +113,9 @@ export function setupBalloons({getProject,getTool,setTool,selectedCut,select,che
  }
  // Object selection and text editing own different keyboard targets.
  function doubleClick(selection){
-  if(getTool()==='text'){edit(selection);return;}
-  if(!['select','balloon'].includes(getTool()))return;
-  finish();handlesVisible=false;mark(selection.c,selection.b,selection.cv);show();
-  $('viewport').focus({preventScroll:true});$('balloonStatus').textContent='말풍선 선택됨 · Delete: 삭제 · Enter: 대사 편집';
+  if(!['select','balloon','text'].includes(getTool()))return;
+  edit(selection);
+  if(editing?.b===selection.b)editing.input.select();
  }
  const editButton=document.createElement('button');editButton.id='balloonEditText';editButton.className='full';editButton.textContent='대사 편집';editButton.title='대사 편집 · Enter';mode.before(editButton);
  editButton.onclick=()=>{if(current)edit(current);else toast('먼저 말풍선을 선택하세요.');};

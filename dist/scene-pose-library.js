@@ -5,7 +5,6 @@ import * as T from 'three';
 import {PoseLibraryStore} from './pose-library-store.js?v=20261029-library1';
 import {libraryFilters,matchesLibraryFilter,activityLabel} from './pose-library-taxonomy.js?v=20261029-delete1';
 import {PoseComboTimeline} from './pose-combo-timeline.js?v=20261029-preview3';
-import {SceneHandLibrary} from './scene-hand-library.js?v=20261029-controls2';
 import {LibraryMotion,validateMotion,boneName} from './pose-library-motion.js?v=20261029-anchor1';
 import {PoseThumbnails} from './pose-library-preview.js?v=20261029-library1';
 import {SceneLiveCombo} from './scene-live-combo.js?v=20261029-anchor1';
@@ -39,28 +38,21 @@ export class ScenePoseLibrary{
   p.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.close();}});this.timeline=new PoseComboTimeline(this);this.setupTabs();this.renderCombo();this.refreshCatalog().catch(()=>{this.count.textContent='목록 확인';});
  }
  setupTabs(){
-  const p=this.panel,header=p.querySelector('header');header.querySelector('b').remove();header.querySelector('[data-close]').setAttribute('aria-label','라이브러리 닫기');
+  const p=this.panel,header=p.querySelector('header');header.querySelector('b').textContent='포즈집';header.querySelector('[data-close]').setAttribute('aria-label','라이브러리 닫기');
   const motion=this.motionPage=el('div',null,'library-motion-page');motion.id='motionLibraryPage';motion.setAttribute('role','tabpanel');motion.setAttribute('aria-labelledby','motionLibraryTab');
   for(const child of [...p.children])if(child!==header&&!child.classList.contains('library-window-resize')&&!child.classList.contains('library-window-edge'))motion.append(child);
-  this.handLibrary=new SceneHandLibrary(this);p.append(motion,this.handLibrary.page);
+  p.append(motion);
   const upper=el('div',null,'pose-library-upper'),body=motion.querySelector('.pose-library-body');upper.append(motion.querySelector('.pose-library-options'),motion.querySelector('.pose-combo'));body.before(upper);this.split=librarySplit(motion,upper,body);
-  const tabs=el('div',null,'library-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','포즈 라이브러리 종류');this.tabs=[];
-  for(const [key,name,id,controls]of [['motion','포즈집','motionLibraryTab','motionLibraryPage'],['hand','손 포즈','handLibraryTab','handLibraryPage']]){const b=button(name,()=>this.selectTab(key));b.id=id;b.setAttribute('role','tab');b.setAttribute('aria-controls',controls);b.dataset.library=key;tabs.append(b);this.tabs.push(b);}
-  tabs.onkeydown=e=>{const i=this.tabs.indexOf(e.target);if(i<0)return;const j=e.key==='ArrowRight'?(i+1)%2:e.key==='ArrowLeft'?(i+1)%2:e.key==='Home'?0:e.key==='End'?1:-1;if(j<0)return;e.preventDefault();this.selectTab(this.tabs[j].dataset.library);this.tabs[j].focus();};header.prepend(tabs);this.selectTab('motion');
- }
- selectTab(key){
-  this.activeTab=key==='hand'?'hand':'motion';const hand=this.activeTab==='hand';this.motionPage.hidden=hand;this.handLibrary.page.hidden=!hand;
-  for(const b of this.tabs){const active=b.dataset.library===this.activeTab;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}
-  this.launch.setAttribute('aria-expanded',String(!this.panel.hidden&&!hand));this.handLibrary.launch.setAttribute('aria-expanded',String(!this.panel.hidden&&hand));
-  if(hand){this.thumbObserver?.disconnect();this.thumbQueue=[];if(!this.panel.hidden)this.handLibrary.show();}else{this.handLibrary.hide();if(!this.panel.hidden&&this.store.entries.length)this.renderCards();}
+  motion.removeAttribute('aria-labelledby');motion.setAttribute('role','region');motion.setAttribute('aria-label','포즈집');
+  this.activeTab='motion';
  }
  contains(target){return this.panel.contains(target)||this.toggle.contains(target);}
  say(text){this.message.textContent=text;}
  rows(){const s=this.m.settings();return s.libraryCombo??=[];}
  async refreshCatalog(){if(!this.catalogPending)this.catalogPending=this.store.refresh().then(()=>{this.count.textContent=`${this.store.entries.length}개`;}).finally(()=>{this.catalogPending=null;});return this.catalogPending;}
  syncToggle(open){this.launch.setAttribute('aria-expanded',String(open));this.toggle.setAttribute('aria-expanded',String(open));this.toggle.setAttribute('aria-label',open?'포즈집 접기':'포즈집 펼치기');this.toggle.title=open?'포즈집 접기':'포즈집 펼치기';this.toggle.textContent=open?'›':'‹';}
- async open(tab=this.activeTab||'motion'){this.e.fly?.finish(true);this.e.props?.close({focus:false});this.panel.hidden=false;this.workspace.classList.add('pose-library-open');this.window.fit();this.syncToggle(true);this.selectTab(tab);if(tab==='hand'){this.handLibrary.search.focus();return;}this.say('포즈집 불러오는 중…');this.search.focus();try{await this.refreshCatalog();if(this.panel.hidden||this.activeTab!=='motion')return;this.renderCards();this.renderCombo();this.checkKimodo();this.motionbricks.check();}catch(e){this.say('라이브러리를 열지 못했습니다: '+e.message);}}
- close({focus=true}={}){const visible=!this.panel.hidden;this.window.finish();this.split?.finish();this.panel.hidden=true;this.workspace.classList.remove('pose-library-open');this.cardsToken++;this.thumbObserver?.disconnect();this.thumbQueue=[];this.handLibrary.hide();this.handLibrary.launch.setAttribute('aria-expanded','false');this.syncToggle(false);if(focus&&visible)this.toggle.focus({preventScroll:true});}
+ async open(tab=this.activeTab||'motion'){this.e.fly?.finish(true);this.e.props?.close({focus:false});this.panel.hidden=false;this.workspace.classList.add('pose-library-open');this.window.fit();this.syncToggle(true);this.say('포즈집 불러오는 중…');this.search.focus();try{await this.refreshCatalog();if(this.panel.hidden||this.activeTab!=='motion')return;this.renderCards();this.renderCombo();this.checkKimodo();this.motionbricks.check();}catch(e){this.say('라이브러리를 열지 못했습니다: '+e.message);}}
+ close({focus=true}={}){const visible=!this.panel.hidden;this.window.finish();this.split?.finish();this.panel.hidden=true;this.workspace.classList.remove('pose-library-open');this.cardsToken++;this.thumbObserver?.disconnect();this.thumbQueue=[];this.syncToggle(false);if(focus&&visible)this.toggle.focus({preventScroll:true});}
  renderCards(){
   this.count.textContent=`${this.store.entries.length}개`;
   const filters=libraryFilters(this.store.entries);if(!filters.some(f=>f.id===this.filterId))this.filterId='all';

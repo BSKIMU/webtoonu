@@ -35,7 +35,7 @@ export class SceneMovement{
   $('interactionTime').oninput=e=>this.motion?.seated?.seek?.(+e.target.value/1000);
   $('interactSeat').onclick=()=>{this.motion?.interact();editor.renderer.domElement.focus({preventScroll:true});};
   for(const [id,key]of speeds)$(id).oninput=()=>{this.settings()[key]=Number($(id).value);$(id+'Value').textContent=$(id).value+' m/s';editor.queueLive();};
-  $('moveFollow').onchange=()=>{this.settings().follow=$('moveFollow').checked;if(this.settings().follow&&this.active)this.frameFollow();editor.queueLive();};
+  $('moveFollow').onchange=()=>{this.settings().follow=$('moveFollow').checked;this.sync();if(this.settings().follow&&this.active)this.frameFollow();editor.queueLive();};
   const surface=editor.renderer.domElement,focused=target=>$('sceneDialog').contains(target)||$('sceneView').contains(target),movementSelected=()=>!panel.hidden;
   let clickTimer=0;this.cancelFurnitureClick=()=>clearTimeout(clickTimer);const ray=new T.Raycaster(),view=$('sceneView');
   const pick=event=>{const r=surface.getBoundingClientRect();ray.setFromCamera(new T.Vector2((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1),editor.camera);return ray.intersectObject(editor.environment,true)[0];};
@@ -44,7 +44,7 @@ export class SceneMovement{
   view.addEventListener('click',event=>{if(!this.active||event.button!==0||event.altKey||![surface,view].includes(event.target))return;const hit=pick(event);if(!hit)return;clearTimeout(clickTimer);const pendingMotion=this.motion,token=this.startToken;clickTimer=setTimeout(()=>{if(this.active&&this.motion===pendingMotion&&this.startToken===token&&!this.motion.interact({mode:'sit',point:hit.point,object:hit.object})){this.promptUntil=performance.now()+1800;this.status('의자 옆 빈 통로로 조금 더 가까이 이동하세요.');}},hit.object.userData.scrollSeat||hit.object.parent?.userData.scrollSeat?0:250);});
   view.addEventListener('dblclick',event=>{if(!this.active||event.button!==0||event.altKey||![surface,view].includes(event.target))return;clearTimeout(clickTimer);const hit=pick(event);if(!hit)return;event.preventDefault();event.stopImmediatePropagation();if(!this.motion.interact({mode:'lie',point:hit.point,object:hit.object})){this.promptUntil=performance.now()+1800;this.status('눕기에는 가까운 넓은 가구가 필요합니다.');}},true);
   document.addEventListener('keydown',event=>{ 
-   if(editor.fly?.active||this.library.contains(event.target)||editor.handFit?.panel.contains(event.target)||editor.props?.popup.contains(event.target)||(!this.engaged&&!movementSelected())||editableTarget(event.target)||!focused(event.target)||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+   if(editor.fly?.active||this.library.contains(event.target)||editor.props?.popup.contains(event.target)||(!this.engaged&&!movementSelected())||editableTarget(event.target)||!focused(event.target)||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
    if(event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();this.stop();return;}
    if(event.code==='KeyQ'){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.library.live.press();return;}
    if(event.code==='KeyE'){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.motion?.interact();return;}if(!movementKeys.has(event.code))return;
@@ -71,7 +71,9 @@ export class SceneMovement{
  sceneReady(){this.sync();if(this.resumeAfterLoad)queueMicrotask(()=>{if(this.resumeAfterLoad)this.start();});}
  settings(){const s=this.e.state;if(!s)return {...movementDefaults};const settings=s.movement??={};for(const [key,min,max]of [['walk',.3,3],['run',1,6]])settings[key]=Number.isFinite(settings[key])?Math.max(min,Math.min(max,settings[key])):movementDefaults[key];settings.follow=typeof settings.follow==='boolean'?settings.follow:movementDefaults.follow;settings.seatTiming=['auto','fast','natural','slow'].includes(settings.seatTiming)?settings.seatTiming:'auto';settings.stairStyle=['stairs-up','stairs-ascend','stairs-run'].includes(settings.stairStyle)?settings.stairStyle:'stairs-up';return settings;}
  reset(){this.stop({flush:false});this.person=null;this.figure=null;this.status(this.e.state?.people[this.e.index]?'움직임 탭을 누르면 바로 조작합니다.':'인물 탭에서 인물 가이드를 추가하세요.');}
- sync(){const s=this.settings();for(const [id,key]of speeds){$(id).value=s[key];$(id+'Value').textContent=$(id).value+' m/s';}$('moveFollow').checked=s.follow;$('movementStop').disabled=!this.engaged;const icon=$('cameraMovement');if(icon){icon.classList.toggle('active',this.engaged);icon.setAttribute('aria-pressed',String(this.engaged));}this.e.gizmo.transform.enabled=!this.engaged&&!this.e.fly?.active;$('sceneDialog').classList.toggle('movement-active',this.engaged);this.e.gizmo.sync();}
+ sync(){const s=this.settings();for(const [id,key]of speeds){$(id).value=s[key];$(id+'Value').textContent=$(id).value+' m/s';}$('moveFollow').checked=s.follow;
+  const lock=$('cameraLock');if(lock){lock.setAttribute('aria-pressed',String(!s.follow));lock.classList.toggle('active',!s.follow);lock.title=s.follow?'카메라 고정 · WASD로 인물만 이동':'카메라 고정 해제 · 인물 따라가기';}
+  $('movementStop').disabled=!this.engaged;const icon=$('cameraMovement');if(icon){icon.classList.toggle('active',this.engaged);icon.setAttribute('aria-pressed',String(this.engaged));}this.e.gizmo.transform.enabled=!this.engaged&&!this.e.fly?.active;$('sceneDialog').classList.toggle('movement-active',this.engaged);this.e.gizmo.sync();}
  async start(){
   const e=this.e;
   const selected=e.state?.people[e.index];

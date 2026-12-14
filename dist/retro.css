@@ -126,3 +126,8 @@ body.studio-ui button svg.pixel-icon path{fill:currentColor!important;stroke:non
 
 body.studio-ui :is(.canvas-label,.paper-end){color:var(--text);text-shadow:none}
 html body.studio-ui :is(.paint-layer.selected,#pageOverview .page-thumbnail.active){background:var(--accent)!important;color:#10171d!important;box-shadow:none}
+
+body.studio-ui #layerPanel .guide-dimming{display:flex;align-items:center;gap:4px;padding:4px 1px;font-size:11px;color:#243543;line-height:1.4;white-space:normal}
+body.studio-ui #layerPanel .guide-dimming input{width:auto;flex:none;margin:0}
+body.studio-ui #sceneView #cameraLock[aria-pressed=true]{background:#b6d8f0;color:#112d43;border:2px solid #4c82b0}
+body.studio-ui #sceneDialog .scene-tabs button[aria-label="소품"] svg{width:21px;height:20px}

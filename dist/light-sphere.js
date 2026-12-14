@@ -29,12 +29,12 @@ export function setupLightSphere(editor,advanced){
   output.textContent=`방향 ${Math.round(s.azimuth)}° · 고도 ${Math.round(s.altitude)}°`;canvas.setAttribute('aria-valuenow',String(Math.round(s.azimuth)));canvas.setAttribute('aria-valuetext',output.textContent);
  }
  const right=new Vector3(1,0,0),up=new Vector3(0,1,0);
- function change(dx,dy){if(!editor.state)return;const s=advanced.settings();s.hdriNatural=false;const a=MathUtils.degToRad(s.azimuth),h=MathUtils.degToRad(s.altitude),camera=editor.camera.getWorldQuaternion(new Quaternion());
+ function change(dx,dy){if(!editor.state)return;const s=advanced.settings();s.manualSun=true;const a=MathUtils.degToRad(s.azimuth),h=MathUtils.degToRad(s.altitude),camera=editor.camera.getWorldQuaternion(new Quaternion());
   const dir=new Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),Math.cos(a)*Math.cos(h))
    .applyQuaternion(camera.clone().invert()).applyAxisAngle(up,MathUtils.degToRad(dx)).applyAxisAngle(right,-MathUtils.degToRad(dy)).applyQuaternion(camera).normalize();
   s.azimuth=MathUtils.radToDeg(Math.atan2(dir.x,dir.z));s.altitude=MathUtils.radToDeg(Math.asin(MathUtils.clamp(dir.y,-1,1)));
   if(editor.previewLoop?.shading.mode==='solid'){editor.previewLoop.shading.mode='light';editor.previewLoop.shading.sync();}sync();if(!frame)frame=requestAnimationFrame(()=>{frame=0;advanced.sync();advanced.apply();editor.queueLive();editor.invalidate();});}
- canvas.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,before:{azimuth:advanced.settings().azimuth,altitude:advanced.settings().altitude,hdriNatural:advanced.settings().hdriNatural}};canvas.setPointerCapture(e.pointerId);};
+ canvas.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,before:{manualSun:advanced.settings().manualSun,azimuth:advanced.settings().azimuth,altitude:advanced.settings().altitude,hdriNatural:advanced.settings().hdriNatural}};canvas.setPointerCapture(e.pointerId);};
  canvas.onpointermove=e=>{if(drag?.id!==e.pointerId)return;change((e.clientX-drag.x)*1.5,(drag.y-e.clientY)*1.2);drag.x=e.clientX;drag.y=e.clientY;};
  function finish(cancel=false){if(!drag)return;if(cancel){Object.assign(advanced.settings(),drag.before);advanced.sync();advanced.apply();editor.queueLive();}drag=null;editor.flush();}
  canvas.onpointerup=()=>finish();canvas.onpointercancel=()=>finish(true);canvas.onlostpointercapture=()=>finish(true);

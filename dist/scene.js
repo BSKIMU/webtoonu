@@ -1,3 +1,4 @@
+import {setupSceneOrder} from './scene-order.js';
 import {syncCloth} from './cloth-cel.js';
 import {restoreSurfaceInk} from './surface-ink.js';
 import {setupCameraPresets} from './scene-camera-presets.js';
@@ -20,8 +21,6 @@ import {instantiateBackground,releaseObjects,geometryBytes} from './scene-resour
 import {applyProjection,applyRenderProjection,projectionFor,viewportSize,applyViewportProjection,withCutProjection} from './scene-projection.js?v=20261027-studio4';
 import {environmentHeight,setupEnvironmentGround} from './environment-ground.js?v=20261030-physics60';
 import {applyFigureTransform} from './hand-pose.js?v=20261029-hands2';
-import {setupHandControls} from './scene-hands.js?v=20261029-hands2';
-import {SceneHandFit} from './scene-hand-fit.js?v=20261031-skin-contact';
 import {ScenePreview} from './scene-preview.js?v=20261030-movement1';
 import {guideRect} from './frame-geometry.js?v=20261025-release1';
 import {captureSceneLayers} from './scene-capture.js?v=20261030-movement1';
@@ -69,7 +68,7 @@ export class SceneEditor{
   $('scenePreset').onchange=e=>this.selectAsset(e.target.value).catch(err=>{$('liveStatus').textContent='배경 로드 실패: '+err.message;});
   document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{const type=b.dataset.camera;this.camera.position.set(0,type==='low'?.4:type==='high'?5:1.65,5);this.controls.target.set(0,1,0);this.storeCamera();});
   $('fitModel').onclick=()=>this.fit();$('captureScene').onclick=()=>this.apply();$('modelImport').onclick=()=>this.onImport();
-  this.loading=false;this.pending=false;this.openToken=0;this.gizmo=new PersonGizmo(this);scenePanels(this);installCameraDrag(this);this.advanced=new SceneAdvanced(this);this.tone=new SceneTone(this);this.doors=new SceneDoors(this);this.stairs=new SceneStairs(this);this.movement=new SceneMovement(this);this.hands=setupHandControls(this);this.models=setupFigureModels(this);this.figurePicker=setupFigurePicker(this);this.ground=setupEnvironmentGround(this);this.seats=setupSeatPresets(this);this.previewLoop=new ScenePreview(this);this.fly=new SceneFly(this);this.lens=setupLens(this);this.shot=new SceneShotCamera(this);setupPhone(this);setupSceneTopControls(this);this.props=new SceneProps(this);this.autoRigger=new SceneAutoRigger(this);this.handFit=new SceneHandFit(this);this.cameraPresets=setupCameraPresets(this);this.wardrobe=setupWardrobe(this);
+  this.loading=false;this.pending=false;this.openToken=0;this.gizmo=new PersonGizmo(this);scenePanels(this);installCameraDrag(this);this.advanced=new SceneAdvanced(this);this.tone=new SceneTone(this);this.doors=new SceneDoors(this);this.stairs=new SceneStairs(this);this.movement=new SceneMovement(this);this.models=setupFigureModels(this);this.figurePicker=setupFigurePicker(this);this.ground=setupEnvironmentGround(this);this.seats=setupSeatPresets(this);this.previewLoop=new ScenePreview(this);this.fly=new SceneFly(this);this.lens=setupLens(this);this.shot=new SceneShotCamera(this);setupPhone(this);setupSceneTopControls(this);this.props=new SceneProps(this);this.autoRigger=new SceneAutoRigger(this);this.cameraPresets=setupCameraPresets(this);this.wardrobe=setupWardrobe(this);setupSceneOrder();
  }
  storeCamera(){if(!this.state)return;this.state.camera=this.camera.position.toArray();this.state.target=this.controls.target.toArray();this.state.fov=this.camera.fov;this.shot?.track();this.lens?.sync();this.advanced?.lightFrame();this.queueLive();}
  queueLive({initial=false}={}){this.invalidate();if(!this.isOpen||this.loading||this.capturing||this.transient)return;this.initialCapture=initial;this.pending=true;this.previewDirty=true;$('liveStatus').textContent='● 실시간 미리보기';clearTimeout(this.liveTimer);if(this.fly?.active||this.movement?.active||this.gizmo.keyboard?.active||this.gizmo.directDragging||this.gizmo.transform.dragging)return;this.liveTimer=setTimeout(()=>{this.liveTimer=null;if(this.pending)this.apply({live:true});},400);}
