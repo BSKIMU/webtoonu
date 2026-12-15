@@ -17,7 +17,7 @@ export function balloonLayerRows({cuts,rows,selectedCut,select,checkpoint,refres
  if(current?.activeLayer==='text'){
   const controls=document.createElement('div');controls.className='layer-compact-actions';
   const add=document.createElement('button');add.textContent='＋ 말풍선';add.onclick=()=>{checkpoint();newBalloonLayer(current);document.dispatchEvent(new CustomEvent('balloon-layer-selected',{detail:{create:true}}));refresh();};
-  const merge=document.createElement('button');merge.textContent='아래와 합치기';merge.title='두 말풍선 레이어를 합쳐 겹친 내부 경계를 지웁니다.';
+  const merge=document.createElement('button');merge.textContent='아래와 합치기';merge.title='겹친 테두리만 합치고 각 대사는 따로 편집합니다.';merge.textContent='아래와 합치기 · 글 유지';
   merge.onclick=()=>{const layers=ensureBalloonLayers(current),at=layers.findIndex(l=>l.id===current.activeBalloonLayer);if(at<1)return toast('합칠 아래 말풍선 레이어가 없습니다.');const source=layers[at],target=layers[at-1];if(source.locked||target.locked)return toast('말풍선 레이어 잠금을 해제하세요.');checkpoint();for(const b of current.bubbles)if(b.balloonLayerId===source.id)b.balloonLayerId=target.id;layers.splice(at,1);current.activeBalloonLayer=target.id;refresh();};controls.append(add,merge);rows.append(controls);
  }
 }

@@ -1,5 +1,5 @@
 // Original examples based on common lettering conventions; no reference artwork is copied.
-export const balloonShapes=[['ellipse','타원'],['round','둥근 사각형'],['rect','사각형 · 내레이션'],['thought','생각 · 구름'],['shout','외침 · 톱니'],['wave','떨리는 선'],['rough','거친 윤곽'],['electric','전자음'],['burst','폭발'],['sparkle','반짝임'],['flash','집중선'],['text','텍스트만']];
+export const balloonShapes=[['ellipse','타원'],['round','둥근 사각형'],['rect','사각형 · 내레이션'],['thought','생각 · 구름'],['shout','외침 · 톱니'],['wave','떨리는 선'],['rough','거친 윤곽'],['electric','전자음'],['burst','폭발'],['sparkle','반짝임'],['flash','집중선'],['text','효과음 · 글자만']];
 const common={shape:'ellipse',tail:'straight',outline:'solid',lineFactor:1,font:27,weight:'500',family:'sans',fill:'#ffffff',stroke:'#22272c',ink:'#20252a',transparent:false};
 const example=(id,label,hint,text,style)=>({id,label,hint,text,style:{...common,...style}});
 export const balloonPresets=[

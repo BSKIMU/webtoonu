@@ -85,23 +85,37 @@ export function setupBalloons({getProject,getTool,setTool,selectedCut,select,che
  function previewCut(c){return editing?.c===c?{...c,bubbles:c.bubbles.map(b=>b===editing.b?{...b,text:''}:b)}:c;}
  function layoutInput(){
   if(!editing)return;
-  const {b,cv,input}=editing,s={...defaults,...b},width=b.metricWidth||cv.width,scale=cv.clientWidth/width,fs=b.metricWidth?s.font:Math.max(8,s.font*width/1000),ctx=cv.getContext('2d');
+  const {b,cv,input}=editing,s={...defaults,...b,font:editing.draftFont},width=b.metricWidth||cv.width,scale=cv.clientWidth/width,fs=b.metricWidth?s.font:Math.max(8,s.font*width/1000),ctx=cv.getContext('2d');
   ctx.save();ctx.font=`${s.italic?'italic ':''}${s.weight||500} ${fs}px ${balloonFontFamily(s.family)}`;
   const layout=balloonTextLayout(input.value,fs,b.w*width,b.h*cv.height/cv.width*width,t=>ctx.measureText(t).width,s);ctx.restore();
   Object.assign(input.style,{left:(b.x+b.w*s.padding)*100+'%',top:(b.y+b.h/2)*100+'%',width:b.w*(100-200*s.padding)+'%',height:layout.height*scale+'px',fontFamily:balloonFontFamily(s.family),fontWeight:s.weight||'500',fontStyle:s.italic?'italic':'normal',textDecoration:s.underline?'underline':'none',textAlign:s.align,fontSize:fs*scale+'px',letterSpacing:s.tracking*scale+'px',lineHeight:layout.lineHeight*scale+'px',color:s.ink,caretColor:s.ink,opacity:String(editing.c.layerSettings.text.opacity/100)});
  }
  function finish(commit=true){
   if(!editing)return;const session=editing;editing=null;
-  session.session.update(session.input.value);session.session.finish(commit);
-  session.input.remove();handlesVisible=false;overlay?.remove();overlay=null;populate(session.b);redraw(session.c,session.cv);$('balloonStatus').textContent='대사 적용됨 · Delete: 삭제 · Enter: 대사 편집';
+  session.session.update(session.input.value);const changed=session.session.finish(commit);
+  if(commit&&session.draftFont!==(session.b.font??27)){
+   if(!changed)checkpoint('대사 크기');session.b.font=session.draftFont;save();
+  }
+  session.typography.remove();session.input.remove();handlesVisible=false;overlay?.remove();overlay=null;populate(session.b);redraw(session.c,session.cv);$('balloonStatus').textContent='대사 적용됨 · Delete: 삭제 · Enter: 대사 편집';
  }
  function edit(selection){
   if(editing?.b===selection.b){editing.input.focus();return;}
   finish();const {c,b,cv}=selection;if(!editable(c))return;
   const input=document.createElement('textarea');input.className='balloon-inline-input';input.setAttribute('aria-label',b.shape==='text'?'텍스트 입력':'말풍선 안에서 대사 입력');input.placeholder='대사 입력';input.spellcheck=false;input.value=b.text||'';
   input.title='Enter 줄바꿈 · 바깥 클릭 자동 적용 · Ctrl+Enter 완료 · Esc 취소';
-  handlesVisible=false;overlay?.remove();overlay=null;editing={c,b,cv,input,session:dialogueSession(b,checkpoint,save)};$('balloonStatus').textContent='대사 입력 중 · 바깥 클릭 자동 적용';
-  const plane=planeFor(c,cv);plane.append(input);layoutInput();redraw(c,cv);input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length);
+  handlesVisible=false;overlay?.remove();overlay=null;const typography=document.createElement('div');
+  typography.className='dialogue-size';
+  typography.style.left=b.x*100+'%';typography.style.top=b.y*100+'%';
+  typography.innerHTML='<button aria-label="대사 작게">−</button><output></output><button aria-label="대사 크게">＋</button> Enter 줄바꿈';
+  typography.querySelector('output').value=(b.font??27)+'px';
+  typography.onpointerdown=e=>{
+   e.preventDefault();e.stopPropagation();
+   if(!editing||!e.target.matches('button'))return;
+   editing.draftFont=clamp(editing.draftFont+(e.target===typography.firstChild?-1:1),1,1000);
+   typography.querySelector('output').value=editing.draftFont+'px';layoutInput();
+  };
+  editing={c,b,cv,input,typography,draftFont:b.font??27,session:dialogueSession(b,checkpoint,save)};$('balloonStatus').textContent='대사 입력 중 · 바깥 클릭 자동 적용';
+  const plane=planeFor(c,cv);plane.append(input,typography);layoutInput();redraw(c,cv);input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length);
   input.addEventListener('pointerdown',e=>e.stopPropagation());
   input.addEventListener('input',()=>{editing?.session.update(input.value);layoutInput();});
   input.addEventListener('keydown',e=>{
@@ -123,7 +137,7 @@ export function setupBalloons({getProject,getTool,setTool,selectedCut,select,che
   if(e.defaultPrevented||e.isComposing||e.keyCode===229||e.key!=='Enter'||e.ctrlKey||e.metaKey||e.altKey||editing||!current||!['select','balloon','text'].includes(getTool())||typingTarget(e.target)||e.target.closest('button,select,#sceneDialog')||document.querySelector('dialog[open]'))return;
   e.preventDefault();edit(current);
  });
- document.addEventListener('pointerdown',e=>{if(editing&&!editing.input.contains(e.target))finish();},true);
+ document.addEventListener('pointerdown',e=>{if(editing&&!editing.input.contains(e.target)&&!editing.typography.contains(e.target))finish();},true);
  window.addEventListener('beforeunload',()=>finish());
  function mark(c,b,cv){current={c,b,cv};c.activeBalloonLayer=b.balloonLayerId;overlay?.remove();overlay=null;if(editing||!handlesVisible)return;overlay=document.createElement('div');overlay.className='balloon-selection';overlay.style.left=b.x*100+'%';overlay.style.top=b.y*100+'%';overlay.style.width=b.w*100+'%';overlay.style.height=b.h*100+'%';const handle=document.createElement('i');handle.dataset.mode='resize';overlay.append(handle);if((b.tail||'straight')!=='none'&&b.shape!=='text'){const t=b.tailPoint||[b.x+b.w*.42,b.y+b.h*1.24],dot=document.createElement('i');dot.className='tail-handle';dot.dataset.mode='tail';dot.style.left=(t[0]-b.x)/b.w*100+'%';dot.style.top=(t[1]-b.y)/b.h*100+'%';overlay.append(dot);}planeFor(c,cv).append(overlay);$('balloonStatus').textContent='선택됨 · Delete: 삭제 · 모서리와 꼬리 끝: 조절';}
  function populate(b){const s={...defaults,...b};$('balloonText').value=b.text;for(const [key,id]of Object.entries(fields)){const el=$('balloon'+id);if(el.type==='checkbox')el.checked=s[key];else el.value=s[key];}$('balloonFamily').dispatchEvent(new Event('font-sync'));$('balloonShape').dispatchEvent(new CustomEvent('balloon-shape-sync'));}

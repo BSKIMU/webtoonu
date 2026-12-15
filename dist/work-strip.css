@@ -1,0 +1,32 @@
+#workStrip,.shot-strip{display:flex;align-items:center;gap:6px;white-space:nowrap;flex:none;overflow:auto;scrollbar-width:thin;font-size:11px;padding:3px 6px;background:#d6e1e7;color:#192d3a;border-bottom:1px solid #98a9b2}
+#workStrip [hidden],#workStrip[hidden]{display:none}
+#workStrip label{display:flex;align-items:center;gap:3px}
+#workStrip :is(input,select){margin:0;font-size:11px;padding:1px}
+#inkTarget{max-width:153px}
+#inkWidth{width:51px}
+#localAlpha{width:65px}
+#workStrip output{min-width:31px}
+.shot-strip{position:absolute;bottom:6px;left:5px;max-width:calc(100% - 59px);z-index:6;box-sizing:border-box;gap:3px}
+.shot-strip button{font-size:11px;padding:3px 5px}
+.shot-strip [aria-pressed=true]{background:#7896ac;color:#fff}
+ #sceneView .shot-camera-panel{top:52px;max-height:calc(100% - 105px);box-sizing:border-box}
+#workStrip{flex-wrap:wrap;max-height:92px;gap:3px 6px}
+#workStrip>*{flex:none}
+#inkTarget{min-width:118px}
+#workNav{display:flex;gap:3px}
+#pageStart,#referenceTools{flex:none;background:#d6e1e7;padding:3px;max-height:74px;overflow:auto}
+#workNav button,#pageStart button,#referenceTools button{padding:2px 6px;font-size:11px}
+#referenceTools input{width:66px;vertical-align:middle}
+#traceReference{position:absolute;pointer-events:none;z-index:5}
+.previous-frame{position:absolute;outline:1px dashed #527590;opacity:.65;pointer-events:none;z-index:20000010}
+#frameMoveMode{max-width:118px;font-size:11px;flex:none}
+body.studio-ui.page-mode #frameTools{overflow-x:auto;scrollbar-width:thin}
+.dialogue-size{position:absolute;transform:translateY(-100%);background:#d6e1e7;color:#192d3a;pointer-events:auto;white-space:nowrap;padding:2px;z-index:100;font-size:11px}
+.dialogue-size button{padding:2px 5px}
+#cameraSubject{font-size:11px}
+#referenceClip{position:absolute;pointer-events:none;overflow:hidden;z-index:5}
+#traceReference{width:100%;height:100%}
+#exportLayers{display:flex;gap:10px}
+#outputSample canvas{display:block;margin:auto;max-height:26vh;max-width:100%}
+#exportDialog{max-height:88vh;overflow:auto}
+#sceneRetry{white-space:normal}

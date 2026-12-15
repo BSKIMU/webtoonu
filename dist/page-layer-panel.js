@@ -27,7 +27,7 @@ export function setupPageLayerPanel({getProject,selectedCut,select,checkpoint,sa
   const roughEye=$('pageRoughVisibility');if(roughEye){roughEye.innerHTML=eyeIcon(s.base.roughVisible!==false);roughEye.setAttribute('aria-pressed',String(s.base.roughVisible!==false));}
   if($('pageForeground'))$('pageForeground').checked=s.order.indexOf('rough')>s.order.indexOf('guides');
   box.querySelector('.guide-opacity').hidden=true;box.querySelector('.layer-appearance').hidden=!active;
-  $('activeLayerBadge').textContent='페이지 전체 · '+(c.activeLayer==='text'?(c.balloonLayers?.find(l=>l.id===c.activeBalloonLayer)?.name||'말풍선'):(list.find(e=>e.key===selectedKey)?.name||'레이어 선택'));
+  $('activeLayerBadge').textContent=(c.pageBase?'페이지 전체':c.name)+' · '+(c.activeLayer==='text'?(c.balloonLayers?.find(l=>l.id===c.activeBalloonLayer)?.name||'말풍선'):(list.find(e=>e.key===selectedKey)?.name||'레이어 선택'));
   $('layerUp').title='레이어 위로 · 페이지 전체';$('layerDown').title='레이어 아래로 · 페이지 전체';
   for(const key of [...s.order].reverse()){
    const entry=list.find(e=>e.key===key);if(!entry)continue;

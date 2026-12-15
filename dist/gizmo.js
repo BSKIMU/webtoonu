@@ -53,7 +53,10 @@ export class PersonGizmo{
    if(!this.personSelected||editor.index!==target.index||this.objectTarget)this.selectPerson(target.index);
    this.sync();editor.invalidate();
   });
-  this.quick=setupQuickTransform(this);this.keyboard=new TransformKeyboard(this);this.poseControls=setupPoseControls(this);this.jointHandles=setupJointHandles(this);const sync=this.sync.bind(this);this.sync=()=>{sync();this.jointHandles.sync();};
+  this.quick=setupQuickTransform(this);this.keyboard=new TransformKeyboard(this);this.poseControls=setupPoseControls(this);this.jointHandles=setupJointHandles(this);const sync=this.sync.bind(this);this.sync=()=>{sync();this.jointHandles.sync();
+   const label=document.getElementById('cameraSubject');
+   if(label)label.textContent=this.personSelected?[$('personSelect'),$('jointSelect')].map(s=>s.selectedOptions[0]?.text).filter(Boolean).join(' · '):'';
+  };
   $('sceneDialog').addEventListener('keydown',e=>{
    if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable||!editor.isOpen||(editor.movement?.engaged||editor.fly?.active))return;
    const k=e.code?.startsWith('Key')?e.code.slice(3).toLowerCase():e.key.toLowerCase();
