@@ -1,6 +1,7 @@
 import * as T from 'three';
 
-export const toneDefaults={gamma:1,sss:false,sssStrength:.3,sssRadius:1,sssThreshold:.7,sssColor:'#ff7966',sssColorStrength:.65};
+import {SelectionOutline} from './selection-outline.js?v=20261027-studio4';
+export const toneDefaults={celWidth:1.25,celInk:'#303441',gamma:1,sss:false,sssStrength:.3,sssRadius:1,sssThreshold:.7,sssColor:'#ff7966',sssColorStrength:.65};
 export function toneValues(look={}){
  const number=(key,fallback,min,max)=>Number.isFinite(+look[key])?Math.min(max,Math.max(min,+look[key])):fallback;
  return {gamma:number('gamma',1,.3,3),contrast:number('contrast',100,0,200)/100,saturation:number('saturation',100,0,200)/100,
@@ -47,8 +48,17 @@ export class SceneTone{
   this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.grade);this.quad.frustumCulled=false;this.screen.add(this.quad);
  }
  paint({interactive=false}={}){
+  this.gradeFrame(interactive);
+  const e=this.e,look=e.state?.look;
+  const width=T.MathUtils.clamp(Number(look?.celWidth??toneDefaults.celWidth),0,4);
+  if(!look?.clothCel||!width){this.ink?.release();return;}
+  if(!e.figures.visible||!e.figures.children.length)return;
+  this.ink??=new SelectionOutline(e);
+  this.ink.paintInk(width,/^#[0-9a-f]{6}$/i.test(look.celInk)?look.celInk:toneDefaults.celInk);
+ }
+ gradeFrame(interactive){
   const s=toneValues(this.e.state?.look),r=this.e.renderer;
-  if(!s.strength&&s.gamma===1&&s.contrast===1&&s.saturation===1){this.release();return;}
+  if(!s.strength&&s.gamma===1&&s.contrast===1&&s.saturation===1){if(this.source)this.releaseGrade();return;}
   const size=r.getDrawingBufferSize(new T.Vector2());
   if(!this.source||this.source.image.width!==size.x||this.source.image.height!==size.y){
    this.source?.dispose();this.source=new T.FramebufferTexture(size.x,size.y);this.source.minFilter=this.source.magFilter=T.LinearFilter;
@@ -82,5 +92,6 @@ export class SceneTone{
   }finally{r.setRenderTarget(target);r.setViewport(viewport);r.setScissor(scissor);r.setScissorTest(scissorTest);r.autoClear=auto;}
  }
  pass(shader,target){this.quad.material=shader;this.e.renderer.setRenderTarget(target);this.e.renderer.render(this.screen,this.camera);}
- release(){this.source?.dispose();this.a?.dispose();this.b?.dispose();this.source=this.a=this.b=null;}
+ release(){this.ink?.release();this.releaseGrade();}
+ releaseGrade(){this.source?.dispose();this.a?.dispose();this.b?.dispose();this.source=this.a=this.b=null;}
 }

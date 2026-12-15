@@ -22,6 +22,15 @@ export class SceneAdvanced{
   const field=(panel,title,key,type,min,max,step)=>{const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');label.append(document.createTextNode(title),out);input.type=type;input.id='scene-'+key;input.setAttribute('aria-label',title);if(min!==undefined){input.min=min;input.max=max;input.step=step;}label.append(input);panel.append(label);const sync=()=>{input[type==='checkbox'?'checked':'value']=this.settings()[key];out.textContent=type==='range'?String(this.settings()[key]):'';};input.addEventListener(key==='edgeAngle'?'change':'input',()=>{this.settings()[key]=type==='checkbox'?input.checked:type==='color'?input.value:Number(input.value);if(key==='azimuth'||key==='altitude')this.settings().manualSun=true;if(key==='hdriNatural')this.settings().manualSun=false;if(['sun','ambient','lightColor','ambientColor','ground','fill','fillColor','rim','rimColor','fillFollowCamera','rimFollowCamera','fillAzimuth','fillAltitude','rimAzimuth','rimAltitude'].includes(key)){this.settings().hdriNatural=false;const auto=document.getElementById('scene-hdriNatural');if(auto)auto.checked=false;}sync();if(key.endsWith('FollowCamera'))this.sync();if(key in toneDefaults||['exposure','contrast','saturation'].includes(key))this.applyTone();else{this.apply();editor.queueLive();}});this.inputs.push(sync);return input;};
   const style=group('스타일');field(style,'재질을 흰색으로', 'white','checkbox');field(style,'조명 음영 없이 평면색','flat','checkbox');field(style,'모서리선 표시','lines','checkbox');field(style,'선 색상','lineColor','color');field(style,'선 추출 각도 °','edgeAngle','range',1,180,1);field(style,'선 굵기 · px','lineWidth','range',.5,8,.5);this.note(style,'기하 모서리선을 추출합니다. 각도가 낮을수록 더 많은 선을 표시합니다.');
   const tone=group('톤·광원');
+  const ink=document.createElement('fieldset');
+  ink.innerHTML='<legend>셀 셰이딩 · 인물 선화</legend>';
+  tone.append(ink);
+  field(ink,'외곽선 굵기 (px)','celWidth','range',0,4,.25);
+  field(ink,'외곽선 색','celInk','color');
+  const toggle=document.createElement('button');
+  toggle.textContent='셀 셰이딩 켜기 / 끄기';
+  toggle.onclick=()=>document.getElementById('clothCelToggle').click();
+  ink.append(toggle);
   const soft=document.createElement('fieldset');soft.innerHTML='<legend>SSS · 부드러운 빛</legend>';tone.append(soft);
   field(soft,'SSS 효과 · 빛 번짐','sss','checkbox');field(soft,'번짐 세기','sssStrength','range',0,1.5,.05);field(soft,'번짐 범위','sssRadius','range',.25,3,.05);field(soft,'밝은 부분 기준','sssThreshold','range',.2,.98,.02);
   field(soft,'산란 색상','sssColor','color');field(soft,'산란 색 강도 · 붉은기','sssColorStrength','range',0,1,.05);

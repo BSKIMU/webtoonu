@@ -1,11 +1,10 @@
 import * as T from 'three';
 import {targetMeshes} from './scene-selection.js?v=20261027-studio4';
 
-// Editor-only visibility mask. One unlit pass, no animation, blur or bloom;
-// export/cut capture never calls this overlay.
+// Selection and cel ink share the visibility pass. Only cel ink reaches captures.
 export class SelectionOutline{
  constructor(editor){
-  this.e=editor;this.white=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});this.black=new T.MeshBasicMaterial({color:0x000000,toneMapped:false});
+  this.e=editor;this.white=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});this.black=new T.MeshBasicMaterial({color:0x000000,toneMapped:false,fog:false});
   this.screen=new T.Scene();this.camera=new T.Camera();
   this.material=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{mask:{value:null},texel:{value:new T.Vector2()},color:{value:new T.Color('#ffc34d')}},vertexShader:'varying vec2 uvMask; void main(){uvMask=uv;gl_Position=vec4(position,1.0);}',fragmentShader:`
    uniform sampler2D mask;uniform vec2 texel;uniform vec3 color;varying vec2 uvMask;
@@ -21,18 +20,45 @@ export class SelectionOutline{
   const selected=e.gizmo.objectTarget?targetMeshes(e.gizmo.objectTarget):[];
   const figure=e.figures.children[e.index];if(!e.gizmo.objectTarget&&figure)figure.traverse(o=>{if(o.isMesh&&!o.userData.poseMarker)selected.push(o);});
   if(!selected.length)return;
-  const r=e.renderer,size=r.getDrawingBufferSize(new T.Vector2()),scale=Math.min(.8,1400/Math.max(size.x,size.y)),w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
-  if(!this.target)this.target=new T.WebGLRenderTarget(w,h,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true});else if(this.target.width!==w||this.target.height!==h)this.target.setSize(w,h);
-  this.material.uniforms.mask.value=this.target.texture;this.material.uniforms.texel.value.set(1/w,1/h);this.material.uniforms.color.value.set(e.gizmo.objectTarget?'#ffc34d':'#65caff');
-  const chosen=new Set(selected),materials=[],hidden=[],target=r.getRenderTarget(),auto=r.autoClear,shadow=r.shadowMap.autoUpdate,background=e.scene.background,environment=e.scene.environment,clear=r.getClearColor(new T.Color()),alpha=r.getClearAlpha();
+  this.draw(new Set(selected),this.material,e.gizmo.objectTarget?'#ffc34d':'#65caff');
+ }
+ paintInk(width,color){
+  // Red is coverage. Two extra channels separate overlapping people without
+  // outlining every garment panel, seam or triangle.
+  this.ids??=[];
+  this.ink??=inkMaterial();
+  const chosen=new Map();
+  this.e.figures.children.forEach((figure,i)=>{
+   const id=this.ids[i]??=new T.MeshBasicMaterial({toneMapped:false,fog:false,side:T.DoubleSide,
+    color:new T.Color(1,(i*.618034)%1,(i*.381966+i*.21)%1)});
+   figure.traverseVisible(o=>{if(o.isMesh&&!o.userData.poseMarker&&!o.userData.surfaceInk)chosen.set(o,id);});
+  });
+  if(!chosen.size)return;
+  this.ink.uniforms.radius.value=width;
+  this.draw(chosen,this.ink,color,true);
+ }
+ draw(chosen,shader,color,ink=false){
+  const e=this.e;
+  const r=e.renderer,size=r.getDrawingBufferSize(new T.Vector2()),scale=ink?Math.min(1,4096/Math.max(size.x,size.y)):Math.min(.8,1400/Math.max(size.x,size.y)),w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
+  const filter=ink?T.LinearFilter:T.NearestFilter;
+  const samples=ink&&w*h<=1600000?Math.min(r.capabilities.maxSamples,4):0;
+  if(this.target&&this.target.samples!==samples)this.release();
+  if(!this.target)this.target=new T.WebGLRenderTarget(w,h,{minFilter:filter,magFilter:filter,depthBuffer:true,samples});
+  else if(this.target.width!==w||this.target.height!==h)this.target.setSize(w,h);
+  this.quad.material=shader;
+  shader.uniforms.mask.value=this.target.texture;
+  shader.uniforms.texel.value.set(1/w,1/h);
+  shader.uniforms.color.value.set(color);
+  if(ink)shader.uniforms.radius.value*=scale;
+  const materials=[],hidden=[],target=r.getRenderTarget(),auto=r.autoClear,shadow=r.shadowMap.autoUpdate,background=e.scene.background,environment=e.scene.environment,clear=r.getClearColor(new T.Color()),alpha=r.getClearAlpha();
   const visibility=o=>{hidden.push([o,o.visible]);o.visible=false;};
   try{
    for(const child of e.scene.children)if(child!==e.environment&&child!==e.figures)visibility(child);
-   for(const root of [e.environment,e.figures])root.traverse(o=>{
-    if(o.userData.poseMarker||o.userData.contiEdge||o.isLine||o.isSprite){visibility(o);return;}
+   for(const root of [e.environment,e.figures])root.traverseVisible(o=>{
+    if(o.userData.poseMarker||o.userData.surfaceInk||o.userData.contiEdge||o.isLine||o.isSprite){visibility(o);return;}
     if(!o.isMesh||o.userData.contiEdge)return;const source=o.material;materials.push([o,source]);
     if(!chosen.has(o)&&[].concat(source).every(m=>m.transparent&&m.opacity<.5)){visibility(o);return;}
-    o.material=chosen.has(o)?this.white:this.black;
+    o.material=ink?(chosen.get(o)||this.black):chosen.has(o)?this.white:this.black;
    });
    e.scene.background=null;e.scene.environment=null;r.shadowMap.autoUpdate=false;r.autoClear=true;r.setClearColor(0,1);r.setRenderTarget(this.target);r.render(e.scene,e.camera);
   }finally{
@@ -42,4 +68,35 @@ export class SelectionOutline{
   try{r.autoClear=false;r.render(this.screen,this.camera);}finally{r.autoClear=auto;}
  }
  release(){this.target?.dispose();this.target=null;}
+}
+
+function inkMaterial(){
+ return new T.ShaderMaterial({
+  transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
+  uniforms:{mask:{value:null},texel:{value:new T.Vector2()},color:{value:new T.Color()},radius:{value:1}},
+  vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position,1.);}',
+  fragmentShader:`
+   uniform sampler2D mask;
+   uniform vec2 texel;
+   uniform vec3 color;
+   uniform float radius;
+   varying vec2 vUv;
+   void main(){
+    vec3 center=texture2D(mask,vUv).rgb;
+    if(center.r<.01)discard;
+    // Sample toward the background from the inside so a foreground prop
+    // always occludes the line too, even on transparent guide layers.
+    float edge=0.;
+    for(int i=0;i<12;i++){
+     float a=float(i)*.5235987756;
+     vec2 ray=vec2(cos(a),sin(a))*texel;
+     vec3 other=texture2D(mask,vUv+ray*radius).rgb;
+     float split=distance(center.gb/center.r,other.gb)*step(.999,other.r);
+     edge=max(edge,max(center.r-other.r,smoothstep(.04,.28,split)*min(1.,radius)));
+    }
+    if(edge<.005)discard;
+    gl_FragColor=vec4(color,min(center.r,edge));
+    #include <colorspace_fragment>
+   }`
+ });
 }
