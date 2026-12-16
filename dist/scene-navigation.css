@@ -24,7 +24,7 @@
 .fly-active.fly-looking::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border:1px solid #aaaaaad9;border-radius:50%;background:#f4f4f4;box-shadow:0 0 0 1px #eaf4ff5c,0 1px 4px #0008;z-index:5;pointer-events:none}
 .fly-hud button[hidden]{display:none}
 .scene-dock.fly-mode .gizmo-toolbar,.scene-dock.fly-mode .pose-joint-controls,.scene-dock.fly-mode .scene-lens-bar{display:none}
-.scene-dock.scene-navigation .pose-joint-controls,.scene-dock.scene-navigation .gizmo-toolbar>:not(.gizmo-modes){display:none}
+.scene-dock.scene-navigation .pose-joint-controls{display:none}
 .scene-dock.movement-active .gizmo-toolbar{display:none}
 #sceneTopControls{grid-row:1;grid-column:1;max-height:var(--scene-top-height,180px);min-height:0;overflow:auto;display:flex;flex-direction:column}
 #sceneTopControls>.gizmo-toolbar,#sceneTopControls>.pose-joint-controls,#sceneTopControls>.scene-lens-bar{flex-shrink:0}

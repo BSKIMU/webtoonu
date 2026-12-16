@@ -465,6 +465,7 @@ function strainLimit(data){
  };
 }
 export function settleOutfit(g){
+ g=g.userData.fittedWardrobe||g;
  if(g.userData.fitPreview)updateOutfit(g,g.userData.foldPhase);
 }
 export function updateOutfit(g,parts,preview=false){
@@ -685,3 +686,4 @@ function nativePose(g,mesh,data,m,parts){
  mesh.geometry.attributes.position.needsUpdate=true;
  mesh.geometry.boundingSphere=null;
 }
+

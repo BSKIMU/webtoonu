@@ -4,3 +4,9 @@
 .prop-choice{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:#edededc9;border-radius:3px;z-index:8}.prop-choice[hidden]{display:none!important}.prop-choice-sheet{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;max-width:240px;padding:12px;border:1px solid #979797;border-radius:3px;background:#b8b8b8;box-shadow:0 8px 30px #0007;text-align:center}.prop-choice-sheet>img{width:100%;height:92px;object-fit:contain}.prop-choice-sheet>div{display:flex;flex-wrap:wrap;gap:5px}.prop-choice-sheet>div button{flex:1;min-width:52px}.prop-choice-sheet button{border:1px solid #5b5b5b;border-radius:3px;padding:7px;background:#b8b8b8;color:#232323}.prop-choice-sheet button:hover{background:#b8b8b8}.prop-choice-sheet p:empty{display:none}
 
 .prop-none>span{display:grid;place-items:center;height:60px;width:100%;font-size:34px;color:#494949;font-weight:300}
+
+
+.accessory-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 0 8px}
+.accessory-tabs button{min-height:28px}
+#propLibrary [aria-pressed=true]{background:#94afc2;box-shadow:inset 0 -2px #4d748c}
+#propLibrary .prop-card img{object-fit:contain}

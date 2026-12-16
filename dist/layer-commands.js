@@ -20,6 +20,23 @@ export function setupLayerCommands(api){
  const unlocked=()=>{const list=targets();if(list.some(e=>e.model.locked||folderPath(scope(),e.key).some(f=>f.locked)))throw Error('선택한 레이어 또는 폴더의 잠금을 해제하세요.');return list;};
  const refresh=()=>{render();for(const c of project().cuts.filter(c=>!project().pages||c.pageId===project().activePage))redraw(c);save();decorate();};
  const change=fn=>{checkpoint();fn();refresh();};
+ const fx=document.createElement('details');fx.id='layerFx';fx.open=true;
+ fx.innerHTML='<summary>레이어 속성</summary><div><button title="테두리 효과" aria-label="테두리 효과"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="7.5" stroke-width="2"/><circle cx="10" cy="10" r="4.5"/></svg></button><button title="레이어 컬러" aria-label="레이어 컬러"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2" y="2" width="11" height="11" rx="1" fill="#6a9ed9"/><rect x="7" y="7" width="11" height="11" rx="1" fill="#fafafa"/></svg></button><button title="레이어 효과 설정">⋯</button></div><select aria-label="표현색"><option value="color">컬러</option><option value="gray">그레이</option><option value="mono">모노크롬</option></select>';
+ box.before(fx);
+ const [outline,tint,options]=fx.querySelectorAll('button'),expression=fx.querySelector('select');
+ function syncEffects(){
+  const l=!activeFolder&&active()?.model;
+  for(const el of [outline,tint,options,expression])el.disabled=!l||l.locked;
+  outline.setAttribute('aria-pressed',String(!!l?.outline));
+  tint.setAttribute('aria-pressed',String(!!l?.colorEffect));
+  expression.value=l?.expression||'color';
+ }
+ function applyFx(update){run(()=>{const e=requirePaint();change(()=>update(e.model,e.cut));});}
+ outline.onclick=()=>applyFx((l,c)=>{l.nativeWidth=(project().width+project().bleed)*c.width/100;l.outline=l.outline?null:'#15191f';l.outlineWidth||=2;});
+ tint.onclick=()=>applyFx(l=>l.colorEffect=l.colorEffect?null:{dark:'#4681c4',light:'#ffffff'});
+ expression.onchange=()=>applyFx(l=>l.expression=expression.value);
+ options.onclick=()=>run(layerEffects);
+
  const run=async fn=>{if(busy)return;busy=true;try{await fn();}catch(e){toast(e.message||'레이어 작업 실패');}finally{busy=false;}};
  function requirePaint(){if(activeFolder)throw Error('폴더 안에서 편집할 레이어를 선택하세요.');const e=active();if(!e)throw Error('그리기 레이어를 선택하세요.');if(e.model.locked)throw Error('레이어 잠금을 해제하세요.');return e;}
  function choose(entry,add=false){activeFolder=null;if(!add)selected.clear();selected.add(entry.key);entry.cut.activeLayer=entry.model.id;select(entry.cut.id);anchor=entry.key;decorate();}
@@ -76,6 +93,10 @@ export function setupLayerCommands(api){
   let result;change(()=>{result=entry||create(paste?{type:'raster',inheritFolder:false}:{name:file.name,type:'file'},cut);result.model.bitmap=prepared.bitmap;result.model.type=paste?'raster':'file';if(!paste)result.model.file={name:file.name,size:file.size,modified:file.lastModified,source:prepared.source};});
   if(paste){setTool('select');await api.selectArtwork?.(result.cut,result.model);toast(result.model.name+'에 이미지 붙여넣기 · Enter 확정 / Esc 변형 취소');}return result;
  }
+ document.addEventListener('posefold-image',event=>{
+  const {file,done}=event.detail;
+  importImage(file).then(()=>done(),error=>done(error));
+ });
  function pickImage(replace=false){const entry=replace?requirePaint():null,input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp,image/bmp';input.onchange=()=>run(async()=>{if(input.files[0])await importImage(input.files[0],{entry});});input.click();}
  let pasteQueue=Promise.resolve();
  installImagePaste({toast,canPaste:()=>!!selectedCut()&&!document.querySelector('dialog[open]'),insert:files=>{
@@ -157,7 +178,7 @@ export function setupLayerCommands(api){
  rows.addEventListener('click',e=>{const row=e.target.closest('[data-stack-key]');if(!row||!e.target.closest('.layer-name')||(!e.ctrlKey&&!e.metaKey&&!e.shiftKey))return;const entry=entries().find(en=>en.key===row.dataset.stackKey);if(!entry)return;e.preventDefault();e.stopImmediatePropagation();activeFolder=null;if(e.shiftKey&&anchor){const order=stack().order,a=order.indexOf(anchor),b=order.indexOf(entry.key);for(const key of order.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(key);}else{if(selected.has(entry.key))selected.delete(entry.key);else selected.add(entry.key);}decorate();},true);
  rows.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;if(e.target.closest('.layer-name')&&!e.target.closest('.layer-folder-row')){selected.clear();activeFolder=null;const en=active();if(en)selected.add(en.key);anchor=en?.key;decorate();}});
  let decorating=false;
- function decorate(){if(decorating)return;decorating=true;observer.disconnect();try{
+ function decorate(){if(decorating)return;syncEffects();decorating=true;observer.disconnect();try{
   const matches=l=>!l||filter.value==='all'||(filter.value==='generated'?!!l.generated:filter.value==='mask'?!!l.mask:filter.value==='visible'?l.visible!==false:filter.value==='locked'?l.locked:filter.value==='draft'?l.draft:(l.type||'raster')===filter.value);const all=entries(),pg=scope(),valid=new Set(all.map(e=>e.key));for(const key of selected)if(!valid.has(key))selected.delete(key);if(activeFolder&&!pg.layerFolders?.some(f=>f.id===activeFolder))activeFolder=null;
   box.dataset.folder=activeFolder||'';const folderModel=pg.layerFolders?.find(f=>f.id===activeFolder),blend=$('paintBlend');if(!blend.querySelector('option[value="pass-through"]'))blend.add(new Option('통과 (폴더)','pass-through'));blend.querySelector('option[value="pass-through"]').disabled=!folderModel;if(folderModel){$('activeLayerBadge').textContent='폴더 · '+folderModel.name;blend.value=folderModel.blendMode||'pass-through';$('paintClip').disabled=true;$('paintReference').disabled=true;}
   const model=paletteModel(),color=model?.paletteColor||'';

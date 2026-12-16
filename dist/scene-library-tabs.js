@@ -7,7 +7,7 @@ export function sceneLibraryTabs(editor){
  host.innerHTML='<header><nav role="tablist" aria-label="라이브러리 종류"></nav><button type="button" aria-label="현재 라이브러리 닫기">×</button></header><div class="scene-library-pages"></div>';
  document.getElementById('sceneView').append(host);
  const nav=host.querySelector('nav'),pages=host.querySelector('.scene-library-pages'),entries=new Map(),opened=new Set();let active;
- const size=libraryWindow(host,'라이브러리',{width:310,height:640});
+ const size=libraryWindow(host,'라이브러리',{width:186,height:384});
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./scene-library-tabs.css',import.meta.url).href;document.head.append(css);
  function activate(key,focus=false){
   if(!opened.has(key))return;active=key;

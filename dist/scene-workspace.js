@@ -1,3 +1,4 @@
+import {pixelIcon} from './pixel-icons.js';
 // One editor/renderer and one cut state; only its layout changes.
 export function sceneDropMode(x,y,workspace,canvas){
  if(x<workspace.left||x>workspace.right||y<workspace.top||y>workspace.bottom)return null;
@@ -20,15 +21,17 @@ export function setupSceneWorkspace({ensureOpen,flush,resize,toast}){
   document.body.classList.toggle('scene-maximized',maximized);
   fullButton.setAttribute('aria-pressed',String(maximized));nav.querySelector('#canvasWorkspace').setAttribute('aria-pressed',String(!maximized));
   const label=maximized?'오른쪽에 복원':'최대화';toggle.title=label+' · Ctrl + Space';toggle.setAttribute('aria-label',label);toggle.setAttribute('aria-pressed',String(maximized));
-  toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(maximized?'<path d="M8 8V4h12v12h-4"/><rect x="4" y="8" width="12" height="12" rx="1"/>':'<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 8h16"/>')+'</svg>';
+  toggle.innerHTML=pixelIcon(maximized?'restore':'window');
   dock.style.setProperty('--scene-max-top',workspace.getBoundingClientRect().top+'px');
   requestAnimationFrame(()=>resize());
  }
  function restore(){++pending;if(!maximized)return;flush();maximized=false;sync();}
  async function maximize(){
   if(maximized)return;const token=++pending;
-  if(!await ensureOpen()){if(token===pending)toast('3D를 편집할 컷을 먼저 선택해 주세요.');return;}
-  if(token!==pending)return;flush();maximized=true;sync();
+  const opening=ensureOpen();
+  if(!dock.hidden&&pending===token){maximized=true;sync();}
+  if(!await opening){if(token===pending){maximized=false;sync();}if(token===pending)toast('3D를 편집할 컷을 먼저 선택해 주세요.');return;}
+  if(token!==pending)return;flush();if(!maximized){maximized=true;sync();}
  }
  toggle.onclick=()=>maximized?restore():maximize();
  nav.querySelector('#canvasWorkspace').onclick=restore;fullButton.onclick=()=>maximized?restore():maximize();

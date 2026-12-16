@@ -1,3 +1,4 @@
+import {pixelIcon} from './pixel-icons.js';
 // One delegated controller handles every tool, including buttons added after startup.
 export function setupToolOrder(rail){
  const key='scroll-tool-order-v1',selector=':scope > button[data-tool-order]';
@@ -8,7 +9,7 @@ export function setupToolOrder(rail){
  let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||localStorage.getItem('scroll-studio-tool-order-v1')||'[]');}catch{}
  const rank=id=>saved.indexOf(id)<0?999:saved.indexOf(id),known=new WeakSet();
  function prepare(){
-  let changed=false;for(const b of buttons())if(!known.has(b)){known.add(b);changed=true;b.draggable=false;b.style.touchAction='none';b.title+=' · 드래그로 순서 변경 / Alt+↑↓';}
+  let changed=false;for(const b of buttons())if(!known.has(b)){known.add(b);const icon=pixelIcon(b.dataset.toolOrder);if(icon&&b.querySelector('svg:not(.pixel-icon)'))b.querySelector('svg').outerHTML=icon;changed=true;b.draggable=false;b.style.touchAction='none';b.title+=' · 드래그로 순서 변경 / Alt+↑↓';}
   if(changed){const order=buttons().sort((a,b)=>rank(a.dataset.toolOrder)-rank(b.dataset.toolOrder));for(const b of order)anchor.before(b);}
  }
  prepare();new MutationObserver(prepare).observe(rail,{childList:true});

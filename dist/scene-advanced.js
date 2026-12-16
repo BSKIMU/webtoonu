@@ -13,7 +13,9 @@ import * as T from 'three';
 import {SkyPresets,skyPresets,hdriLook,hdriAzimuth,legacySkyIds} from './sky-presets.js?v=20261027-natural1';
 import {extractLineArt} from './lineart.js?v=20261027-studio4';
 import {lightingDefaults,lightingPresets,applyLighting,updateLightFrame,setShadowQuality} from './lighting-rig.js?v=20261030-movement1';
-const defaults={...lightingDefaults,...toneDefaults,skyPreset:null,cloudCoverage:.55,cloudSeed:0,skyHorizon:-32,skyRotation:0,hdriGround:true,hdriGroundOpacity:.2,hdriNatural:true,hdriBrightness:1,hdriLight:1,glassOpacity:.18,white:false,flat:false,lines:false,lineColor:'#303d38',edgeAngle:35,lineWidth:1.5,exposure:1,contrast:100,saturation:100,tint:'#ffffff',sky:'#dfe5db',sun:3,ambient:1.1,lightColor:'#ffffff',ground:'#9299a4',azimuth:35,altitude:55,shadows:true,near:.01,roll:0,zoomSpeed:1,panSpeed:1,hidden:[],objects:{}};
+import {hotelLooks} from './hotel-lighting.js';
+import {setBackgroundLighting,profileName} from './background-lighting.js';
+const defaults={cafeLamps:1,cafeDaylight:1,hotelBake:1,hotelLamps:1,...lightingDefaults,...toneDefaults,skyPreset:null,cloudCoverage:.55,cloudSeed:0,skyHorizon:-32,skyRotation:0,hdriGround:true,hdriGroundOpacity:.2,hdriNatural:true,hdriBrightness:1,hdriLight:1,glassOpacity:.18,white:false,flat:false,lines:false,lineColor:'#303d38',edgeAngle:35,lineWidth:1.5,exposure:1,contrast:100,saturation:100,tint:'#ffffff',sky:'#dfe5db',sun:3,ambient:1.1,lightColor:'#ffffff',ground:'#9299a4',azimuth:35,altitude:55,shadows:true,near:.01,roll:0,zoomSpeed:1,panSpeed:1,hidden:[],objects:{}};
 export class SceneAdvanced{
  constructor(editor){
   this.e=editor;this.skies=new SkyPresets(editor.renderer,(error,metrics)=>{if(!editor.isOpen)return;const status=document.getElementById('cloudStatus');if(status){status.textContent=error?'하늘 준비 실패: '+error.message:(editor.state?.look?.skyPreset?.startsWith('hdri-')?'HDRI · 고정 하늘 · 준비 완료':editor.state?.look?.skyPreset==='anime-sky'?'Anime Sky · 360° 고정 하늘':'360° 스카이돔 · 준비 완료');status.dataset.metrics=JSON.stringify(metrics||{});}if(!error){this.apply();editor.queueLive();}});this.meshes=[];this.lines=[];this.bases=new Map();this.selected=-1;this.inputs=[];
@@ -65,6 +67,49 @@ field(atmosphere,'유리 불투명도','glassOpacity','range',0,1,.01);const pre
   const rimSection=lightingSection('윤곽광',['rim','rimColor']);field(rimSection,'카메라 반대편을 따라가기','rimFollowCamera','checkbox');field(rimSection,'윤곽광 방향 °','rimAzimuth','range',-180,180,1);field(rimSection,'윤곽광 고도 °','rimAltitude','range',-85,85,1);
   for(const key of ['fill','rim']){this.inputs.push(()=>{for(const part of ['Azimuth','Altitude'])document.getElementById('scene-'+key+part).disabled=this.settings()[key+'FollowCamera'];});}
   lightingSection('환경광',['ambient','ambientColor','ground']);lightingSection('그림자',['shadows','shadowSoftness','shadowFocus']);
+  const hotel=document.createElement('fieldset');
+  hotel.innerHTML='<legend>호텔 608 · Cycles 조명</legend>';
+  const options=document.createElement('div');options.className='lighting-presets';hotel.append(options);
+  for(const [name,values] of hotelLooks){
+   const button=document.createElement('button');button.textContent=name;
+   button.onclick=()=>{Object.assign(this.settings(),values,{flat:false});this.sync();this.apply();editor.queueLive();};
+   options.append(button);
+  }
+  field(hotel,'베이크 조명','hotelBake','range',0,2,.05);
+  field(hotel,'실내등 밝기','hotelLamps','range',0,2,.05);
+  this.note(hotel,'벽과 바닥의 빛은 원래 가구 배치에 맞춰 계산했습니다. 가구를 옮긴 컷에서는 베이크 조명을 낮춰 보세요.');
+  light.prepend(hotel);
+  const profile=document.createElement('fieldset'),heading=document.createElement('legend'),restore=document.createElement('button');
+  restore.textContent='배경 기본 조명 복원';restore.id='restoreBackgroundLighting';
+  restore.onclick=()=>{setBackgroundLighting(editor.state,editor.lightProfile,defaults,true);this.sync();this.apply();editor.queueLive();};
+  const lamps=document.createElement('div');
+  field(lamps,'창가·반사광','cafeDaylight','range',0,2,.05);
+  field(lamps,'카페 실내등','cafeLamps','range',0,2,.05);
+  profile.append(heading,restore,lamps);light.prepend(profile);
+  this.inputs.push(()=>{heading.textContent=profileName(editor.lightProfile)+' · 기본 조명';lamps.hidden=!editor.updateCafe;});
+  const views=document.createElement('fieldset');
+  views.innerHTML='<legend>호텔 608 · 시점</legend>';
+  const buttons=document.createElement('div');buttons.className='lighting-presets';views.append(buttons);
+  for(const [name,from,to] of [
+   ['객실',[-2.64,1.47,13.52],[-6.27,1,12.1]],
+   ['침대',[-3.30,1.45,13],[-6.72,1,11.73]],
+   ['욕실',[-2.18,1.45,11.73],[-2.43,.95,9.48]]
+  ]){
+   const button=document.createElement('button');button.textContent=name;
+   button.onclick=()=>{
+    const root=editor.environment.children.find(o=>o.userData.scrollImportRoot);
+    if(!root||!editor.updateHotel)return;
+    editor.camera.position.copy(root.localToWorld(new T.Vector3(...from)));
+    editor.controls.target.copy(root.localToWorld(new T.Vector3(...to)));
+    editor.controls.update();editor.storeCamera();editor.invalidate();
+   };
+   buttons.append(button);
+  }
+  atmosphere.before(views);
+  this.inputs.push(()=>{
+   hotel.hidden=views.hidden=!editor.updateHotel;
+   hotel.style.display=views.style.display=editor.updateHotel?'':'none';
+  });
   const resetLight=document.createElement('button');resetLight.textContent='광원 초기화';resetLight.onclick=()=>{Object.assign(this.settings(),lightingDefaults,{sun:3,ambient:1.1,lightColor:'#ffffff',ground:'#9299a4',azimuth:35,altitude:55,shadows:true,hdriNatural:false});this.sync();this.apply();editor.queueLive();};light.append(resetLight);
   this.lightSphere=setupLightSphere(editor,this);this.inputs.push(()=>this.lightSphere.sync());
 
@@ -76,11 +121,19 @@ field(atmosphere,'유리 불투명도','glassOpacity','range',0,1,.01);const pre
  note(panel,text){const p=document.createElement('p');p.className='advanced-note';p.textContent=text;panel.append(p);}
  settings(){const s=this.e.state;if(!s)return structuredClone(defaults);s.look={...structuredClone(defaults),...s.look};const migrated=legacySkyIds[s.look.skyPreset];if(migrated){s.look.skyPreset=migrated;Object.assign(s.look,hdriLook(migrated));}return s.look;}
  sync(){this.inputs.forEach(f=>f());this.objectFields();}
- applyTone(){this.e.renderer.toneMappingExposure=this.settings().exposure;this.e.queueLive();}
+ applyTone(){this.e.renderer.toneMappingExposure=this.settings().exposure;if(this.e.state.look.clothCel)syncCloth(this.e);this.e.queueLive();}
  filter(){return 'none';}
  cameraRoll(){if(!this.e.state)return;const roll=this.e.shot?.active?this.e.shot.data?.roll:this.settings().roll;this.e.camera.lookAt(this.e.controls.target);if(roll)this.e.camera.rotateZ(T.MathUtils.degToRad(roll));}
  reset(){for(const [object,{flat,original}]of this.bases){object.material=original;[].concat(flat).forEach(m=>m.dispose());}this.bases.clear();this.meshes=[];this.lines=[];this.selected=-1;}
  environmentReady(){
+  const {state}=this.e;
+  if(this.e.updateCafe&&!state.lightAsset&&!state.look&&state.gridBeforeCafe===undefined){
+   state.gridBeforeCafe=state.grid;
+   state.grid=false;
+   this.e.grid.visible=false;
+  }
+  this.e.renderer.toneMapping=this.e.updateCafe?T.AgXToneMapping:T.ACESFilmicToneMapping;
+  setBackgroundLighting(this.e.state,this.e.lightProfile,defaults);
   this.groundColor=null;let floorArea=0;this.e.environment.updateMatrixWorld(true);this.e.environment.traverse(o=>{if(!o.isMesh)return;const b=new T.Box3().setFromObject(o),size=b.getSize(new T.Vector3()),area=size.x*size.z;if(size.y<.3&&Math.abs(b.max.y-this.e.environment.position.y)<.12&&area>floorArea){floorArea=area;this.groundColor=[].concat(o.material)[0].color?.clone();}});
   this.meshes=[];this.e.environment.traverse(o=>{if(o.isMesh&&!o.userData.contiEdge)this.meshes.push(o);});
   this.meshes.forEach(o=>{const original=o.material,base=[].concat(original).map(m=>({color:m.color?.clone()||new T.Color('white'),map:m.map}));const flat=[].concat(original).map(m=>Object.assign(new T.MeshBasicMaterial({map:m.map,color:m.color,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest}),{name:m.name}));this.bases.set(o,{original,flat:Array.isArray(original)?flat:flat[0],base,position:o.position.clone(),rotation:o.rotation.clone(),scale:o.scale.clone()});o.castShadow=![].concat(original).every(m=>m.transparent&&m.opacity<.5);o.receiveShadow=true;for(const m of [].concat(original)){if(m.map)m.map.anisotropy=Math.min(4,this.e.renderer.capabilities.getMaxAnisotropy());}});
@@ -95,6 +148,8 @@ field(atmosphere,'유리 불투명도','glassOpacity','range',0,1,.01);const pre
   applyObjectGroups(e);e.gizmo?.sync();this.lines.forEach(l=>{l.visible=s.lines;l.material.color.set(s.lineColor);l.material.linewidth=s.lineWidth;});
   e.skyDome.setTexture(this.skies.get(s.skyPreset,s));e.skyDome.configure(s,e.environment.position.y,this.groundColor);e.scene.environment=this.skies.hdri.target?.texture||null;e.scene.environmentIntensity=s.hdriLight;e.scene.environmentRotation.y=T.MathUtils.degToRad(s.skyRotation);e.scene.background=new T.Color(s.sky);e.renderer.setClearColor(s.sky,1);e.renderer.domElement.style.filter=this.filter();e.camera.near=s.near;e.camera.updateProjectionMatrix();e.controls.zoomSpeed=s.zoomSpeed;e.controls.panSpeed=s.panSpeed;this.cameraRoll();
   e.hdriLighting=this.skies.hdri.texture?.userData.hdriLighting;applyLighting(e,s);
+  e.updateHotel?.(s);
+  e.updateCafe?.(s);
   syncCloth(e);
  }
  lightFrame(){if(this.e.state)updateLightFrame(this.e,this.settings());}

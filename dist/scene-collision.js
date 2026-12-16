@@ -23,7 +23,8 @@ export class SceneCollision{
   // An enormous thin cuboid loses contact precision in capsule shape casts.
   // A half-space represents the editor's infinite ground without distant edges.
   this.grid=this.world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setTranslation(0,-.008,0));
-  this.height=Math.max(.6,(person.height||175)/100*(person.scale?.[1]||1));this.radius=Math.min(this.height*.18,.23*Math.max(person.scale?.[0]||1,person.scale?.[2]||1));this.half=Math.max(.1,this.height/2-this.radius);
+  this.height=Math.max(.6,(person.height||175)/100*(person.scale?.[1]||1));const shoulderFactor=1+Math.max(-14,Math.min(14,Number(person.proportions?.shoulders)||0))*.01;
+  this.radius=Math.min(this.height*.18,.23*shoulderFactor*Math.max(person.scale?.[0]||1,person.scale?.[2]||1));this.half=Math.max(.1,this.height/2-this.radius);
   this.body=this.world.createCollider(R.ColliderDesc.capsule(this.half,this.radius).setTranslation(person.x||0,(person.y||0)+this.half+this.radius,person.z||0));
   this.controller=this.world.createCharacterController(.008);this.controller.setMaxSlopeClimbAngle(Math.PI/4);this.controller.setMinSlopeSlideAngle(Math.PI/3);this.controller.enableAutostep(.20,.18,false);this.controller.enableSnapToGround(.14);this.velocityY=0;this.grounded=false;this.world.step();this.move(new T.Vector3(),1/120);this.seats=this.seats.filter(s=>{const center=s.box.getCenter(new T.Vector3()),samples=[[s.box.min.x-.25,center.z],[s.box.max.x+.25,center.z],[center.x,s.box.min.z-.25],[center.x,s.box.max.z+.25]].map(([x,z])=>this.floor({x,z},s.y-.12)).sort((a,b)=>a-b),ground=samples[1];return s.y-ground>=.26&&s.y-ground<=1.1;});this.seats.push(...assignedSeats);this.findBeds();
  }

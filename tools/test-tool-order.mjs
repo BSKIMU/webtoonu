@@ -4,6 +4,7 @@ let observer,saved;
 class Element{
  constructor(id){this.dataset=id?{toolOrder:id}:{};this.children=[];this.handlers={};this.style={};this.title=id||'';this.hidden=false;this.classList={add(){},remove(){}};}
  querySelectorAll(){return this.children.filter(b=>b.dataset.toolOrder);}
+ querySelector(selector){return selector.startsWith('svg')?this.children.find(child=>child.tagName==='svg')??null:null;}
  append(...items){for(const b of items){b.parentElement?.remove(b);this.children.push(b);b.parentElement=this;}}
  remove(b){this.children.splice(this.children.indexOf(b),1);b.parentElement=null;}
  before(b){const parent=this.parentElement;b.parentElement?.remove(b);parent.children.splice(parent.children.indexOf(this),0,b);b.parentElement=parent;}

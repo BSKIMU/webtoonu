@@ -57,7 +57,12 @@ export function checkFigureRig(T,api,joints,model){
  const initial=seedFigure({scene:{asset:'empty',people:[]}}).scene.people;
  assert.equal(initial.length,1);assert.equal(initial[0].model,'bodychan');assert.equal(initial[0].height,165);
  p.x=2;p.height=168;p.motionPose={kind:'pose-lab'};p.joints={head:[0,0,0,1]};
- assert.equal(setFigureModel(p,model==='bodychan'?'bodykun':'bodychan'),true);
- assert.equal(p.x,2);assert.equal(p.height,model==='bodychan'?180:165);assert.equal(p.pose,'stand');assert.equal(p.motionPose,undefined);assert.equal(p.joints,undefined);
+ const female=model==='bodychan'||model==='bodychanFit';
+ if(model.endsWith('Fit')){
+  assert.equal(setFigureModel(p,model.slice(0,-3)),true);
+  assert.equal(p.height,168);assert.equal(p.motionPose.kind,'pose-lab');
+ }
+ assert.equal(setFigureModel(p,female?'bodykun':'bodychan'),true);
+ assert.equal(p.x,2);assert.equal(p.height,female?180:165);assert.equal(p.pose,'stand');assert.equal(p.motionPose,undefined);assert.equal(p.joints,undefined);
  console.log(`PASS: ${model} bind pose, independent skin, 15 joint controls, fingers, model switching and inherited cuts`);
 }

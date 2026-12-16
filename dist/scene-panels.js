@@ -6,15 +6,16 @@ export function sceneTab(name,panel,onOpen){
  button.title=name;button.setAttribute('aria-label',name);button.innerHTML=pixelIcon(tabIcons[name]);if(name==='소품')button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l8-4 8 4-8 4zM2 6v10l8 5v-11M18 6v3M10 21l2-1"/><path fill="currentColor" stroke-width="1" d="M23 12a4 4 0 0 1-5 5l-4 5-2-2 5-5a4 4 0 0 1 5-5l-3 3 1 2z"/></svg>';
  button.append(name);
  button.onclick=()=>{
-  for(const item of tabs.parentElement.querySelectorAll('.scene-property-group'))item.hidden=item!==panel;
+  for(const item of (tabs.detailPane||tabs.parentElement).querySelectorAll('.scene-property-group'))item.hidden=item!==panel;
   for(const tab of tabs.children)tab.classList.toggle('active',tab===button);
   document.getElementById('sceneDialog').classList.toggle('scene-navigation',name!=='인물');
+  (tabs.detailPane||tabs.parentElement).scrollTop=0;
   onOpen?.();
  };
  tabs.append(button);return button;
 }
 export function scenePanels(editor){
- const gizmo=editor.gizmo.toolbar,more=document.createElement('details');more.className='gizmo-options';more.innerHTML='<summary>세부 조작 · 축 · 스냅</summary>';for(const el of [...gizmo.children])if(!el.matches('.gizmo-modes')&&el.id!=='transformReadout')more.append(el);gizmo.append(more);
+ const gizmo=editor.gizmo.toolbar,more=document.createElement('details');more.className='gizmo-options';more.innerHTML='<summary>변형 · 축 · 스냅</summary>';for(const el of [...gizmo.children])if(el.id!=='transformReadout')more.append(el);gizmo.append(more);
  const $=id=>document.getElementById(id),controls=document.querySelector('.scene-controls'),tabs=document.createElement('nav');tabs.className='scene-tabs';tabs.setAttribute('aria-label','3D 속성');
  const groups=[['배경',[$('openBackgroundLibrary'),$('modelImport'),$('importState'),$('scenePreset').parentElement,$('wireToggle').parentElement]],['인물',[$('addPerson').parentElement,$('personSelect').parentElement,$('pose').parentElement,...['personX','personZ','personY','personRotation','personScale'].map(id=>$(id).parentElement)]],['카메라',[$('fov').parentElement,$('fitModel').parentElement,$('gridToggle').parentElement,$('captureScene')]]];
  const importHelp=document.createElement('details');importHelp.className='scene-import-help';

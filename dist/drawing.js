@@ -12,6 +12,7 @@ import {drawAntialiased} from './pen-antialias.js?v=20261025-release1';
 import {curvePoints,shapeTools} from './shape-tools.js?v=20261025-release1';
 import {elementPoint} from './canvas-coordinates.js?v=20261025-release1';
 import {activePaint,layerVisible} from './layers.js?v=20261028-guide3';
+import {setupBrushStudio} from './brush-studio.js';
 import {setupDrawingAssist} from './drawing-assist.js?v=20261025-release1';
 import {readSut} from './brush-import.js?v=20261025-release1';
 import {setupBrushPicker,setupBrushSwitching} from './brush-picker.js?v=20261025-release1';
@@ -132,5 +133,5 @@ export function setupDrawing({getSelectedCut,getProject,getTool,setTool,checkpoi
 
  const fillControls=document.createElement('div');fillControls.id='fillControls';fillControls.innerHTML='<label>참조<select id="fillReferenceMode"><option value="reference">지정 선화 · 자동</option><option value="visible">보이는 그리기 레이어</option><option value="current">현재 레이어</option></select></label><label>선 아래 확장 <output id="fillExpandValue">2 px</output><input id="fillExpand" type="range" min="0" max="8" step="1" value="2" aria-label="채우기 영역 확장"></label><small>선화 아래 밑색 레이어에 채우세요. 확대 비율과 관계없이 원고 해상도로 계산합니다.</small><small id="fillStatus" role="status"></small>';pane.querySelector('#penFields').before(fillControls);$('fillExpand').oninput=()=>$('fillExpandValue').textContent=$('fillExpand').value+' px';
  const picker=setupBrushPicker($('brushPreset'),presets,paintStrokes);
- const art=setupArtworkSelection({getSelectedCut,getProject,getTool,setTool,checkpoint,save,select,drawCut,toast,changed,clearFrame});const assist=setupDrawingAssist(pane,getTool,settings);details=setupBrushDetails({pane,presets,builtins,preview,presetsChanged:picker.refresh,persist:()=>localStorage.setItem('scroll-brushes',JSON.stringify(presets.slice(builtins)))});preview();return {bind,selectLayer:art.selectLayer,show:()=>pane.hidden=false,clearSelection,hasSelection:()=>art.hasSelection(),removeSelected:()=>art.remove()};
+ const art=setupArtworkSelection({getSelectedCut,getProject,getTool,setTool,checkpoint,save,select,drawCut,toast,changed,clearFrame});const assist=setupDrawingAssist(pane,getTool,settings);details=setupBrushDetails({pane,presets,builtins,preview,presetsChanged:picker.refresh,persist:()=>localStorage.setItem('scroll-brushes',JSON.stringify(presets.slice(builtins)))});setupBrushStudio({presets,builtins,details,getTool,picker});preview();return {bind,selectLayer:art.selectLayer,show:()=>pane.hidden=false,clearSelection,hasSelection:()=>art.hasSelection(),removeSelected:()=>art.remove()};
 }

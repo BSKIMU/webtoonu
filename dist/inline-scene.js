@@ -40,7 +40,7 @@ export function setupInlineScene({current,select,cutArtwork,open,editor,close,to
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';bar.append(b);
  }
  const dock=document.createElement('div'),entry=document.createElement('button'),modeLabel=document.createElement('span');
- dock.className='cut-scene-actions';dock.hidden=true;entry.type='button';entry.textContent='컷 안에서 3D 편집';
+ dock.className='cut-scene-actions';dock.hidden=true;entry.type='button';entry.title=button.title;entry.setAttribute('aria-label',button.title);entry.append(button.querySelector('svg').cloneNode(true));
  modeLabel.id='inlineToolStatus';modeLabel.setAttribute('role','status');$('currentToolName').after(modeLabel);
  for(const b of bar.children){const caption=document.createElement('span');caption.textContent=b.dataset.mode?b.title.split(' · ')[0]:'완료';b.append(caption);}
  const settings=document.createElement('fieldset');settings.hidden=true;settings.className='surface-settings';
@@ -69,7 +69,13 @@ export function setupInlineScene({current,select,cutArtwork,open,editor,close,to
  }
  function reset(){artworkVersion++;artwork.width=artwork.height=1;modeLabel.textContent='';settings.hidden=true;schedule();token++;cancelStroke();active=picking=false;cutId=null;button.setAttribute('aria-pressed','false');if(view.parentElement===shell)anchor.after(view);shell.remove();document.body.classList.remove('inline-cut-mode');}
  function exit(){if(active)close();else reset();}
- bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.mode?choose(b.dataset.mode):exit();};
+ bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mode)return choose(b.dataset.mode);
+  const ed=editor();
+  if(!ed?.isOpen||ed.loading)return;
+  ed.storeCamera();
+  ed.shot?.commit();
+  ed.flush();
+  exit();};
  const viewport=$('viewport');let pending=0;
  function schedule(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;align();});}
  function align(){
@@ -94,7 +100,8 @@ export function setupInlineScene({current,select,cutArtwork,open,editor,close,to
   const cut=current();if(!cut||cut.pageBase){picking=true;button.setAttribute('aria-pressed','true');toast('3D로 편집할 컷을 클릭하세요.');return;}
   artworkDirty=true;picking=false;if(!$('sceneDialog').hidden)close();document.body.classList.add('inline-cut-mode');const id=++token;active=true;cutId=cut.id;button.setAttribute('aria-pressed','true');shell.prepend(view);align();
   for(const b of bar.querySelectorAll('[data-mode]'))b.disabled=true;
-  const ed=await open();if(id!==token)return;if(!ed){exit();return;}for(const b of bar.children)b.disabled=false;choose('translate');ed.resize();ed.invalidate();
+  const ed=await open();if(id!==token)return;if(!ed){exit();return;}if(ed.shot?.data&&!ed.shot.active)ed.shot.enter();
+  for(const b of bar.children)b.disabled=false;choose('translate');ed.resize();ed.invalidate();
  }
  button.onclick=()=>active||picking?exit():enter();button.setAttribute('aria-pressed','false');
  paper.addEventListener('pointerdown',e=>{if(!picking)return;const wrap=e.target.closest('.panel-wrap:not(.page-base)');if(!wrap)return;e.preventDefault();e.stopImmediatePropagation();select(wrap.dataset.id);enter();},true);

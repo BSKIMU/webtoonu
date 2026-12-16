@@ -1,3 +1,4 @@
+import {referenceHeight} from './avatar-shape.js';
 import * as T from 'three';
 import {solveLimb} from './pose-math.js?v=20261025-release1';
 
@@ -75,6 +76,6 @@ export function clearIdleHands(figure,person,weight=1){
 export function applyFigureTransform(figure,person){
  figure.position.set(person.x,person.y||0,person.z);
  figure.rotation.set(...(person.euler||[0,person.rotation*Math.PI/180,0]));
- figure.scale.fromArray(person.scale||[1,1,1]).multiplyScalar(person.height/175);
+ figure.scale.fromArray(person.scale||[1,1,1]).multiplyScalar(referenceHeight(person)/175);
  figure.updateMatrixWorld(true);
 }

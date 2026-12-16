@@ -1,6 +1,26 @@
 export function installColorHistory(swatches){
  const tabs=document.createElement('div'),recent=document.createElement('div'),input=document.getElementById('penColor');
  tabs.className='color-views';recent.className='color-recent';swatches.before(tabs);swatches.after(recent);
+ const slots=[...swatches.querySelectorAll('button')],slotKey='webtoonu.colorSet';
+ let saved=[];
+ try{const data=JSON.parse(localStorage.getItem(slotKey));if(Array.isArray(data))saved=data;}catch{}
+ slots.forEach((b,i)=>{
+  const original=b.title;
+  function update(){
+   const value=/^#[0-9a-f]{6}$/i.test(saved[i])?saved[i]:original;
+   b.style.background=value;b.title=value+' · Shift+클릭 저장 · Alt+클릭 복원';
+   b.setAttribute('aria-label',value+' 색상');
+  }
+  update();
+  b.onclick=e=>{
+   if(e.shiftKey||e.altKey){
+    saved[i]=e.altKey?null:input.value;update();
+    try{localStorage.setItem(slotKey,JSON.stringify(saved));}catch{}
+   }else{
+    input.value=b.title.slice(0,7);input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+  };
+ });
  let colors=[];const key='scroll-used-colors';
  try{colors=JSON.parse(localStorage.getItem(key)||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,64);}catch{}
  function render(){
@@ -15,7 +35,7 @@ export function installColorHistory(swatches){
   const {width,height}=entry.contentRect;if(!width||!height)return;
   const resized=panel.dataset.dockHeight||panel.style.height;
   panel.style.setProperty('--swatch-h',Math.round(Math.max(9,Math.min(26,width*.13,resized?(height-68)/3:26)))+'px');
-  const compact=width<125;[...tabs.children].forEach((b,i)=>{const label=i?'히스토리':'컬러 세트';b.title=label;b.setAttribute('aria-label',label);const text=compact?(i?'기록':'색상'):label;if(b.textContent!==text)b.textContent=text;});
+  const compact=width<125;[...tabs.children].forEach((b,i)=>{const label=i?'히스토리':'컬러 세트';b.title=label;b.setAttribute('aria-label',label);const text=i?(compact?'기록':'히스토리'):'세트';if(b.textContent!==text)b.textContent=text;});
  }).observe(panel);
  render();show(0);
 }

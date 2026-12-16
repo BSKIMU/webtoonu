@@ -49,7 +49,10 @@ export class SelectionOutline{
   shader.uniforms.mask.value=this.target.texture;
   shader.uniforms.texel.value.set(1/w,1/h);
   shader.uniforms.color.value.set(color);
-  if(ink)shader.uniforms.radius.value*=scale;
+  if(ink){
+   shader.uniforms.radius.value*=scale;
+   shader.uniforms.pixel.value.set(1/size.x,1/size.y);
+  }
   const materials=[],hidden=[],target=r.getRenderTarget(),auto=r.autoClear,shadow=r.shadowMap.autoUpdate,background=e.scene.background,environment=e.scene.environment,clear=r.getClearColor(new T.Color()),alpha=r.getClearAlpha();
   const visibility=o=>{hidden.push([o,o.visible]);o.visible=false;};
   try{
@@ -61,6 +64,14 @@ export class SelectionOutline{
     o.material=ink?(chosen.get(o)||this.black):chosen.has(o)?this.white:this.black;
    });
    e.scene.background=null;e.scene.environment=null;r.shadowMap.autoUpdate=false;r.autoClear=true;r.setClearColor(0,1);r.setRenderTarget(this.target);r.render(e.scene,e.camera);
+   if(ink){
+    // Rasterize on the original samples. A fullscreen alpha overlay would
+    // blend the skin colour into the outline again at partially covered pixels.
+    r.setRenderTarget(target);r.autoClear=false;
+    for(const o of chosen.keys())o.material=shader;
+    r.render(e.figures,e.camera);
+    return;
+   }
   }finally{
    for(const [o,m]of materials)o.material=m;for(const [o,v]of hidden)o.visible=v;
    e.scene.background=background;e.scene.environment=environment;r.shadowMap.autoUpdate=shadow;r.setRenderTarget(target);r.setClearColor(clear,alpha);r.autoClear=auto;
@@ -72,18 +83,18 @@ export class SelectionOutline{
 
 function inkMaterial(){
  return new T.ShaderMaterial({
-  transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
-  uniforms:{mask:{value:null},texel:{value:new T.Vector2()},color:{value:new T.Color()},radius:{value:1}},
-  vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position,1.);}',
+  transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,
+  uniforms:{mask:{value:null},pixel:{value:new T.Vector2()},texel:{value:new T.Vector2()},color:{value:new T.Color()},radius:{value:1}},
+  vertexShader:T.ShaderLib.basic.vertexShader,
   fragmentShader:`
    uniform sampler2D mask;
    uniform vec2 texel;
    uniform vec3 color;
    uniform float radius;
-   varying vec2 vUv;
+   uniform vec2 pixel;
    void main(){
+    vec2 vUv=gl_FragCoord.xy*pixel;
     vec3 center=texture2D(mask,vUv).rgb;
-    if(center.r<.01)discard;
     // Sample toward the background from the inside so a foreground prop
     // always occludes the line too, even on transparent guide layers.
     float edge=0.;
@@ -91,11 +102,11 @@ function inkMaterial(){
      float a=float(i)*.5235987756;
      vec2 ray=vec2(cos(a),sin(a))*texel;
      vec3 other=texture2D(mask,vUv+ray*radius).rgb;
-     float split=distance(center.gb/center.r,other.gb)*step(.999,other.r);
-     edge=max(edge,max(center.r-other.r,smoothstep(.04,.28,split)*min(1.,radius)));
+     float split=distance(center.gb/max(center.r,.001),other.gb)*step(.999,other.r)*step(.01,center.r);
+     edge=max(edge,max(1.-other.r,smoothstep(.04,.28,split)));
     }
     if(edge<.005)discard;
-    gl_FragColor=vec4(color,min(center.r,edge));
+    gl_FragColor=vec4(color,edge*min(1.,radius));
     #include <colorspace_fragment>
    }`
  });

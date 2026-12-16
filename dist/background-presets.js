@@ -7,12 +7,22 @@ export function localBackgroundPresets(getProject,onAdded,toDataURL){
  return {
   async load(){
    if(!['127.0.0.1','localhost'].includes(location.hostname))return;
+   const cafe={id:'local-miyaso-coffee-v4',name:'미야소 커피 · 카페 · Miyaso Coffee',url:'./local/miyaso-coffee-v4.glb',version:4,meshes:1260,scale:1,
+    attribution:{title:'Tree Small 02',author:'Rico Cilliers',url:'https://polyhaven.com/a/tree_small_02',license:'CC0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',changes:'가로수 가지 간소화 및 로우폴리 잎 재구성'}};
+   try{
+    const file=await fetch(cafe.url,{method:'HEAD',signal:AbortSignal.timeout(3000)});
+    if(file.ok && Number(file.headers.get('content-length'))>12){
+     cafe.byteLength=Number(file.headers.get('content-length'));
+     bundled[cafe.id]=presets[cafe.id]=cafe;
+    }
+   }catch{/* Optional local model. */}
    try{
     const response=await fetch('/api/background-presets',{signal:AbortSignal.timeout(3000)});
     if(!response.ok)return;
     const rows=await response.json();
     if(!Array.isArray(rows))return;
     presets={...Object.fromEntries(rows.filter(p=>/^local-[a-z0-9-]+$/.test(p.id)&&typeof p.name==='string'&&/^\/api\/background-presets\/[a-z0-9-]+\.glb$/.test(p.url)).map(p=>[p.id,p])),...bundled};
+    if(presets['local-miyaso-school'])presets['local-miyaso-school'].attribution={...bundled['local-korean-classroom'].attribution,changes:'한국 교실 가구를 수정하고 미야소고등학교 교실·복도·중앙 계단으로 재구성'};
    }catch{/* Static preview servers simply have no local catalog. */}
   },
   assets(){return {...presets,...getProject().assets};},

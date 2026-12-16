@@ -1,0 +1,19 @@
+Generated with the built-in image_gen tool. Production camera preset atlas.
+
+Use case: stylized-concept
+Asset type: production sprite atlas for camera-angle preset buttons in a comic drawing app.
+Create ONE exact regular atlas of 6 columns and 5 rows, 30 equally sized square cells, overall aspect 6:5. No gutters, borders, text, letters, numbers, symbols, or labels anywhere. Uniform solid dark slate background #283846 throughout. Each cell contains the SAME friendly white matte simplified 3D drawing mannequin, big round head, small obvious nose, two dark dot eyes, ears, smooth simple anatomy. Clear front/back distinction, back of head has no face. Soft shaded white sculptural volume readable at 50 pixels. Arms relaxed down, neutral standing pose. No clothing, no sexual details. Do not draw interface chrome.
+The six columns have IDENTICAL direction order in EVERY row:
+1 straight front facing viewer;
+2 strict side profile with nose pointing to image RIGHT;
+3 strict side profile with nose pointing to image LEFT;
+4 three-quarter front with nose pointing to image RIGHT;
+5 three-quarter front with nose pointing to image LEFT;
+6 straight BACK facing away.
+Rows:
+1 eye-level full body head to feet, centered with 10% padding.
+2 eye-level upper body, framed head through waist, much bigger than row1.
+3 eye-level head and shoulders closeup, head large, fully visible.
+4 elevated camera looking down 35 degrees at full standing figure, tops of head and shoulders visible, standing on a small diamond-shaped grey platform.
+5 low camera looking up 25 degrees at full standing figure, foreshortened legs nearer camera, underside of chin visible.
+Precise alignment: cell centers at column (n+.5)/6 and row (n+.5)/5. Keep every figure wholly inside its own cell. Consistent camera yaw across each column. This is a single sprite atlas, not a screenshot.

@@ -265,6 +265,22 @@ function restoreGuard(s){
  s.guard.length=0;
 }
 // Sync previously clipped attribute buffers after every preview deformation.
+// Skin only the nape during playback. Reuse the original index buffer so
+// any residual guard can be restored by the full solver on freeze.
+function nape(s){
+ if(s.nape)return s.nape;
+ const a=s.mesh.geometry.attributes.position,used=new Set();
+ const order=s.order.filter(t=>{
+  const i=s.idx[t];
+  if(Math.abs(a.getX(i))>.118||a.getY(i)<1.46||a.getY(i)>1.72||a.getZ(i)>.025)return false;
+  used.add(i);used.add(s.idx[t+1]);used.add(s.idx[t+2]);return true;
+ });
+ function split(first,end){
+  const mid=(first+end)>>>1;
+  return end-first<8?{first,end}:{first,end,left:split(first,mid),right:split(mid,end)};
+ }
+ return s.nape={...s,order,used:Uint32Array.from(used),root:split(0,order.length)};
+}
 export function previewSurfaces(g){
  const reset=o=>{
   const s=surfaces.get(o);
@@ -274,6 +290,24 @@ export function previewSurfaces(g){
  g.userData.motionRig.model.traverse(reset);
  g.userData.outfit.forEach(reset);
  g.userData.denimMeshes?.forEach(reset);
+ if(g.userData.baseModel!=='maleA')return;
+ const tee=g.userData.outfit.find(o=>o.userData.id==='regular');
+ const body=g.userData.motionRig.model.getObjectByName('body001');
+ if(!tee||!body)return;
+ const s=surface(tee),h=surface(body);
+ restoreGuard(h);
+ const neck=nape(h);
+ skin(neck,g.matrixWorld.clone().invert());refit(neck);
+ // Move the sewn surface first. Merely hiding crossing triangles leaves
+ // visible islands of skin inside a tight neckline during takeoff.
+ s.local=false;refit(s);
+ for(let step=0;step<=5;step++){
+  s.finishing=step===5;
+  collide(s,neck);
+  if(!s.touched.length)break;
+  project(s);refit(s);
+ }
+ if(h.guard.length)body.geometry.index.needsUpdate=true;
 }
 export function finishDenim(g,top){
  const skin=[];

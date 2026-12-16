@@ -1,10 +1,11 @@
+import {sceneLibraryTabs} from './scene-library-tabs.js';
 import {figureModels,defaultPerson,customFigures,refreshCharacterCatalog,loadFigureModel} from './mannequin.js?v=20261031-joint-handles';
 
 import {loadOutfit} from './posefold.js';
 import {casual} from './wardrobe-sets.js';
 export const maleOutfit=()=>({...casual});
 export function baseOutfit(key){
- if(key==='maleA')return maleOutfit();
+ if(key==='maleA'||key==='bodychan')return maleOutfit();
 }
 export async function addFigure(editor,key,outfit=baseOutfit(key)){
  const state=editor.state,person=defaultPerson(key);
@@ -14,7 +15,20 @@ export async function addFigure(editor,key,outfit=baseOutfit(key)){
  await Promise.all([loadFigureModel(key),loadOutfit(person.outfit)]);
  if(editor.state!==state||!editor.isOpen||editor.loading)return;
  const current=state.people[editor.index];
- if(current)Object.assign(person,{x:(current.x??0)+.7,y:current.y??0,z:current.z??0});
+ if(current){
+  // Keep the pair at the same camera depth, including in a side view.
+  const right=editor.camera.position.clone().set(1,0,0).applyQuaternion(editor.camera.quaternion);
+  right.y=0;
+  if(right.lengthSq()<1e-6)right.set(1,0,0);
+  right.normalize();
+  const reach=current.pose==='fitting'&&!current.motionPose?(current.height||175)*.0031:0;
+  const gap=Math.max(.58,((current.height||175)+person.height)*.00175)+reach;
+  for(let i=0;i<=state.people.length*2;i++){
+   const d=gap*(1+(i>>1))*(i%2?-1:1);
+   Object.assign(person,{x:(current.x??0)+d*right.x,y:current.y??0,z:(current.z??0)+d*right.z});
+   if(state.people.every(other=>Math.hypot(person.x-other.x,person.z-other.z)>=gap*.95))break;
+  }
+ }
  state.people.push(person);editor.index=state.people.length-1;
  editor.updatePeople();editor.gizmo.selectPerson(editor.index);editor.flush();
 }
@@ -29,9 +43,32 @@ export function setupFigurePicker(editor){
   card.onclick=async()=>{if(!editor.isOpen||editor.loading)return;editor.movement.stop();card.disabled=true;try{await addFigure(editor,key);hide();}catch(error){note.textContent=error.message;}finally{card.disabled=false;}};
  }}populate();
  const note=document.createElement('p');note.textContent='인물을 선택하면 현재 장면에 추가합니다.';panel.append(note);view.append(panel);
- function hide(focus=true){if(panel.hidden)return;panel.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus({preventScroll:true});}
- trigger.onclick=async()=>{if(!editor.isOpen||editor.loading)return;if(!panel.hidden){hide();return;}editor.fly?.finish(true);panel.hidden=false;trigger.setAttribute('aria-expanded','true');populate();grid.querySelector('button').focus({preventScroll:true});await refreshCharacterCatalog();if(!panel.hidden)populate();};
- close.onclick=()=>hide();document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&!trigger.contains(e.target))hide(false);},true);
+ const library=sceneLibraryTabs(editor).host;
+ function place(){
+  if(panel.hidden)return;
+  const w=view.clientWidth,h=view.clientHeight;
+  let right=52,top=50,width=Math.min(350,w-64),height=h-58;
+  if(library&&!library.hidden){
+   const x=library.offsetLeft,y=library.offsetTop;
+   const room=Math.max(x,w-x-library.offsetWidth);
+   if(room>=225){
+    width=Math.min(width,room-16);
+    right=x===room?w-x+8:8;
+   }else{
+    const edge=Math.floor(h*.48);
+    const max=Math.max(80,edge-y)+'px';if(library.style.maxHeight!==max)library.style.maxHeight=max;
+    top=edge+8;right=8;height=h-top-8;width=Math.min(350,w-16);
+   }
+  }
+  Object.assign(panel.style,{top:top+'px',right:right+'px',width:width+'px',maxHeight:height+'px',overflow:'auto'});
+ }
+ if(library){
+  new MutationObserver(()=>{if(!panel.hidden)place();}).observe(library,{attributes:true,attributeFilter:['hidden','style']});
+  new ResizeObserver(place).observe(view);
+ }
+ function hide(focus=true){if(panel.hidden)return;panel.hidden=true;if(library)library.style.maxHeight="";trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus({preventScroll:true});}
+ trigger.onclick=async()=>{if(!editor.isOpen||editor.loading)return;if(!panel.hidden){hide();return;}editor.fly?.finish(true);panel.hidden=false;place();trigger.setAttribute('aria-expanded','true');populate();grid.querySelector('button').focus({preventScroll:true});await refreshCharacterCatalog();if(!panel.hidden)populate();};
+ close.onclick=()=>hide();document.addEventListener('pointerdown',e=>{if(view.contains(e.target)&&!panel.contains(e.target)&&!library?.contains(e.target)&&!e.target.closest('button'))hide(false);},true);
  panel.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopPropagation();hide();}if(e.code==='Tab'){const buttons=[...panel.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);if(e.shiftKey&&i===0||!e.shiftKey&&i===buttons.length-1){e.preventDefault();buttons[e.shiftKey?buttons.length-1:0].focus();}}});
  return {close:()=>hide(false)};
 }

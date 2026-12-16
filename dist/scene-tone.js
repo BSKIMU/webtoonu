@@ -48,13 +48,14 @@ export class SceneTone{
   this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.grade);this.quad.frustumCulled=false;this.screen.add(this.quad);
  }
  paint({interactive=false}={}){
-  this.gradeFrame(interactive);
   const e=this.e,look=e.state?.look;
   const width=T.MathUtils.clamp(Number(look?.celWidth??toneDefaults.celWidth),0,4);
-  if(!look?.clothCel||!width){this.ink?.release();return;}
-  if(!e.figures.visible||!e.figures.children.length)return;
-  this.ink??=new SelectionOutline(e);
-  this.ink.paintInk(width,/^#[0-9a-f]{6}$/i.test(look.celInk)?look.celInk:toneDefaults.celInk);
+  if(!look?.clothCel||!width)this.ink?.release();
+  else if(e.figures.visible&&e.figures.children.length){
+   this.ink??=new SelectionOutline(e);
+   this.ink.paintInk(width,/^#[0-9a-f]{6}$/i.test(look.celInk)?look.celInk:toneDefaults.celInk);
+  }
+  this.gradeFrame(interactive);
  }
  gradeFrame(interactive){
   const s=toneValues(this.e.state?.look),r=this.e.renderer;

@@ -1,15 +1,26 @@
 .app-starting .quick-start,body.studio-ui dialog .quick-start [hidden]{display:none!important}
 body.studio-ui dialog .quick-start{margin:0 0 8px;text-align:left;color:#213849}
-.quick-start .qs-body{background:#edf4f8;border:1px solid #9db2c0;display:grid;grid-template-columns:104px 1fr auto;gap:14px;padding:14px;align-items:center}
-.quick-start svg{width:100%}
-body.studio-ui dialog .quick-start h3{font:700 16px/1.4 sans-serif;margin:10px 0 4px;color:#203548}
-body.studio-ui dialog .quick-start p{font:13px/1.6 sans-serif;color:#354c60;margin:0;word-break:keep-all}
+.quick-start .qs-body{background:#edf4f8;border:1px solid #9db2c0;display:grid;grid-template-columns:54px 1fr auto;gap:14px;padding:14px;align-items:center}
+.quick-start .qs-pixel svg{width:48px;height:48px;shape-rendering:crispEdges}
+body.studio-ui dialog .quick-start h3{font:700 16px/1.4 StudioDot,sans-serif;margin:10px 0 4px;color:#203548}
+body.studio-ui dialog .quick-start p{font:13px/1.6 StudioDot,sans-serif;color:#354c60;margin:0;word-break:keep-all}
 .quick-start .qs-steps,.quick-start .qs-actions{display:flex;gap:4px;flex-wrap:wrap}
 .quick-start .qs-actions{flex-direction:column;gap:8px}
-body.studio-ui dialog .quick-start button{font:12px sans-serif;min-height:28px;padding:4px 9px;white-space:nowrap}
+body.studio-ui dialog .quick-start button{font:12px StudioDot,sans-serif;min-height:28px;padding:4px 9px;white-space:nowrap}
 body.studio-ui dialog .quick-start button:is([aria-pressed=true],.qs-actions button:last-child){background:#345971!important;color:white!important;border-color:#25485e!important;box-shadow:none!important}
 @media(max-width:760px){
  .quick-start .qs-body{grid-template-columns:1fr;gap:6px;padding:10px}
  .quick-start .qs-actions{flex-direction:row;justify-content:flex-end}
- .quick-start svg{display:none}
+ .quick-start .qs-pixel{display:none}
 }
+
+#wardrobeShape{white-space:nowrap}
+#bodyShape{grid-column:1/-1;padding:6px 8px;border:1px solid #99aab6;margin:6px 0}
+#bodyShape summary{cursor:pointer;font-weight:600}
+#bodyShape label:not([hidden]){display:block;margin:7px 0}
+#bodyShape input[type=range]{display:block;width:100%;margin:3px 0}
+#bodyShape output{float:right;font-variant-numeric:tabular-nums}
+#bodyShape small{margin:6px 0}
+#bodyShape button[aria-pressed=true]{background:#94afc2!important;border-color:#537489!important}
+#bodyShape button{width:100%;margin-top:6px}
+#bodyShape [hidden],#bodyShape[hidden]{display:none!important}

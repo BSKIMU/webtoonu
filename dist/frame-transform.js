@@ -1,5 +1,5 @@
 import {elementPoint,rasterScale} from './canvas-coordinates.js?v=20261025-release1';
-import {frameAtPoint,cutRect,frameBox,moveFrameBox,resizeFrameBox,rotateFrameBox,reframeCut} from './frame-geometry.js?v=20261025-release1';
+import {snapResize,frameAtPoint,cutRect,frameBox,moveFrameBox,resizeFrameBox,rotateFrameBox,reframeCut} from './frame-geometry.js?v=20261025-release1';
 export function setupFrameTransform(api){
  const $=id=>document.getElementById(id),paper=$('paper'),viewport=$('viewport');let session=null,drag=null,handlesFor=null,paintQueued=0;const committed=new Set();
  const box=document.createElement('div');box.id='frameTransform';box.hidden=true;box.tabIndex=-1;box.setAttribute('aria-label','컷 이동 · 회전 · 크기 조절');
@@ -28,7 +28,7 @@ export function setupFrameTransform(api){
  function preview(){if(!session)return;position(session.box);$('frameTransformSize').textContent=`${Math.round(session.box.w)} × ${Math.round(session.box.h)} px · ${((session.box.angle%360+360)%360).toFixed(1)}°`;if(!paintQueued)paintQueued=requestAnimationFrame(()=>{paintQueued=0;if(session)paint(session.cut,true);});}
  function sync({showHandles=false}={}){const c=api.getSelected();if(session&&c?.id!==session.id)cancel();paper.querySelectorAll('.panel-wrap').forEach(el=>el.classList.toggle('frame-committed',committed.has(el.dataset.id)));if(showHandles)handlesFor=committed.has(c?.id)?null:api.getTool()==='select'?c?.id:null;const usable=valid(c);start.disabled=!usable;box.hidden=!usable||(!session&&(api.getTool()!=='select'||handlesFor!==c.id));if(box.hidden){box.remove();return;}if(box.parentNode!==paper)paper.append(box);position(session?.box||frameBox(c,api.getProject().width));if(session)preview();}
  function begin(){const c=api.getSelected();if(!valid(c)){api.toast('조절할 컷을 먼저 선택하세요.');return false;}if(session)return true;committed.delete(c.id);api.setTool('select');api.pauseScene();session={id:c.id,original:structuredClone(c),cut:structuredClone(c),box:frameBox(c,api.getProject().width),changed:false};position(session.box,ghost);paper.append(ghost);const current=session;Promise.resolve(api.preparePreview?.(c)).then(()=>{if(session===current)preview();}).catch(()=>api.toast('3D 미리보기를 준비하지 못했습니다. 저장된 가이드로 표시합니다.'));panel.hidden=false;box.classList.add('transforming');sync();preview();return true;}
- function release(){const d=drag;drag=null;if(d&&box.hasPointerCapture(d.pointer))box.releasePointerCapture(d.pointer);}
+ function release(){box.classList.remove('snapped');const d=drag;drag=null;if(d&&box.hasPointerCapture(d.pointer))box.releasePointerCapture(d.pointer);}
  function end(){ghost.remove();release();if(paintQueued)cancelAnimationFrame(paintQueued);paintQueued=0;session=null;handlesFor=null;panel.hidden=true;box.classList.remove('transforming');}
  function cancel(){if(!session)return;const original=session.original;end();paint(original);sync();}
  function apply(){if(!session)return;const c=api.getSelected();if(c?.id!==session.id){cancel();return;}const {cut,changed}=session;committed.add(c.id);end();if(changed){api.checkpoint(c.name+' 틀 변경');Object.assign(c,cut);api.render();api.save();if(c.scene?.asset!=='empty'||c.scene?.people?.length)api.refreshScene?.();}else paint(c);sync();}
@@ -46,6 +46,13 @@ export function setupFrameTransform(api){
  box.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();if(!begin())return;box.focus({preventScroll:true});const point=pagePoint(e);drag={pointer:e.pointerId,handle:e.target.closest('[data-handle]')?.dataset.handle||'move',point,box:{...session.box},cut:session.cut,changed:session.changed,moved:false};box.setPointerCapture(e.pointerId);});
  box.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointer||!session)return;e.preventDefault();e.stopPropagation();const pt=pagePoint(e),dx=pt[0]-drag.point[0],dy=pt[1]-drag.point[1];if(!drag.moved&&Math.hypot(dx,dy)*api.getZoom()<3)return;drag.moved=true;
   const b=drag.box;let next;if(drag.handle==='move')next=moveFrameBox(b,dx,dy,limits(),e.shiftKey);else if(drag.handle==='rotate'){let delta=(Math.atan2(pt[1]-b.cy,pt[0]-b.cx)-Math.atan2(drag.point[1]-b.cy,drag.point[0]-b.cx))*180/Math.PI;delta=(delta+540)%360-180;next=rotateFrameBox(b,delta,limits(),e.shiftKey);}else next=resizeFrameBox(b,drag.handle,dx,dy,limits(),e.shiftKey);
+  if(!['move','rotate'].includes(drag.handle)){
+   const p=api.getProject();
+   drag.peers??=p.cuts.filter(c=>c.pageId===drag.cut.pageId&&!c.pageBase&&c.id!==drag.cut.id).map(c=>frameBox(c,p.width));
+   const matched=e.altKey||e.shiftKey?next:snapResize(next,drag.handle,drag.peers,limits(),16/api.getZoom());
+   box.classList.toggle('snapped',matched.w!==next.w||matched.h!==next.h);
+   next=matched;
+  }
   session.box=next;session.cut=reframeCut(drag.cut,api.getProject().width,next,drag.handle==='move'&&mode.value==='all');session.changed=true;preview();});
  box.addEventListener('pointerup',e=>{if(drag){e.stopPropagation();release();}});
  function cancelDrag(){if(drag&&session){const d=drag;release();session.box=d.box;session.cut=d.cut;session.changed=d.changed;preview();}}

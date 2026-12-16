@@ -1,3 +1,4 @@
+import {pixelIcon} from './pixel-icons.js';
 import {cameraPointer} from './camera-pointer.js';
 import {FlyNavigation,flyKeys} from './camera-navigation.js?v=20261026-navigation2';
 import {editableTarget} from './movement-controller.js?v=20261026-navigation2';
@@ -12,9 +13,9 @@ export class SceneFly{
   const lookSurface=document.createElement('div');lookSurface.className='fly-look-surface';lookSurface.hidden=true;lookSurface.setAttribute('aria-label','좌클릭 시점 조작 화면');view.append(lookSurface);this.lookSurface=lookSurface;this.mouseLook=cameraPointer(lookSurface,()=>this.endLookDrag());
   const rail=document.createElement('div');rail.className='camera-nav-rail';rail.setAttribute('role','group');rail.setAttribute('aria-label','카메라 이동');view.append(rail);
   const button=document.createElement('button');button.id='cameraFly';button.title='자유 이동 · Fly (Shift + `)';button.setAttribute('aria-label','자유 이동 · Fly');button.setAttribute('aria-pressed','false');
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c4-1 4-7 7-10 3-3 7-5 11-6-1 5-3 9-6 12-3 3-7 3-12 4Z"/><path d="m7 16 11-9M10 13h7m-4-3h6m-7 6h3"/></svg>';rail.append(button);this.button=button;
+  button.innerHTML=pixelIcon('feather');rail.append(button);this.button=button;
   const walk=document.createElement('button');walk.id='cameraWalk';walk.title='사람 시점 · 지면 보행 (WASD / Space 점프 / Shift 숙이기)';walk.setAttribute('aria-label','사람 시점 · 지면 보행');walk.setAttribute('aria-pressed','false');
-  walk.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>눈높이 · 보행</span>';
+  walk.innerHTML=pixelIcon('eye')+'<span>눈높이 · 보행</span>';
   button.after(walk);this.walkButton=walk;
   const height=document.createElement('label');height.className='walk-eye-height';height.hidden=true;height.title='바닥에서 카메라 눈높이까지의 Z 높이';height.innerHTML='눈높이 Z <input id="walkEyeHeight" type="number" min="0.3" max="3" step="0.05" value="1.3" aria-label="보행 카메라 눈높이 Z"> m';rail.append(height);this.heightInput=height.querySelector('input');this.heightPanel=height;
   const updateHeight=()=>{if(!this.heightInput.validity.valid||!this.heightInput.value)return;const eyeHeight=+this.heightInput.value;editor.state.cameraWalk={eyeHeight};if(this.active&&this.mode==='walk'&&this.navigation){this.navigation.setEyeHeight(eyeHeight);this.status();editor.storeCamera();}else editor.queueLive();};

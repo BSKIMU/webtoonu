@@ -14,10 +14,10 @@ export class SceneMovement{
   this.e=editor;this.active=false;this.keys=new Set();this.runInput=new RunInput();this.forward={x:0,z:-1};this.lastTime=0;this.startToken=0;
   const controls=document.querySelector('.scene-controls'),tabs=controls.querySelector('.scene-tabs');
   const panel=document.createElement('div');panel.id='movementPanel';panel.className='scene-property-group movement-panel';panel.hidden=true;
-  panel.innerHTML=`<p class="movement-intro">WASD로 이동 · Q로 연속 공격 · Esc로 자세 고정</p>
+  panel.innerHTML=`<p class="movement-intro">WASD 이동 · F 문 열기 / 앉기 · Q 연속 공격 · Esc 자세 고정</p>
    <button id="movementStop" disabled>현재 자세로 멈춤 · Esc</button>
    <p id="movementStatus" role="status">움직임 탭을 누르면 바로 조작합니다.</p>
-   <div class="furniture-actions"><button id="interactSeat" class="interaction-prompt" hidden>E · 앉기</button><button id="interactLie" hidden>누워 보기</button></div><div id="interactionTimeline" hidden><div class="interaction-playback"><button id="interactionPause">Ⅱ 일시 정지</button><button id="interactionReplay">↶ 다시</button><button id="interactionFreeze">이 자세로 고정</button></div><label>동작 시점 <output id="interactionTimeValue">0%</output><input id="interactionTime" type="range" min="0" max="1000" value="0" aria-label="가구 동작 시점"></label></div><div class="movement-pad" aria-label="인물 이동 버튼"><button data-move="KeyW" aria-label="앞으로 이동">W ↑</button><button data-move="KeyA" aria-label="왼쪽으로 이동">A ←</button><button data-move="KeyS" aria-label="뒤로 이동">S ↓</button><button data-move="KeyD" aria-label="오른쪽으로 이동">D →</button><button data-move="Space" aria-label="점프">Space · 점프</button></div>
+   <div class="furniture-actions"><button id="interactSeat" class="interaction-prompt" hidden>F · 앉기</button><button id="interactLie" hidden>누워 보기</button></div><div id="interactionTimeline" hidden><div class="interaction-playback"><button id="interactionPause">Ⅱ 일시 정지</button><button id="interactionReplay">↶ 다시</button><button id="interactionFreeze">이 자세로 고정</button></div><label>동작 시점 <output id="interactionTimeValue">0%</output><input id="interactionTime" type="range" min="0" max="1000" value="0" aria-label="가구 동작 시점"></label></div><div class="movement-pad" aria-label="인물 이동 버튼"><button data-move="KeyW" aria-label="앞으로 이동">W ↑</button><button data-move="KeyA" aria-label="왼쪽으로 이동">A ←</button><button data-move="KeyS" aria-label="뒤로 이동">S ↓</button><button data-move="KeyD" aria-label="오른쪽으로 이동">D →</button><button data-move="Space" aria-label="점프">Space · 점프</button></div>
    <p class="advanced-note">카메라 기준 W 앞 · S 뒤 · A 왼쪽 · D 오른쪽<br>WASD 두 번 / Shift 달리기 · Space 점프 · Esc 자세 고정</p>
    <label>걷기 속도 <output id="moveWalkValue"></output><input id="moveWalk" aria-label="걷기 속도" type="range" min="0.3" max="3" step="0.1"></label>
    <label>달리기 속도 <output id="moveRunValue"></output><input id="moveRun" aria-label="달리기 속도" type="range" min="1" max="6" step="0.1"></label>
@@ -44,13 +44,35 @@ export class SceneMovement{
   view.addEventListener('click',event=>{if(!this.active||event.button!==0||event.altKey||![surface,view].includes(event.target))return;const hit=pick(event);if(!hit)return;clearTimeout(clickTimer);const pendingMotion=this.motion,token=this.startToken;clickTimer=setTimeout(()=>{if(this.active&&this.motion===pendingMotion&&this.startToken===token&&!this.motion.interact({mode:'sit',point:hit.point,object:hit.object})){this.promptUntil=performance.now()+1800;this.status('의자 옆 빈 통로로 조금 더 가까이 이동하세요.');}},hit.object.userData.scrollSeat||hit.object.parent?.userData.scrollSeat?0:250);});
   view.addEventListener('dblclick',event=>{if(!this.active||event.button!==0||event.altKey||![surface,view].includes(event.target))return;clearTimeout(clickTimer);const hit=pick(event);if(!hit)return;event.preventDefault();event.stopImmediatePropagation();if(!this.motion.interact({mode:'lie',point:hit.point,object:hit.object})){this.promptUntil=performance.now()+1800;this.status('눕기에는 가까운 넓은 가구가 필요합니다.');}},true);
   document.addEventListener('keydown',event=>{ 
-   if(editor.fly?.active||this.library.contains(event.target)||editor.props?.popup.contains(event.target)||(!this.engaged&&!movementSelected())||editableTarget(event.target)||!focused(event.target)||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+   const inLibrary=this.library.contains(event.target);
+   const steering=['KeyW','KeyA','KeyS','KeyD'].includes(event.code);
+   const poseSlider=inLibrary&&event.target.type==='range';
+   const fromPose=steering&&inLibrary&&(poseSlider||!editableTarget(event.target));
+   const lostFocus=steering&&event.target===document.body&&editor.isOpen&&!document.querySelector('dialog[open]:not(#sceneDialog)');
+   if(editor.fly?.active||(inLibrary&&!fromPose)||editor.props?.popup.contains(event.target)||(!this.engaged&&!movementSelected()&&!fromPose)||(editableTarget(event.target)&&!fromPose)||(!focused(event.target)&&!fromPose&&!lostFocus)||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
    if(event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();this.stop();return;}
    if(event.code==='KeyQ'){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.library.live.press();return;}
-   if(event.code==='KeyE'){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.motion?.interact();return;}if(!movementKeys.has(event.code))return;
+   if(event.code==='KeyE'||event.code==='KeyF'){
+    // The movement tab owns interaction. Outside it, F still frames a selection.
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!event.repeat)this.motion?.interact();
+    return;
+   }
+   if(!movementKeys.has(event.code))return;
    event.preventDefault();event.stopImmediatePropagation();
    // A layout change or blur may have frozen motion. The selected movement tab
    // still owns WASD, including S, so resume without falling into Scale.
+   if(steering){
+    this.library.playRequest=(this.library.playRequest||0)+1;
+    if(this.motion?.seated?.mode==='library'){
+     this.library.live.cancel();
+     this.library.previewMotion=null;
+     if(this.library.previewControls)this.library.previewControls.hidden=true;
+     this.motion.sequence=null;
+     this.motion.stand();
+    }
+    if(fromPose||lostFocus)surface.focus({preventScroll:true});
+   }
    if(!this.engaged)this.start();
    this.keys.add(event.code);this.runInput.down(event.code,performance.now(),event.repeat);
    if(event.code==='Space'&&!event.repeat)this.motion?.requestJump();
@@ -58,7 +80,7 @@ export class SceneMovement{
   document.addEventListener('keyup',event=>{this.keys.delete(event.code);this.runInput.up(event.code);if(this.engaged&&focused(event.target)&&movementKeys.has(event.code)&&!editableTarget(event.target)){event.preventDefault();event.stopImmediatePropagation();}},true);
   window.addEventListener('blur',()=>this.stop());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop();});
-  document.addEventListener('focusin',event=>{if(this.engaged&&(!focused(event.target)||editableTarget(event.target)&&!panel.contains(event.target)&&!this.library.contains(event.target)))this.stop();});
+  document.addEventListener('focusin',event=>{if(this.engaged&&(!focused(event.target)&&!this.library.contains(event.target)||editableTarget(event.target)&&!panel.contains(event.target)&&!this.library.contains(event.target)))this.stop();});
   document.addEventListener('pointerdown',event=>{if(this.engaged&&event.target!==tab&&!panel.contains(event.target)&&!$('sceneView').contains(event.target)&&!this.library.contains(event.target))this.stop();},true);
   // Capture before loading so releasing during the first asset load cannot leave a key pressed.
   panel.querySelectorAll('[data-move]').forEach(button=>{
@@ -88,7 +110,7 @@ export class SceneMovement{
   e.gizmo.keyboard?.finish(false);e.gizmo.quick?.cancel();
   if(e.loading){this.resumeAfterLoad=true;this.sync();e.renderer.domElement.focus({preventScroll:true});this.status('장면 준비 후 움직임을 시작합니다…');return;}
   if(!e.state?.people[e.index]){this.stop();this.status('인물 탭에서 인물 가이드를 추가하세요.');return;}
-  const held=this.resumeAfterLoad?[...this.keys]:[];
+  const held=[...this.keys];
   e.flush();e.gizmo.setMode('translate');e.gizmo.setAxis(null);for(const code of held){this.keys.add(code);this.runInput.down(code,performance.now());}
   const token=++this.startToken,p=e.state.people[e.index],figure=e.figures.children[e.index];
   if(!figure?.userData.motionRig){this.status('믹사모 인물 가이드에서 사용할 수 있습니다.');return;}
@@ -103,7 +125,7 @@ export class SceneMovement{
    const relocated=standing.distanceTo(feet)>.08;this.physics.setFeet(standing);
    this.motion=new PoseLabMotion(controller,figure,p,this.physics,bank);this.motion.doors=e.doors;this.motion.stairs=e.stairs;delete p.targets;this.motion.interactionOptions={stairStyle:this.settings().stairStyle,seatTiming:this.settings().seatTiming,variant:'auto',speed:1,handrail:true};
    this.person=p;this.figure=figure;this.active=true;this.e.gizmo.sync();this.changed=true;this.lastTime=0;if(this.settings().follow)this.frameFollow();
-   this.previousHint=document.querySelector('.view-hint').textContent;document.querySelector('.view-hint').textContent='WASD: 이동 · Shift: 달리기 · Space: 점프 · Esc: 현재 자세로 멈춤 · 마우스 드래그: 카메라';
+   this.previousHint=document.querySelector('.view-hint').textContent;document.querySelector('.view-hint').textContent='WASD 이동 · F 또는 E로 문 열기와 착석 · Shift 달리기 · Space 점프 · Esc 멈춤 · 드래그로 카메라 회전';
    e.queueLive();this.status(relocated?'빈 바닥으로 위치를 맞췄습니다. · WASD / Space':'움직임 모드 · WASD / Space');
   }catch(error){this.physics?.dispose();this.physics=null;if(token===this.startToken)this.status('모션을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 움직임 탭을 다시 누르세요.');console.error('Pose Lab motion:',error);}
   finally{if(token===this.startToken){this.starting=false;this.sync();}}
@@ -125,7 +147,7 @@ export class SceneMovement{
   this.library.update();
   const direction=movementDirection(this.keys,e.camera.getWorldDirection(new T.Vector3()),this.forward,new T.Vector3().setFromMatrixColumn(e.camera.matrixWorld,0));this.forward=direction.forward;
   const before=this.figure.position.clone(),run=this.runInput.running||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
-  this.motion.update(dt,direction,this.settings(),run);const playback=this.motion.seated;$('interactionTimeline').hidden=!playback?.seek;if(playback?.seek){$('interactionPause').textContent=playback.paused?'▶ 재생':'Ⅱ 일시 정지';if(document.activeElement!==$('interactionTime'))$('interactionTime').value=Math.round(playback.progress*1000);$('interactionTimeValue').textContent=Math.round(playback.progress*100)+'%';}if(time-(this.proximityTime||0)>140){this.proximityTime=time;$('interactLie').hidden=!this.motion.bank||!this.physics?.nearestSeat({lying:true});const seated=['sit','lie'].includes(playback?.mode),stair=e.stairs.nearest(this.physics),door=e.doors.nearest(this.physics),seat=seated||this.physics?.nearestSeat();$('interactSeat').hidden=!seat&&!door&&!stair;$('interactSeat').disabled=['door','stand','stairs'].includes(playback?.mode)&&!playback.done;$('interactSeat').textContent=seated?'E · 일어나기':stair?(stair.down?'E · 계단 내려가기':'E · 계단 올라가기'):door?(door.door.open?'E · 문 닫기':'E · 문 열기'):'E · 가까운 가구에 앉기';}
+  this.motion.update(dt,direction,this.settings(),run);const playback=this.motion.seated;$('interactionTimeline').hidden=!playback?.seek;if(playback?.seek){$('interactionPause').textContent=playback.paused?'▶ 재생':'Ⅱ 일시 정지';if(document.activeElement!==$('interactionTime'))$('interactionTime').value=Math.round(playback.progress*1000);$('interactionTimeValue').textContent=Math.round(playback.progress*100)+'%';}if(time-(this.proximityTime||0)>140){this.proximityTime=time;$('interactLie').hidden=!this.motion.bank||!this.physics?.nearestSeat({lying:true});const seated=['sit','lie'].includes(playback?.mode),stair=e.stairs.nearest(this.physics),door=e.doors.nearest(this.physics),seat=seated||this.physics?.nearestSeat();$('interactSeat').hidden=!seat&&!door&&!stair;$('interactSeat').disabled=['door','stand','stairs'].includes(playback?.mode)&&!playback.done;$('interactSeat').textContent=seated?'F · 일어나기':stair?(stair.down?'F · 계단 내려가기':'F · 계단 올라가기'):door?(door.door.open?'F · 문 닫기':'F · 문 열기'):'F · 가까운 가구에 앉기';}
   if(this.settings().follow){const delta=this.figure.position.clone().sub(before);followCamera(e.camera,e.controls.target,delta);e.state.camera=e.camera.position.toArray();e.state.target=e.controls.target.toArray();}
   this.changed=true;e.queueLive();if(time>(this.promptUntil||0)&&time-(this.statusTime||0)>100){this.status(this.motion.state);this.statusTime=time;}
  }

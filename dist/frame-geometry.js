@@ -57,3 +57,28 @@ export function resizeCutBounds(c,pageWidth,r){
  // Numeric geometry fields describe the enclosing page-aligned rectangle.
  return reframeCut({...c,frame:{...c.frame,transform:undefined,path:shape}},pageWidth,{cx:r.x+r.w/2,cy:r.y+r.h/2,w:r.w,h:r.h,angle:0},r.w===old.w&&r.h===old.h);
 }
+
+// Snap in document coordinates, with a constant tolerance on the screen.
+export function snapResize(box,handle,others,page,tolerance){
+ if(box.angle)return box;
+ const result={...box};
+ for(const [size,center,low,high,limit] of [['w','cx','w','e',page.width],['h','cy','n','s',page.height]]){
+  const sign=handle.includes(low)?-1:handle.includes(high)?1:0;
+  if(!sign)continue;
+  const anchor=box[center]-sign*box[size]/2;
+  let best=tolerance;
+  function match(length){
+   const diff=Math.abs(length-box[size]);
+   if(diff>=best)return;
+   const mid=anchor+sign*length/2;
+   if(!frameFits({...result,[center]:mid,[size]:length},page))return;
+   best=diff;result[size]=length;result[center]=mid;
+  }
+  for(const edge of [0,limit/2,limit])match(sign*(edge-anchor));
+  for(const other of others){
+   match(other[size]);
+   if(!other.angle)for(const side of [-1,1])match(sign*(other[center]+side*other[size]/2-anchor));
+  }
+ }
+ return result;
+}

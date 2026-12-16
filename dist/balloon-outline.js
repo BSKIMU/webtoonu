@@ -12,6 +12,19 @@ export function contourRadius(shape,a){
  }
  return 1;
 }
+// A resized balloon can swallow its saved tip. Keep the original direction
+// and move the displayed tip outside the body in that case.
+export function visibleTail(b){
+ const fallback=[b.x+b.w*.42,b.y+b.h*1.24];
+ if(!b.tailPoint||!b.w||!b.h)return fallback;
+ const cx=b.x+b.w/2,cy=b.y+b.h/2;
+ const dx=2*(b.tailPoint[0]-cx)/b.w,dy=2*(b.tailPoint[1]-cy)/b.h;
+ const r=Math.hypot(dx,dy);
+ if(!Number.isFinite(r)||r<1e-6)return fallback;
+ const edge=['round','rect'].includes(b.shape)?r/Math.max(Math.abs(dx),Math.abs(dy)):contourRadius(b.shape,Math.atan2(dy,dx));
+ if(r>edge+.04)return b.tailPoint;
+ return [cx+dx*b.w*.5*(edge+.36)/r,cy+dy*b.h*.5*(edge+.36)/r];
+}
 export function balloonPath(shape,x,y,w,h){
  const p=new Path2D(),cx=x+w/2,cy=y+h/2;
  if(shape==='rect'||shape==='round'){p.roundRect(x,y,w,h,shape==='round'?Math.min(w,h)*.16:0);return p;}
@@ -48,7 +61,7 @@ export function drawBalloonOutline(ctx,s,x,y,w,h,tx,ty){
 
 // The same silhouette is used for painting and subtracting shared internal borders.
 export function balloonSilhouette(b,w,h){
- const x=b.x*w,y=b.y*h,bw=b.w*w,bh=b.h*h,t=b.tailPoint||[b.x+b.w*.42,b.y+b.h*1.24];
+ const x=b.x*w,y=b.y*h,bw=b.w*w,bh=b.h*h,t=visibleTail(b);
  const g=tailGeometry({...b,shape:b.shape||'ellipse'},x,y,bw,bh,t[0]*w,t[1]*h,contourRadius);
  return g?continuousBalloonPath(g):balloonPath(b.shape||'ellipse',x,y,bw,bh);
 }

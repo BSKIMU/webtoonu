@@ -48,7 +48,7 @@ for(site of process.env.SCROLL_VERIFIED_SITE?[process.env.SCROLL_VERIFIED_SITE]:
  const {loadPoseLab,PoseLabMotion}=await import(new URL('pose-lab-motion.js',site));
  const {loadInteractionClips,sampleInteraction}=await import(new URL('furniture-motion.js',site));
  const {movementDirection,movementDefaults}=await import(new URL('movement-controller.js',site));
- await loadMannequin();
+ await loadMannequin([{glasses:'classic'},{glasses:'slim'}]);
  const controller=await loadPoseLab(),bank=await loadInteractionClips();
  for(const name of ['sit','sit-f1','sit-f2','sit-m1','sit-m2','lie','stairs-up','stairs-ascend','stairs-run','door-in','door-out','kimodo-seat','kimodo-door']){
   const clip=bank?.clips[name];assert.ok(clip?.frames.length,`Missing ${name} interaction`);
@@ -67,6 +67,37 @@ for(site of process.env.SCROLL_VERIFIED_SITE?[process.env.SCROLL_VERIFIED_SITE]:
  for(const model of Object.keys(figureModels)){
  await figureAPI.loadFigureModel(model);
  checkFigureRig(T,figureAPI,joints,model);
+ if(['bodychan','bodykun','maleA','mixamo'].includes(model)){
+  for(const sign of [-1,1]){
+   const person={...defaultPerson(model),height:175+sign*12,pose:'fitting',glasses:sign>0?'slim':'classic',
+    proportions:{shoulders:14*sign,head:12*sign,legs:5*sign}};
+   const f=mannequin(person,0),rig=f.userData.motionRig,b=rig.bones;
+   const pair=b.Head.getObjectByName('Eyewear');
+   assert(pair?.parent===b.Head&&pair.getObjectByName('Lens')&&pair.getObjectByName('Pad'),model+' fitted glasses');
+   const local=pair.matrix.clone();
+   const width=()=>b.LeftArm.getWorldPosition(new T.Vector3()).distanceTo(b.RightArm.getWorldPosition(new T.Vector3()));
+   const plain=mannequin({...person,proportions:undefined},0).userData.motionRig.bones;
+   const base=plain.LeftArm.getWorldPosition(new T.Vector3()).distanceTo(plain.RightArm.getWorldPosition(new T.Vector3()));
+   assert(Math.abs(width()/base-1-sign*.14)<.012,model+' adjustable shoulders');
+   if(model==='maleA')assert(!rig.model.getObjectByName('eyelash_L001'));
+   const motion=new PoseLabMotion(controller,f,person);
+   const direction=movementDirection(new Set(['KeyW']),{x:0,z:-1});
+   for(let i=0;i<75;i++){
+    motion.update(1/60,direction,movementDefaults,i>=35);
+    f.updateMatrixWorld(true);
+    assert(pair.matrix.equals(local)&&pair.parent===b.Head&&pair.matrixWorld.elements.every(Number.isFinite),model+' glasses stay on head');
+    assert(Math.abs(b.Head.scale.x-(1+sign*.12))<.001,model+' stable head scale');
+   }
+   assert(person.z<-.6,model+' walk/run');
+   motion.freeze();
+   const saved=mannequin(JSON.parse(JSON.stringify(person)),0);
+   assert(saved.getObjectByName('Eyewear').matrix.equals(local),model+' saved glasses');
+   for(const name of ['Head','LeftArm','RightFoot']){
+    const delta=b[name].getWorldPosition(new T.Vector3()).distanceTo(saved.userData.motionRig.bones[name].getWorldPosition(new T.Vector3()));
+    assert(delta<.002,model+' proportional freeze '+name+' '+delta);
+   }
+  }
+ }
  // Check rendered feet, not just the physics/root coordinate. Retargeting used
  // to leave BodyChan 14 cm and BodyKun 10 cm above an unchanged Z=0 root.
  for(const scale of [[1,1,1],[1.1,.9,1.05]]){

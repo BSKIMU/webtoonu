@@ -1,3 +1,4 @@
+import {gearShadow} from './gear-shadow.js';
 import {Color,Vector3,BufferAttribute} from 'three';
 
 // Estimate signed curvature along cloth edges before rasterisation. Sharing
@@ -25,31 +26,46 @@ export function updateFoldField(geo){
 // A cut owns its key-light vector. Skinned and baked meshes use the same
 // view-space geometry normal, ignoring the weave bump at the light boundary.
 const patches=new WeakMap();
-export function twoTone(material,direction,folds=false,panel=false,head=false){
+export function twoTone(material,direction,folds=false,panel=false,head=false,gear=null,palette=null){
  const old=patches.get(material);
  if(old){
-  if(direction){old.light.value=direction;return;}
+  if(direction&&old.gear===gear&&old.palette===palette){old.light.value=direction;return;}
   material.onBeforeCompile=old.compile;
   material.customProgramCacheKey=old.key;
   patches.delete(material);material.needsUpdate=true;
-  return;
+  if(!direction)return;
  }
  if(!direction||!material.isMeshStandardMaterial&&!material.isMeshPhongMaterial)return;
  const compile=material.onBeforeCompile,key=material.customProgramCacheKey,cache=key.call(material);
  const light={value:direction},base={value:material.userData.celBase==null?material.color:new Color(material.userData.celBase)};
- patches.set(material,{compile,key,light});
- material.customProgramCacheKey=()=>cache+'-cel-v6-'+folds+'-'+panel+'-'+head;
+ const patch={compile,key,light,gear,palette};
+ patches.set(material,patch);
+ material.customProgramCacheKey=()=>cache+'-cel-v9-'+!!gear+'-'+folds+'-'+panel+'-'+head+'-'+!!material.userData.pressedCollar;
  material.onBeforeCompile=function(shader,renderer){
   compile.call(this,shader,renderer);
+  if(gear){
+   Object.assign(shader.uniforms,gear);
+   shader.vertexShader='uniform mat4 gearVP; varying vec3 gearCoord;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    gearCoord=(gearVP*vec4(cameraPosition+mvPosition.xyz*mat3(viewMatrix),1.)).xyz*.5+.5;
+   `);
+   shader.fragmentShader='uniform sampler2D gearDepth; varying vec3 gearCoord;\n'+shader.fragmentShader;
+  }
   shader.uniforms.clothKey=light;
   shader.uniforms.celBase=base;
+  shader.uniforms.celLit={value:patch.palette?.lit??new Color(1,1,1)};
+  shader.uniforms.celShade={value:patch.palette?.shade??new Color(1,1,1)};
+  shader.fragmentShader='uniform vec3 celLit, celShade;\n'+shader.fragmentShader;
   if(head){
+   shader.vertexShader='varying float vEar;\n'+shader.vertexShader;
+   shader.fragmentShader='varying float vEar;\n'+shader.fragmentShader;
    // Smooth the facial planes in bind space before Three applies the head bones.
    shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
     #include <beginnormal_vertex>
     vec3 face=(position-vec3(0.,1.794,-.039))/vec3(.079,.116,.096);
     float mask=smoothstep(1.674,1.742,position.y)*(1.-smoothstep(.09,.13,abs(position.x)));
-    objectNormal=normalize(mix(objectNormal,normalize(face+vec3(0.,0.,.0001)),mask*.76));
+    vEar=smoothstep(.071,.08,abs(position.x))*(1.-smoothstep(.019,.031,abs(position.y-1.776)))*(1.-smoothstep(.019,.033,abs(position.z+.058)));
+    objectNormal=normalize(mix(objectNormal,normalize(face+vec3(0.,0.,.0001)),mask*.69*(1.-vEar)));
    `);
   }
   if(panel){
@@ -84,23 +100,57 @@ export function twoTone(material,direction,folds=false,panel=false,head=false){
 
     field+=smoothstep(.06,.32,facing)*(.29*crest-.54*valley);
    }
+   #ifdef USE_COLOR
+    ${material.userData.pressedCollar?'field-=1.4*(1.-smoothstep(.76,.91,vColor.r));':''}
+   #endif
    vec3 inkCloth=min(vec3(.94),celBase*vec3(1.20,1.16,1.10)+vec3(.019,.020,.022));
    vec3 shade=vec3(.32,.365,.43);
    if(${folds?"false":"true"}){
     field=ndlCloth+.25+.16*facing;
+    ${head?'field=mix(field,ndlCloth-.13,vEar);':''}
     shade=vec3(.61,.65,.72);
    }
    float aa=clamp(fwidth(field)*.55,.001,.085);
-   gl_FragColor.rgb=inkCloth*mix(shade,vec3(1.),smoothstep(-aa,aa,field));
+   float lit=smoothstep(-aa,aa,field);
+   ${gear?`
+    if(all(greaterThan(gearCoord,vec3(0.)))&&all(lessThan(gearCoord,vec3(1.)))){
+     float hits=0.;
+     for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+      float z=texture2D(gearDepth,gearCoord.xy+vec2(float(x),float(y))*.00097).r;
+      hits+=step(z+.00038,gearCoord.z);
+     }
+     lit*=1.-smoothstep(1.,7.,hits);
+    }
+   `:''}
+   float darkFabric=1.-smoothstep(.03,.32,max(inkCloth.r,max(inkCloth.g,inkCloth.b)));
+   vec3 illumination=mix(shade*celShade,celLit,lit);
+   gl_FragColor.rgb=inkCloth*mix(illumination,mix(shade,vec3(1.),lit),darkFabric*.52);
   `);
  };
  material.needsUpdate=true;
 }
+// One pair of linear colours per scene keeps the cel boundary crisp as the light changes.
+function scenePalette(e){
+ const s=e.state.look,p=e.celPalette??={lit:new Color(),shade:new Color()};
+ const ambient=e.ambient,key=e.sun;
+ const sky=s.hdriNatural!==false&&s.skyPreset?.startsWith('hdri-')&&e.hdriLighting;
+ const bounce=ambient.color.clone().lerp(ambient.groundColor,.36);
+ const daylight=sky?e.fillLight.color:ambient.color;
+ const strength=sky?.mean!=null?Math.min(1.3,sky.mean*(s.hdriLight??1))*.26:
+  ambient.intensity*.17+Math.min(4,key.intensity)*.047+e.fillLight.intensity*.08;
+ const gain=Math.min(.84,Math.max(.23,(.20+strength)*Math.pow(s.exposure??1,.72)));
+ const warm=e.updateCafe?Math.min(.5,.32*(s.cafeLamps??1)):0;
+ p.lit.setRGB(1,1,1).lerp(daylight,.24).lerp(key.color,.32).lerp(new Color(0xffdfbb),warm).multiplyScalar(gain);
+ p.shade.copy(p.lit).lerp(bounce.multiplyScalar(gain),.44).multiplyScalar(.83);
+ return p;
+}
 export function syncCloth(editor){
  const on=!!editor.state?.look?.clothCel;
+ const palette=on?scenePalette(editor):null;
  const key=editor.clothKey??=new Vector3();
  key.subVectors(editor.sun.position,editor.sun.target.position).normalize();
  for(const figure of editor.figures.children){
+  const gear=gearShadow(editor,figure,on);
   const denim=figure.userData.denimMeshes;
   const rig=figure.userData.motionRig;
   figure.traverse(o=>{
@@ -117,7 +167,7 @@ export function syncCloth(editor){
    if(on&&!fabric&&!geo.boundingBox)geo.computeBoundingBox();
    const box=geo.boundingBox;
    const head=!fabric&&!!box&&box.max.y>1.89&&box.max.y<1.93&&box.min.y<.1;
-   for(const mat of [].concat(o.material))twoTone(mat,on?key:null,fabric,panel,head);
+   for(const mat of [].concat(o.material))twoTone(mat,on?key:null,fabric,panel,head,gear,palette);
   });
  }
 }

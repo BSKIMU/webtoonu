@@ -1,3 +1,4 @@
+import {pixelIcon} from './pixel-icons.js';
 import {ShotCameraTransform} from './shot-camera-transform.js?v=20261027-pose-camera1';
 import * as T from 'three';
 import {configureShot,shotFov,focalFromShotFov} from './shot-camera-math.js?v=20261027-pose-camera1';
@@ -8,7 +9,7 @@ export class SceneShotCamera{
  constructor(e){
   this.e=e;this.active=false;this.updating=false;
   const rail=document.querySelector('.camera-nav-rail'),view=document.getElementById('sceneView');
-  const movement=document.createElement('button');movement.id='cameraMovement';movement.title='인물 움직임 · WASD';movement.setAttribute('aria-label','인물 움직임');movement.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="m5 9 5-2 4 3 4 1 3-2M13 9l-3 6 5 3-1 4M10 15l-4 4H2"/></svg>';rail.append(movement);
+  const movement=document.createElement('button');movement.id='cameraMovement';movement.title='인물 움직임 · WASD';movement.setAttribute('aria-label','인물 움직임');movement.innerHTML=pixelIcon('run');rail.append(movement);
   const lock=document.createElement('button');lock.id='cameraLock';lock.title='카메라 고정 · WASD로 인물만 이동';lock.setAttribute('aria-label','카메라 고정');
   lock.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V6h3l2-3h6l2 3h4v4M3 17h6"/><circle cx="10" cy="11" r="3"/><rect x="13" y="14" width="9" height="8" rx="1"/><path d="M15 14v-2a2.5 2.5 0 0 1 5 0v2M17.5 17v2"/></svg>';
   rail.append(lock);
@@ -20,7 +21,7 @@ export class SceneShotCamera{
    if(!follow.checked&&!e.movement.engaged)movement.click();
   };
   movement.onclick=()=>{e.fly.finish(true);this.closePanel();document.getElementById('movementTab').click();};
-  const button=document.createElement('button');button.id='cameraShot';button.title='촬영 카메라 만들기 · 카메라 화면';button.setAttribute('aria-label','촬영 카메라');button.setAttribute('aria-pressed','false');button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="12" height="11" rx="2"/><circle cx="6" cy="5" r="3"/><circle cx="13" cy="5" r="3"/><path d="m15 12 6-3v11l-6-3Z"/></svg>';rail.append(button);this.button=button;
+  const button=document.createElement('button');button.id='cameraShot';button.title='촬영 카메라 만들기 · 카메라 화면';button.setAttribute('aria-label','촬영 카메라');button.setAttribute('aria-pressed','false');button.innerHTML=pixelIcon('film');rail.append(button);this.button=button;
   const panel=document.createElement('section');panel.className='shot-camera-panel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','촬영 카메라 설정');
   panel.innerHTML='<header><b>촬영 카메라</b><button aria-label="카메라 설정 닫기">×</button></header><div class="shot-actions"><button id="shotView">카메라 화면</button><button id="shotAlign">현재 시점을 카메라에</button></div><label>초점거리 <span>mm</span><input id="shotFocal" aria-label="촬영 초점거리 mm" type="number" min="8" max="300" step="1"></label><label>화각 <span>세로 °</span><input id="shotFov" aria-label="촬영 화각" type="number" min="5" max="140" step="1"></label><label>Sensor Fit<select id="shotSensorFit" aria-label="Sensor Fit"><option value="auto">Auto · 긴 변</option><option value="horizontal">Horizontal · 가로</option><option value="vertical">Vertical · 세로</option></select></label><label>센서 크기 <span>mm</span><input id="shotSensorSize" aria-label="센서 크기 mm" type="number" min="1" max="100" step=".1"></label><label>화면 회전 <span>°</span><input id="shotRoll" aria-label="촬영 카메라 화면 회전" type="number" step="1"></label><p>테두리 선택 → R 회전 · X/Y 기울이기 · Z 화면 회전 · Enter 확정 / Esc 취소</p><p class="shot-dimensions"></p><details><summary>위치 · 방향</summary><div class="shot-coordinates"></div></details><button id="shotRender">이 카메라로 PNG 촬영</button><button id="shotRemove">카메라 제거</button><p>컷에 반영하거나 PNG 촬영하면 구도가 확정됩니다. 창을 닫으면 미반영 구도는 사라집니다.</p>';
   const strip=document.createElement('div');

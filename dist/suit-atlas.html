@@ -1,0 +1,201 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>의상 라이브러리 · Male A</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f4;color:#192529;font:15px/1.6 'Malgun Gothic',sans-serif}
+main{width:min(1450px,96%);margin:auto;padding:18px 0 40px}header,nav,footer,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #ced2d1;padding-bottom:12px}h1{font-size:22px;margin:0;letter-spacing:-1px}small{letter-spacing:2px;color:#4f6964;font:bold 12px monospace}
+button,a,label{font:inherit;font-size:14px;color:inherit;cursor:pointer}button{background:none;padding:6px 12px;border-radius:4px;border:1px solid #bfc8c7}
+button:hover{background:#ecedea}button[aria-pressed=true]{color:white;background:#214d48;border-color:#214d48}nav{padding:13px 0;gap:6px}nav a{margin-left:auto}
+#stage{position:relative;width:100%;background:#e5e6e4;overflow:auto;text-align:center}#stage img{display:block;margin:auto;width:100%;height:auto;max-height:74vh;object-fit:contain;cursor:zoom-in}#stage.zoom{max-height:74vh}#stage.zoom img{width:auto;max-height:none;cursor:zoom-out}#stage.paper{background:#faf9f5}
+.bar{padding:8px 0;justify-content:space-between;font-size:13px;color:#455659}footer{padding-top:12px;border-top:1px solid #ced2d1;justify-content:space-between;color:#435457;font-size:14px}
+#note{margin:0;max-width:85ch}a{text-underline-offset:4px}#caption{font-weight:700}
+details{margin:16px 0;background:white;padding:14px 20px;border:1px solid #dbe1de}summary{cursor:pointer;font-weight:700}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:14px 0}td,th{text-align:right;padding:7px;border-bottom:1px solid #e4e8e6}th:first-child{text-align:left}td b{color:#21635f}details p{font-size:14px;color:#4a5655;margin-bottom:0}
+#looks{padding-bottom:0}#views{padding-top:8px}#views button{font-size:13px;padding:4px 11px}#views button[aria-pressed=true]{background:#dae9e6;color:#163f39;border-color:#7b9d97}
+#walk canvas{display:block;width:100%;height:clamp(340px,63vh,760px);touch-action:none;cursor:grab}#walk .bar{justify-content:center;gap:12px;flex-wrap:wrap}#walk label{display:flex;align-items:center;gap:10px}#walk input{accent-color:#214d48;width:min(220px,31vw)}select{padding:6px;background:white;border:1px solid #acbbb6;border-radius:4px}#walk label[hidden],#stage[hidden],.bar[hidden]{display:none}
+#fitOptions .bar{justify-content:flex-start;gap:12px;flex-wrap:wrap}
+#fitOptions label{display:flex;align-items:center;gap:5px;font-size:13px}
+#fitOptions input{accent-color:#214d48;width:min(122px,23vw)}
+#fitOptions output{min-width:49px;font-variant-numeric:tabular-nums}
+#walk.split canvas{width:50%;display:inline-block;vertical-align:middle}
+#patternSide{display:inline-block;overflow:auto;width:50%;vertical-align:middle;max-height:63vh}
+#patternSide img{width:100%;display:block;cursor:zoom-in}
+#patternSide img.expand{width:1760px;cursor:zoom-out}
+#patternSide[hidden]{display:none}
+@media(max-width:760px){#walk.split canvas,#patternSide{width:100%}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<main>
+<header><h1>의상 라이브러리 · 삼면도와 봉제 패턴</h1><a href="./female-atlas.html">여성복 · FV2.1 Mia ↗</a><small>MALE A　/　190 CM</small></header>
+<nav aria-label="착장" id="looks"></nav><nav aria-label="보기" id="views"></nav>
+<div class="bar" id="hoodOptions" style="justify-content:flex-start;gap:8px" hidden><strong>후드</strong><button id="downHood">내리기</button><button id="upHood">쓰기</button></div>
+<section id="fitOptions" hidden><div class="bar">
+<label>후드 높이 <input type="range" min="-28" max="28" value="0" data-fit="height"><output>0 mm</output></label>
+<label>후드 깊이 <input type="range" min="-30" max="35" value="0" data-fit="depth"><output>0 mm</output></label>
+<label>밑단 폭 <input type="range" min="-16" max="18" value="0" data-fit="width"><output>0 mm</output></label>
+<button id="side" aria-pressed="false">패턴 나란히</button><button id="resetFit">원형 복원</button><button id="saveFit">수정값 저장</button><button id="loadFit">불러오기</button><input type="file" id="readFit" accept=".json" hidden><span role="status" id="fitStatus"></span></div></section>
+<div id="walk" hidden><div class="bar"><button id="play">일시정지</button><button id="advance" title="다음 보행 자세에서 정지">한 프레임</button><button id="compare" aria-pressed="false">세 방향 비교</button><label id="rateLabel">속도 <select id="rate"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></label><label hidden id="liftLabel">팔 각도 <input id="lift" type="range" min="8" max="125" value="8"><output id="degrees">8°</output></label><label>시점 <input id="turn" type="range" min="-180" max="180" value="22"></label><label>상하 <input id="pitch" style="width:110px" type="range" min="-89" max="89" value="0"></label><button id="cloth" aria-pressed="false">의상만</button><select aria-label="화면 범위" id="distance"><option value="1.04">상반신</option><option value="2.1">전신</option><option value=".66">칼라 확대</option><option value=".55">바지 밑단</option></select></div><p id="loading">걷기 동작을 불러오는 중…</p><canvas></canvas><div id="patternSide" hidden><img alt="후드 세트 봉제 원형 확대"></div></div>
+<div id="stage"><img id="plate" alt=""></div>
+<div class="bar" id="imageInfo"><span id="caption"></span><a id="full" target="_blank" rel="noopener">원본 크기로 열기 ↗</a></div>
+<footer><p id="note"></p><span>이미지를 누르면 확대됩니다.</span></footer>
+<details><summary>어깨선과 라펠 비교　·　런웨이 정면과 Male A</summary>
+<p>확대 사진 1에서 중심을 가로 780px로 잡고 좌우 180~380px 구간의 어깨 경사를 측정했습니다. 화면 왼쪽은 약 21°, 오른쪽은 약 23°입니다. 모델은 가슴을 기준으로 정렬하고 중심에서 110~200mm 떨어진 구간을 측정했습니다. 카메라와 체형 차이가 있어 각도는 근삿값입니다. 모델은 목에서 소매산까지 완만하게 기울고 보폭에 따라 양쪽 어깨가 번갈아 움직입니다.</p>
+<table><thead><tr><th>착장</th><th>기본 자세</th><th>걷기 3초</th><th>라펠 안쪽 길이</th></tr></thead><tbody>
+<tr><th>그레이 수트</th><td>21.0°</td><td>14.6~17.5°</td><td>390 mm</td></tr>
+<tr><th>블랙 오픈</th><td>21.0°</td><td>14.6~17.5°</td><td>372 mm</td></tr></tbody></table>
+<p>두 착장은 몸판과 소매 원형을 공유합니다. 라펠은 각 착장의 3D 곡면을 펼쳐 비교했습니다. 걷기 확대 화면은 가슴 방향을 고정해 양쪽의 변화를 보여줍니다.</p></details>
+<details><summary>투버튼 실루엣 실측 비교　·　참고 이미지 4장과 3D 모델</summary>
+<p>인물 전체 높이를 100으로 놓고 같은 높이에서 재킷 몸판의 폭을 비교했습니다. 각 칸은 참고 이미지 → <b>고품질 모델</b> 순입니다.</p>
+<table><thead><tr><th>방향</th><th>허리 부근</th><th>주머니 높이</th><th>밑단 부근</th></tr></thead>
+<tbody>
+<tr><th>후면</th><td>18.6 → <b>18.4</b></td><td>20.6 → <b>20.1</b></td><td>22.3 → <b>21.9</b></td></tr>
+<tr><th>측면</th><td>16.0 → <b>15.3</b></td><td>16.3 → <b>15.8</b></td><td>17.0 → <b>16.3</b></td></tr>
+<tr><th>앞 사선</th><td>17.4 → <b>18.2</b></td><td>18.9 → <b>19.1</b></td><td>20.0 → <b>20.8</b></td></tr>
+<tr><th>뒤 사선</th><td>17.2 → <b>18.3</b></td><td>18.8 → <b>19.0</b></td><td>20.2 → <b>20.8</b></td></tr>
+</tbody></table>
+<p>참고 이미지의 세로 382, 463, 532픽셀 지점을 사용했습니다. 사선은 38°와 142°로 추정했으며 원근과 자세, 머리카락 때문에 오차가 있습니다. 측면 허리 깊이는 참고보다 얕고 사선에서는 허리가 더 넓게 보입니다.</p>
+</details>
+<section id="fleeceReview" hidden>
+<details><summary>참고 사진과 실루엣 비교　·　후드 내림</summary>
+<p>전신 높이를 100으로 환산했습니다. 앞면 사진에서 어깨와 소매 바깥 폭, 시보리 아래 위치, 무릎 높이의 바지 전체 폭을 읽고 후드 폭은 뒷면 사진에서 읽었습니다. 원근과 자세에 따라 차이가 있습니다.</p>
+<table><thead><tr><th>측정 기준</th><th>참고 사진</th><th>Male A</th><th>차이</th></tr></thead><tbody id="proportions"></tbody></table>
+</details>
+<details><summary>동작 검사　·　Blender Cloth / XPBD / NeDO</summary>
+<p>같은 자세에서 옷 변형을 켜고 껐을 때의 정점 이동량입니다. 몸판과 조거 팬츠에는 세 방식의 결과를 부위별로 조합했습니다. 쓴 후드는 플리스 두 겹(겹당 340 g/m²)을 가정하고 NeDO의 어깨 움직임과 머리 접촉을 반영해 XPBD로 계산했습니다. 내린 후드는 몸통 가속도를 따라 흔들립니다.</p>
+<table><thead><tr><th>동작</th><th>검사 프레임</th><th>집업 RMS</th><th>팬츠 RMS</th><th>후드 최대 변위</th><th>집업 밑단 상하 폭</th></tr></thead><tbody id="motionReport"></tbody></table>
+<p>밑단 상하 폭은 몸의 오르내림을 제외하고 한 주기 동안 허리 시보리가 가장 높이 올라간 위치와 가장 낮게 내려간 위치의 차이입니다.</p>
+<p>기본 착장의 사전 계산 결과입니다. 슬라이더로 조절한 임시 피팅에는 같은 동작 데이터를 사용합니다.</p>
+<h3>계산용 메시 비교</h3>
+<p>같은 원형과 동작에서 원래 길이보다 30% 넘게 늘어난 변의 비율입니다. 모자와 부자재는 제외했습니다. 방식별 고정점과 접촉 설정은 다릅니다. 이 값은 관통률이나 최종 화면의 주름 품질을 뜻하지 않습니다.</p>
+<table><thead><tr><th>동작</th><th>계산 방식</th><th>상의</th><th>팬츠</th></tr></thead><tbody id="solverReport"></tbody></table>
+</details></section></main>
+<script>
+const looks=['그레이 수트','블랙 오픈','와이셔츠','올리브 집업 세트'];
+const entries=[
+ ['전신 삼면도',['tailored-grey','tailored-black','tailored-shirt','fleece-stand'],'팔을 내린 기본 자세에서 어깨 끝과 옆선, 뒤 중심선을 비교합니다.'],
+ ['후드 확대',[null,null,null,'fleece-detail'],'후드 안쪽과 입구의 접힘, 지퍼가 만나는 위치를 확인합니다.'],
+ ['피팅 3D',[null,null,null,'fleece-fit'],'후드 높이와 깊이, 바짓단을 조절하세요. 이 화면의 수정은 임시 피팅이며 삼면도와 패턴은 계산한 원본입니다.'],
+ ['걷기 삼면도',[null,null,null,'fleece-walk'],'걷기 한 주기의 20% 시점 · 소매와 발목 고무단의 접힘'],
+ ['달리기 삼면도',[null,null,null,'fleece-run'],'달리기 한 주기의 20% 시점 · 팔꿈치와 몸판의 여유'],
+ ['달리기 3D',[null,null,null,'fleece-run-motion'],'일시정지 후 한 프레임씩 넘기며 무릎, 소매와 후드 움직임을 확인하세요.'],
+ ['칼라 확대',['tailored-neck','tailored-black-neck','tailored-cotton'],'목둘레를 감싸는 셔츠 깃과 타이 매듭, 어깨로 이어지는 선을 확인합니다.'],
+ ['걷기 확대',['tailored-grey-walk','tailored-black-walk'],'팔을 앞뒤로 움직일 때 윗깃과 라펠 사이의 각도, 소매 주름을 비교합니다.'],
+ ['65° 삼면도',['grey-spread','black-spread'],'참고 모델과 비슷한 각도로 팔을 벌린 모습입니다. 앞여밈과 어깨, 소매산, 뒷깃을 비교합니다.'],
+ ['125° 확대',['grey-high','black-high'],'양팔을 수평보다 높인 상태의 소매산과 어깨를 앞뒤에서 비교합니다.'],
+ ['양팔 수평',['tailored-grey-up','tailored-horizontal'],'팔을 들었을 때 소매산과 겨드랑이로 모이는 주름을 확인합니다.'],
+ ['팔 들기 3D',['grey-lift','black-lift'],'팔 각도를 바꾸고 화면을 상하좌우로 돌려 단추와 진동둘레 사이의 주름을 확인하세요. 8°는 편집기 기본 자세이고 90°는 양팔 수평입니다.'],
+ ['암홀 확대',['grey-pull','black-pull'],'팔을 수평으로 든 앞판과 뒷판입니다. 잠근 재킷에서는 윗단추에서 진동둘레까지 장력이 모이고, 오픈 재킷에서는 앞판이 따로 움직입니다.'],
+ ['칼라 상면',['grey-plan','black-plan'],'몸과 하의를 숨기고 위에서 본 깃과 어깨입니다. 아래쪽이 앞중심입니다.'],
+ ['바지 밑단',['grey-break','black-break'],'앞주름이 구두 위에서 풀리고 발등의 접힘이 옆선으로 이어지는 지점을 확인합니다.'],
+ ['A 자세',['tailored','tailored-open'],'봉제 원형을 입힌 기준 자세입니다.'],
+ ['걷기 3D',['grey-motion','black-motion',null,'fleece-motion'],'화면을 드래그해 회전하세요. 세 방향 비교를 켜고 한 프레임씩 넘기면 발이 닿을 때의 바짓단과 뒤따라 흔들리는 넥타이를 볼 수 있습니다.'],
+ ['벨트 확대',[null,'tailored-belt'],'가죽 고리와 버클 핀, 벨트 가장자리와 타이 끝의 간격을 확인합니다.'],
+ ['사진 대조',['grey-study-hq','black-study-hq'],'옅은 면은 모델의 봉제 원형입니다. 사진에서 가려진 부분은 같은 원형을 기준으로 추정했습니다.'],
+ ['2D 패턴',['suit-hq','open-hq','shirt-hq','fleece-hq'],'녹색은 봉제 원형, 파란색은 라펠 접힘선, 붉은색은 고지선과 암홀·소매산, 갈색은 착장 곡면에서 펼친 부품입니다.']
+];
+const stage=document.querySelector('#stage'),img=document.querySelector('#plate');
+let look=0,view=0,viewer,token=0;
+function buttons(id,items,active,click){
+ const nav=document.getElementById(id);
+ nav.replaceChildren();
+ items.forEach((name,i)=>{
+  if(!name)return;
+  const b=document.createElement('button');
+  b.textContent=name;b.setAttribute('aria-pressed',i===active);b.onclick=()=>click(i);
+  nav.append(b);
+ });
+}
+const side=document.querySelector('#side'),sheet=document.querySelector('#patternSide');
+function splitView(on){
+ side.setAttribute('aria-pressed',on);
+ sheet.hidden=!on;
+ document.querySelector('#walk').classList.toggle('split',on);
+ if(on)sheet.firstChild.src=raised?'./assets/posefold/fleece-hq-up.svg':'./assets/posefold/fleece-hq.svg';
+}
+side.onclick=()=>splitView(sheet.hidden);
+sheet.firstChild.onclick=()=>sheet.firstChild.classList.toggle('expand');
+const review=document.querySelector('#fleeceReview');
+async function readReview(){
+ if(review.dataset.ready)return;
+ review.dataset.ready=1;
+ const row=(id,items)=>{
+  const tr=document.querySelector(id).insertRow();
+  for(const value of items)tr.insertCell().textContent=value;
+ };
+ try{
+  const data=await (await fetch('./assets/posefold/fleece-review.json',{cache:'no-store'})).json();
+  const terms={'shoulders':'어깨 높이의 폭','neck join':'목선 높이','sleeve crown':'소매산 높이','underarm':'겨드랑이 높이','wrist':'손목 위','outer sleeves':'소매 포함 폭','rib height from floor':'바닥부터 시보리까지','pants at knee':'무릎 높이의 폭','hood width':'후드 폭'};
+  for(const [clip,methods] of Object.entries(data.comparison||{})){
+   for(const [key,label] of Object.entries({blender:'Blender Cloth',xpbd:'XPBD',nedo:'NeDO',combined:'적용본'})){
+    row('#solverReport',[clip==='walk'?'걷기':'달리기',label,...['top','pants'].map(k=>methods[key][k][2].toFixed(2)+'%')]);
+   }
+  }
+  for(const [key,{model,reference}] of Object.entries(data.measurements)){
+   row('#proportions',[terms[key],(100*reference).toFixed(1),(100*model).toFixed(1),((model-reference)*100).toFixed(1)]);
+  }
+  for(const [key,clip] of Object.entries(data.motion)){
+   for(const [label,shirt] of [['내림',clip['PoseFold ziphood']],['착용',data.raised[key]['PoseFold zipraised']]]){
+    const band=label==='내림'?clip:data.raised[key];
+    row('#motionReport',[(key==='run'?'달리기':'걷기')+' · '+label,clip.frames,shirt.rmsMM.toFixed(2)+' mm',clip['PoseFold widejersey'].rmsMM.toFixed(2)+' mm',shirt.hoodPeakMM.toFixed(1)+' mm',band.hemTravelMM==null?'—':band.hemTravelMM.toFixed(1)+' mm']);
+   }
+  }
+ }catch{review.hidden=true;delete review.dataset.ready}
+}
+let raised=false;
+const hoodOptions=document.querySelector('#hoodOptions');
+for(const [button,value] of [[document.querySelector('#upHood'),true],[document.querySelector('#downHood'),false]]){
+ button.onclick=()=>{if(raised!==value){raised=value;choose(3,view)}};
+}
+function choose(l,v){
+ hoodOptions.hidden=l!==3;
+ document.querySelector('#upHood').setAttribute('aria-pressed',raised);
+ document.querySelector('#downHood').setAttribute('aria-pressed',!raised);
+ review.hidden=l!==3;
+ if(l===3)readReview();
+ look=l;view=entries[v][1][l]?v:0;
+ const [name,paths,text]=entries[view],path=paths[look],paper=path.endsWith('-hq');
+ buttons('looks',looks,look,i=>choose(i,view));
+ buttons('views',entries.map(([label,p])=>p[look]&&label),view,i=>choose(look,i));
+ history.replaceState(null,'','#'+path+(l===3&&raised?'-up':''));
+ const lift=path.endsWith('-lift')||path.endsWith('-fit'),live=lift||path.endsWith('-motion'),id=++token;
+ viewer?.stop();
+ if(l!==3||!live)splitView(false);else if(!sheet.hidden)splitView(true);
+ document.querySelector('#distance option[value=".66"]').textContent=l===3?'후드 확대':'칼라 확대';
+ document.querySelector('#walk').hidden=!live;
+ stage.hidden=document.querySelector('#imageInfo').hidden=live;
+ document.querySelector('footer span').hidden=live;
+ document.querySelectorAll('main>details').forEach(d=>d.hidden=l===3);
+ document.querySelector('#fitOptions').hidden=l!==3||!live;
+ document.querySelector('#note').textContent=l===3&&paper?'마블러스 원형과 수정 패널의 검토용 전개입니다. 시접과 축률은 포함하지 않았습니다.':l===3&&path==='fleece-motion'?'걷기 한 주기를 돌려 보면서 시보리와 발등에 쌓이는 주름을 비교하세요.':l===3&&lift?entries.find(e=>e[0]==='피팅 3D')[2]:text;
+ if(live){
+  const loading=document.querySelector('#loading');
+  for(const el of document.querySelectorAll('#play,#advance,#rateLabel'))el.hidden=lift;
+  document.querySelector('#liftLabel').hidden=!lift;
+  loading.hidden=false;loading.textContent='착장을 불러오는 중…';
+  import('./suit-walk.js').then(module=>{
+   if(token!==id)return;
+   viewer=module;return viewer.show(l,()=>token===id,lift,path==='fleece-run-motion'?'run':'walk',raised);
+  }).catch(e=>{if(token===id)loading.textContent='3D를 불러올 수 없습니다. '+e.message});
+  return;
+ }
+ stage.className=paper?'paper':'';
+ img.src='./assets/posefold/'+path+(l===3&&raised?'-up':'')+(paper?'.svg':'.png');
+ img.alt=looks[look]+' · '+name;
+ document.querySelector('#full').href=img.src;
+ document.querySelector('#caption').textContent=paper?'2D 패턴　/　시접 제외 · 검토용':(path.endsWith('-pull')||path.endsWith('-high'))?'정면　/　후면　　 암홀 확대':path.endsWith('-plan')?'상면　/　의상만 표시':['후드 확대','칼라 확대','걷기 확대','바지 밑단','벨트 확대'].includes(name)?'정면　/　사선　/　측면':'정면　/　우측면　/　후면　　 동일 축척 · 직교 투영';
+}
+img.onclick=e=>{
+ const u=e.offsetX/img.clientWidth,v=e.offsetY/img.clientHeight;
+ if(stage.classList.toggle('zoom')){
+  stage.scrollLeft=u*img.clientWidth-stage.clientWidth/2;
+  stage.scrollTop=v*img.clientHeight-stage.clientHeight/2;
+ }
+};
+function fromLink(){
+ const slug=location.hash.slice(1);
+ raised=slug.startsWith('fleece-')&&slug.endsWith('-up');
+ const path=raised?slug.slice(0,-3):slug,v=entries.findIndex(([,p])=>p.includes(path));
+ if(v<0)choose(0,0);else choose(entries[v][1].indexOf(path),v);
+}
+window.onhashchange=fromLink;
+fromLink()
+</script></html>

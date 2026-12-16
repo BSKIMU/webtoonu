@@ -1,12 +1,12 @@
 import {tailGeometry} from './balloon-contour.js?v=20261025-release1';
-import {contourRadius,balloonSilhouette} from './balloon-outline.js?v=20261025-release1';
+import {visibleTail,contourRadius,balloonSilhouette} from './balloon-outline.js?v=20261025-release1';
 import {balloonDraw} from './balloons.js?v=20261025-release1';
 import {ensureBalloonLayers} from './balloon-model.js?v=20261025-release1';
 
 export function balloonBounds(b,w,h){
  const xs=[b.x*w,(b.x+b.w)*w],ys=[b.y*h,(b.y+b.h)*h];
  if((b.tail||'straight')!=='none'&&b.shape!=='text'){
-  const t=b.tailPoint||[b.x+b.w*.42,b.y+b.h*1.24];xs.push(t[0]*w,t[0]*w+b.w*w*.06);ys.push(t[1]*h);
+  const t=visibleTail(b);xs.push(t[0]*w,t[0]*w+b.w*w*.06);ys.push(t[1]*h);
   const g=tailGeometry({...b,shape:b.shape||'ellipse'},b.x*w,b.y*h,b.w*w,b.h*h,t[0]*w,t[1]*h,contourRadius);
   for(const [, ...coords]of g?.commands||[])for(let i=0;i<coords.length;i+=2){xs.push(coords[i]);ys.push(coords[i+1]);}
  }

@@ -22,9 +22,9 @@ export function setupWardrobe(editor){
   return card;
  });
  function sync(){
-  const person=current(),male=person?.model==='maleA',set=person?.outfit;
+  const person=current(),male=['maleA','bodychan'].includes(person?.model),set=person?.outfit;
   const index=male?matchLook(set):-1;
-  panel.querySelector('.closet-heading span').textContent=male?'인물 '+(editor.index+1)+' · Male A':'Male A 전용';
+  panel.querySelector('.closet-heading span').textContent=male?'인물 '+(editor.index+1)+(person.model==='bodychan'?' · 여성':' · Male A'):'여성 · Male A';
   status.textContent=male?'':'세트를 선택하면 새 Male A에 입힙니다.';
   cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===index)));
   options.replaceChildren();colors.replaceChildren();
@@ -57,7 +57,7 @@ export function setupWardrobe(editor){
   try{
    await loadOutfit(set);
    if(editor.state!==state||current()!==person||!editor.isOpen||editor.loading)return;
-   if(person?.model!=='maleA'){
+   if(!['bodychan','maleA'].includes(person?.model)){
     await addFigure(editor,'maleA',set);
     if(current()?.outfit===set)editor.gizmo.frame();
    }
@@ -72,3 +72,4 @@ export function setupWardrobe(editor){
  sceneTab('의상',panel,sync);
  return {sync};
 }
+

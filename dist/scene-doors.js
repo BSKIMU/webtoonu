@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {InteractiveSlidingDoor} from './sliding-door.js?v=20261025-release1';
 const Y=new T.Vector3(0,1,0);
+// Imported sliding panels share the door list with room entrances.
+const doorLimit=32;
 export const doorSize={width:1.06,height:2.15,depth:.065};
 const material=color=>new T.MeshStandardMaterial({color,roughness:.72});
 function box(parent,w,h,d,x,y,z,color,decor=false){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material(color));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;m.userData.noCollision=decor;parent.add(m);return m;}
@@ -33,11 +35,11 @@ export function buildInteractionRoom(environment){
 }
 export class SceneDoors{
  constructor(editor){this.e=editor;this.items=[];}
- build(){const e=this.e;this.items=[];if(!Array.isArray(e.state.doors))e.state.doors=[];e.state.doors=e.state.doors.filter(d=>d&&['x','y','z','rotation','angle'].every(k=>Number.isFinite(d[k]))).slice(0,16);
+ build(){const e=this.e;this.items=[];if(!Array.isArray(e.state.doors))e.state.doors=[];e.state.doors=e.state.doors.filter(d=>d&&['x','y','z','rotation','angle'].every(k=>Number.isFinite(d[k]))).slice(0,doorLimit);
   e.environment.updateWorldMatrix(true,true);const roots=[];e.environment.traverse(o=>{const s=o.userData.scrollDoor;if(s?.type==='sliding'&&[s.width,s.height,s.travel].every(n=>Number.isFinite(n)&&n>0&&n<10)&&o.children.some(c=>c.userData.scrollDoorLeaf))roots.push(o);});
-  for(const root of roots){const sourceId=root.userData.scrollDoorId||root.name;let data=e.state.doors.find(d=>d.asset===e.state.asset&&d.sourceId===sourceId&&d.kind==='sliding');if(!data){if(e.state.doors.length>=16)break;const p=root.getWorldPosition(new T.Vector3()),direction=new T.Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));data={id:sourceId,sourceId,kind:'sliding',asset:e.state.asset,x:p.x,y:p.y,z:p.z,rotation:Math.atan2(direction.x,direction.z),angle:0};e.state.doors.push(data);}this.items.push(new InteractiveSlidingDoor(data,root));}
+  for(const root of roots){const sourceId=root.userData.scrollDoorId||root.name;let data=e.state.doors.find(d=>d.asset===e.state.asset&&d.sourceId===sourceId&&d.kind==='sliding');if(!data){if(e.state.doors.length>=doorLimit)break;const p=root.getWorldPosition(new T.Vector3()),direction=new T.Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));data={id:sourceId,sourceId,kind:'sliding',asset:e.state.asset,x:p.x,y:p.y,z:p.z,rotation:Math.atan2(direction.x,direction.z),angle:0};e.state.doors.push(data);}this.items.push(new InteractiveSlidingDoor(data,root));}
   for(const data of e.state.doors){if(data.asset!==e.state.asset||data.kind==='sliding')continue;const door=new InteractiveDoor(data);door.root.position.y-=e.environment.position.y;e.environment.add(door.root);this.items.push(door);}e.environment.updateWorldMatrix(true,true);}
- add(){const e=this.e;e.flush();const p=e.state.people[e.index];if(!p||(e.state.doors||[]).length>=16)return;const a=(p.rotation||0)*Math.PI/180,front=new T.Vector3(0,0,1).applyAxisAngle(Y,a),right=new T.Vector3(1,0,0).applyAxisAngle(Y,a);const at=new T.Vector3(p.x,p.y||0,p.z).addScaledVector(front,1.25).addScaledVector(right,-doorSize.width/2);
+ add(){const e=this.e;e.flush();const p=e.state.people[e.index];if(!p||(e.state.doors||[]).length>=doorLimit)return;const a=(p.rotation||0)*Math.PI/180,front=new T.Vector3(0,0,1).applyAxisAngle(Y,a),right=new T.Vector3(1,0,0).applyAxisAngle(Y,a);const at=new T.Vector3(p.x,p.y||0,p.z).addScaledVector(front,1.25).addScaledVector(right,-doorSize.width/2);
   (e.state.doors??=[]).push({id:crypto.randomUUID(),asset:e.state.asset,x:at.x,y:at.y,z:at.z,rotation:a,angle:0});const door=new InteractiveDoor(e.state.doors.at(-1));door.root.position.y-=e.environment.position.y;e.environment.add(door.root);this.items.push(door);e.advanced.environmentReady();e.queueLive();return door;
  }
  nearest(physics,{object=null}={}){const feet=physics.feet;let nearest=null;for(const door of this.items){if(object){let o=object;while(o&&o!==door.root)o=o.parent;if(!o)continue;}const side=door.sideAt(feet),point=door.handlePoint(side),distance=Math.hypot(point.x-feet.x,point.z-feet.z);if(distance>1.65||Math.abs(point.y-feet.y-1)>.65)continue;if(!physics.visibleContact(point,door))continue;if(!nearest||distance<nearest.distance)nearest={door,side,distance};}return nearest;}

@@ -9,7 +9,7 @@ export function setupLightSphere(editor,advanced){
  const cel=document.createElement('button');
  cel.id='clothCelToggle';cel.type='button';cel.title='셀 셰이딩 · 인물과 의상 2톤';
  cel.setAttribute('aria-label',cel.title);
- cel.innerHTML='<svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path fill="white" stroke="currentColor" d="M6 2Q10 7 14 2L19 5L17 10L15 9V18H5V9L3 10L1 5Z"/><path fill="currentColor" d="M14 2L19 5L17 10L15 9V18H5V15L11 11L9 9Z"/></svg>';
+ cel.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#51565e" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M2 12A10 10 0 0 1 19 5L16 12H11L8 18H4A10 10 0 0 1 2 12Z"/><path d="M6 10Q7 7 10 6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
  cel.onclick=()=>{
   if(!editor.state)return;
   const s=advanced.settings();s.clothCel=!s.clothCel;
@@ -41,3 +41,4 @@ export function setupLightSphere(editor,advanced){
  canvas.onkeydown=e=>{const step=e.shiftKey?10:2,d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];if(d){e.preventDefault();change(...d);}if(e.key==='Escape'){finish(true);setOpen(false);}};
  return {sync};
 }
+

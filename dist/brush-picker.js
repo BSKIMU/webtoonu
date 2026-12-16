@@ -1,3 +1,4 @@
+import {loadBitmap} from './layer-effects.js?v=20261025-release1';
 import {presetTool} from './brush-presets.js?v=20261025-release1';
 export function setupBrushSwitching({presets,getTool,setTool,preview}){
  const $=id=>document.getElementById(id),select=$('brushPreset');
@@ -36,6 +37,14 @@ export function setupBrushPicker(select,presets,paint){
  function sync(){const family=presetTool(presets[+select.value]||{});list.setAttribute('aria-label',({draw:'펜',brush:'붓',airbrush:'에어브러시',erase:'지우개'}[family])+' 보조 도구');for(const b of list.children){const on=b.dataset.index===select.value;b.hidden=presetTool(presets[+b.dataset.index])!==family;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}}
  function refresh(){list.replaceChildren();presets.forEach((p,i)=>{const b=document.createElement('button'),cv=document.createElement('canvas'),name=document.createElement('span');b.type='button';b.dataset.index=String(i);b.setAttribute('role','option');b.setAttribute('aria-label',p.name);b.title=p.name;cv.width=144;cv.height=40;cv.setAttribute('aria-hidden','true');name.textContent=p.name;b.append(cv,name);list.append(b);
   const spray=presetTool(p)==='airbrush';paint(cv.getContext('2d'),[{...p,erase:false,color:'#ffffff',opacity:spray?100:p.opacity,brushSettings:spray?{...p.brushSettings,density:70}:p.brushSettings,size:spray?200:Math.max(10,Math.min(60,p.size*3)),curve:true,points:Array.from({length:40},(_,j)=>[.06+j*.88/39,.52+Math.sin(j/39*Math.PI*2)*.18,.3+Math.sin(j/39*Math.PI)*.7])}],144,40);
+  if(p.brushSettings?.tipImage){
+   const img=document.createElement('img');img.alt='';img.className='tip-shape';b.append(img);
+   loadBitmap(p.brushSettings.tipImage).then(()=>{
+    img.src=p.brushSettings.tipImage;
+    const ctx=cv.getContext('2d');ctx.clearRect(0,0,144,40);
+    paint(ctx,[{...p,color:'#ffffff',size:95,points:[[.12,.5,1],[.9,.5,1]]}],144,40);
+   }).catch(()=>img.remove());
+  }
   b.onclick=()=>choose(i);b.onkeydown=e=>{const visible=[...list.children].filter(b=>!b.hidden),at=visible.indexOf(b),n={ArrowDown:1,ArrowUp:-1,Home:-at,End:visible.length-1-at}[e.key];if(n===undefined)return;e.preventDefault();const target=visible[Math.max(0,Math.min(visible.length-1,at+n))];choose(+target.dataset.index);target.focus();};
  });sync();}
  select.addEventListener('change',sync);

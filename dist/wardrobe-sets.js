@@ -13,3 +13,4 @@ export function matchLook(set){
  if(!set)return -1;
  return looks.findIndex(l=>l.styles.some(({outfit:o})=>o.top===set.top&&o.bottom===set.bottom&&(o.quality==='open')===(set.quality==='open')));
 }
+

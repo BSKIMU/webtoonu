@@ -50,3 +50,4 @@ export function pixelIcon(key){
  });
  return '<svg class="pixel-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="'+d+'"/></svg>';
 }
+

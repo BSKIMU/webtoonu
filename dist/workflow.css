@@ -1,0 +1,278 @@
+#workflow{display:flex;align-items:center;flex:none;gap:2px;padding-right:6px;border-right:1px solid #a2b2bc}
+#workflow button{padding:0 11px;height:28px;white-space:nowrap;font-weight:600}
+#workflow button[aria-pressed=true]{background:#285574;color:white;border-color:#1c465e;box-shadow:none}
+#workflow #allTools{font-weight:400;background:transparent;border-color:transparent;box-shadow:none;color:#415c70}
+#workflow #allTools:hover{background:#e4eef6}
+.command-bar:has(#workflow){overflow-x:auto;scrollbar-width:thin}
+body[data-stage] :is(.file-commands>:not(#projectSave),.zoom>:not(#zoomOut,#zoomLabel,#zoomIn,#fitSelectedCut,#readBtn),.editor-workspaces,#currentToolName,.sidebar-quick-actions,#frameScene,#quickPencil,#quickErase,#workNav){display:none!important}
+body[data-stage] #toolPalette [data-tool-order]:where(:not([data-tool-order=pan],[data-tool-order=select])){display:none!important}
+body[data-stage=scene] #toolPalette button[data-tool-order=scene-cut]{display:flex!important}
+body:not([data-stage=scene]) #toolPalette #createSceneCut{display:none!important}
+body:is([data-stage=rough],[data-stage=finish]) #toolPalette button:is([data-tool-order=draw],[data-tool-order=brush],[data-tool-order=erase],[data-tool-order=lasso]),
+body[data-stage=finish] #toolPalette button[data-tool-order]:is([data-tool-order=airbrush],[data-tool-order=fill],[data-tool-order=eyedropper],[data-tool-order=text],[data-tool-order=balloon]){display:flex!important}
+
+body[data-stage]:not([data-stage=cuts]) :is(#cutPanel,#frameMoveMode,#toolbarCreateCut),
+body[data-stage=cuts] :is(#paletteDock>:not(#cutPanel),.tool-color-swatches,#workStrip,#pageSketch,#pageStart,.workspace>.right>section:not(:has(#splitCut))),
+body[data-stage=scene] :is(#paletteDock,.tool-color-swatches,#workStrip,#frameTools),
+body[data-stage]:not([data-stage=scene]) #workStrip>button{display:none!important}
+@media(min-width:900px){
+ body:is([data-stage=finish],[data-stage=rough]):not(.page-mode) .workspace:not(.dock-open)>.right{display:none!important}
+ body:is([data-stage=finish],[data-stage=rough]):not(.page-mode) .workspace:not(.dock-open)>main{grid-column:2/-1}
+ body[data-stage=cuts]:not(.page-mode) .workspace:not(.dock-open)>#leftSidebar{display:none!important}
+ body[data-stage=cuts]:not(.page-mode) .workspace:not(.dock-open)>main{grid-column:1/3}
+}
+@media(max-width:1100px){
+ #workflow button{padding:0 5px}
+ body[data-stage] .zoom #fitSelectedCut{display:none!important}
+}
+#scrollSplit output{display:block;margin:8px 0}
+.scroll-split-guide{position:absolute;inset:0;z-index:350;cursor:row-resize;touch-action:none;background:linear-gradient(to bottom,#147ddb20 var(--split),#00a58324 var(--split))}
+.scroll-split-guide:before{content:"";position:absolute;top:var(--split);left:0;right:0;height:2px;background:repeating-linear-gradient(to right,#005fba 0 7px,transparent 7px 12px)}
+.scroll-split-guide span{position:absolute;top:var(--split);right:0;transform:translateY(-50%);background:#005eaa;color:white;padding:3px 6px}
+#paper :is(.split-preview,.new-frame-outline){z-index:20003000;pointer-events:none}
+#paper .split-preview polygon{fill:#1684dd0c;stroke:none}
+#paper .split-preview polygon+polygon{fill:#00ad880c;stroke:none}
+#paper .split-preview line{stroke:#005fba;stroke-width:2;stroke-dasharray:7 4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1px white)}
+
+#bottomAdd{min-width:34px;height:30px;font-size:18px;padding:0}
+body[data-stage] :is(#pageStart,#toolbarCreateCut,#workScope,#activePageLabel,.left-bottom,#toolPalette [data-tool-order=frame]){display:none!important}
+body[data-stage=cuts] #toolPalette button[data-tool-order=frame],
+body[data-stage=cuts] #cutHint:has(+ #splitOptions[hidden]),
+
+body[data-stage] #workStrip,
+body[data-stage] :is(#pageSketch,#pageRoughVisibility){display:none!important}
+body[data-stage=cuts] #splitCut{font-size:12px}
+body[data-stage] #toolPalette button[data-tool-order] {align-items:center;justify-content:center}
+body[data-stage].single-scroll #pageDocumentBar{display:none!important}
+@media(min-width:900px){
+ body[data-stage].single-scroll .workspace{--overview-width:0px!important}
+ body[data-stage].single-scroll #pageOverview{visibility:hidden;min-width:0;width:0;overflow:hidden}
+}
+body[data-stage] #frameTools:not(:has(button:not([hidden]))){display:none!important}
+body[data-stage=cuts] #cutPanel .two:has(#quickRect){grid-template-columns:1fr 1fr}
+body[data-stage] #paper.frame-drawing{touch-action:none}
+
+/* Current workspace and active palette tools */
+body.studio-ui #workflow button[data-step][aria-pressed=true],
+body.studio-ui #toolPalette button.active,
+body.studio-ui .scene-tabs button.active,
+body.studio-ui #propertySwitch button[aria-pressed=true],
+body.studio-ui #cutPanel button.active{
+ background:#88a6bb!important;color:#102738!important;border-color:#516f85!important;
+ box-shadow:inset 0 2px 2px #3b576d55,inset 0 -2px #496980!important
+}
+body.studio-ui #workflow #allTools:active{background:#88a6bb!important;color:#102738!important;box-shadow:inset 0 2px 2px #3b576d55!important}
+body[data-stage] #toolPalette button[data-tool-order=inline-scene]{display:flex!important}
+body:is([data-stage=rough],[data-stage=scene]) #toolPalette button[data-tool-order=inline-scene]{display:none!important}
+body[data-stage=scene].studio-ui.page-mode .workspace.dock-open{grid-template-columns:0 0 minmax(190px,1fr) 6px minmax(300px,var(--dock-width,400px))!important}
+body[data-stage=scene].studio-ui:not(.page-mode) .workspace.dock-open{grid-template-columns:0 minmax(190px,1fr) 6px minmax(300px,var(--dock-width,400px))!important}
+body[data-stage=scene] .dock-open :is(#leftSidebar,#pageOverview){visibility:hidden;width:0;min-width:0;overflow:hidden}
+#propertySwitch,#sideProperties[hidden]{display:none!important}
+.side-inspector #propertySwitch{display:flex!important;gap:2px;flex:1}
+.side-inspector #propertySwitch button{height:24px;flex:1}
+.side-inspector #layerPanel>.palette-grip{height:30px!important;min-height:30px}
+.side-inspector #layerPanel>.palette-grip>:not(#propertySwitch){display:none!important}
+/* Reserve a rail alongside the view, before the optional pose library. */
+body.side-inspector #sceneDialog .scene-layout.resizable-scene{
+ grid-template-rows:auto 14px minmax(0,1fr)!important;
+ grid-template-columns:minmax(0,1fr) 33px 18px!important
+}
+body.side-inspector #sceneDialog .scene-layout.pose-library-open{
+ grid-template-columns:minmax(0,1fr) 33px 18px clamp(210px,24vw,280px)!important
+}
+.side-inspector #sceneDialog #sceneSettingsGrip{display:none!important}
+body.side-inspector #sceneDialog .scene-layout>.scene-controls{
+ grid-area:1/2/-1/3!important;min-height:0!important;max-height:none!important;min-width:0!important;
+ width:100%!important;height:100%!important;padding:0!important;overflow:hidden;border-left:1px solid #8396a4
+}
+body.side-inspector #sceneDialog .pose-library-toggle{grid-column:3}
+body.side-inspector #sceneDialog .pose-library{grid-column:4}
+body.side-inspector #sceneDialog .scene-tabs{
+ display:flex!important;flex-flow:column nowrap!important;align-items:center;justify-content:flex-start;
+ position:static!important;gap:2px;padding:3px 0!important;height:100%;overflow:auto;scrollbar-width:thin
+}
+body.side-inspector #sceneDialog .scene-tabs button{
+ display:grid!important;place-items:center;flex:none!important;width:28px!important;min-width:0!important;
+ height:28px!important;padding:0!important;font-size:0!important;line-height:0
+}
+body.side-inspector #sceneDialog .scene-tabs button span{display:none!important}
+body.side-inspector #sceneDialog .scene-tabs button svg{margin:0!important;width:17px;height:17px}
+.side-inspector #rightPaletteDock.show-properties #layerPanel>.palette-body{visibility:hidden}
+#rightPaletteDock #sideProperties:not([hidden]){display:block;position:absolute;left:4px;right:0;bottom:0;z-index:8;overflow:auto;padding:8px;background:#d8e2e9;width:auto;height:auto;max-height:none}
+#sideProperties .scene-property-group[hidden]{display:none!important}
+#sideProperties :is(select,input:not([type=checkbox]),button.full){max-width:100%;width:100%}
+#sideProperties label{display:block;margin-bottom:7px}
+#sideProperties :is(.two,.three){min-width:0}
+#layerPanel .layer-split-body{display:flex!important;flex-direction:column;gap:3px;min-height:0}
+#layerPanel .layer-settings-scroll{order:2;flex:none;height:auto!important;min-height:0!important;max-height:42%;overflow:auto}
+#layerPanel:not(.show-options) .layer-settings-scroll>:not(.layer-actions),
+#layerPanel .layer-settings-scroll .sectionhead,#layerPanel .layer-list-divider{display:none!important}
+#layerPanel .layer-quick-controls{order:1;flex:none;margin:0;padding:2px;display:flex;align-items:center;gap:3px}
+#layerPanel .layer-quick-controls label{min-width:0;flex:1}
+#layerPanel .layer-quick-controls :is(input,select){min-width:0;max-width:100%}
+#layerPanel .layer-actions{display:flex;gap:2px;margin:0}
+#layerPanel .layer-actions button{flex:1;min-width:0;padding:0;height:24px}
+#layerPanel .layer-list-scroll{order:3;flex:1;min-height:0;height:auto!important;overflow:auto}
+#layerPanel #layerRows .paint-layer{margin:0;padding:2px 3px;gap:2px;min-height:36px;border-width:0 0 1px}
+#layerPanel #layerRows .paint-layer.selected{background:#9dbdd3!important;box-shadow:inset 3px 0 #31546c}
+#layerPanel .layer-caption .layer-meta{font-size:10px}
+#layerPanel .layer-caption .layer-title{font-size:12px}
+#layerPanel .layer-list-scroll>.layer-search-options:not([open]){display:none}
+body.studio-ui #layerPanel .layer-actions{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:2px}
+body.studio-ui #layerPanel .layer-actions button{width:100%!important;min-width:0!important;height:25px!important;padding:0!important}
+body.studio-ui #layerPanel .layer-list-scroll>p{display:none!important}
+body.studio-ui #layerPanel .layer-list-scroll>.layer-search-options:not([open]){display:block}
+body.studio-ui #layerPanel:not(.show-options) .layer-list-scroll>.layer-search-options:not([open]){display:none}
+body.studio-ui #layerPanel .paint-layer.selected input[type=range]{display:none!important}
+body.studio-ui #layerPanel .layer-settings-scroll{overflow-x:hidden}
+body.studio-ui #layerPanel .layer-list-scroll{scrollbar-width:thin}
+body.studio-ui #layerPanel #layerMenuButton{height:23px;margin:0 0 2px}
+#paper:has(.split-preview) #frameTransform{display:none!important}
+body[data-stage] #cutPanel:has(#splitOptions:not([hidden])) #frameTransformStart{display:none!important}
+body[data-stage] #frameTools:not(:has(#recognizePanels:not([hidden]),#frameMoveMode:not([hidden]),#comicGuides:not([hidden]))){display:none!important}
+body[data-stage] #layerPanel .layer-actions button:active{background:#88a6bb!important;box-shadow:inset 0 2px 2px #3b576d55!important}
+#uiTheme{width:300px;padding:16px}
+#uiTheme label{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#uiTheme :is(select,input){width:130px;height:28px}
+body.studio-ui #workflow button{height:24px!important;min-height:22px!important}
+body.studio-ui .command-bar{height:27px!important;min-height:27px!important;padding-block:1px!important}
+body.studio-ui .command-bar button{max-height:24px}
+body.studio-ui .cut-scene-actions>button{width:23px!important;height:23px!important;min-width:0!important;min-height:0!important;padding:2px!important}
+.cut-scene-actions>button svg{width:16px;height:16px}
+#frameTransform.snapped{outline:2px solid #049bd1!important}
+body.studio-ui #colorWheelControl .wheel-color-value input{height:22px!important;min-height:0!important;padding:1px 3px!important;font-size:11px!important}
+body.studio-ui #colorWheelPanel>.palette-body{padding-inline:3px!important}
+body.studio-ui #colorWheelControl #colorWheel{width:100%!important;height:auto!important;max-width:230px;margin:auto}
+body.studio-ui #brushPicker:not(.tip-matrix){display:flex!important;flex-flow:column;gap:0;max-height:172px;overflow:auto}
+body.studio-ui #brushPicker:not(.tip-matrix) button:not([hidden]){display:flex!important;align-items:center;justify-content:space-between;width:100%;height:24px;min-height:24px;padding:1px 3px;gap:2px}
+body.studio-ui #brushPicker:not(.tip-matrix) button span{display:block!important;font-size:10px;text-align:right;min-width:0}
+body.studio-ui #brushPicker:not(.tip-matrix) canvas{width:42%;height:20px}
+#layerFx{order:0;flex:none;padding:4px;border:1px solid #9aaab6;margin:3px 0;font-size:11px}
+#layerFx>div{display:flex;gap:2px;margin:4px 0}
+#layerFx button{flex:auto;min-width:0;padding:1px 4px;height:22px}
+#layerFx button[aria-pressed=true]{background:#88a6bb}
+#layerFx select{width:100%;height:23px}
+body #layerPanel .paper-layer-row{display:none!important}
+body #layerPanel:not(.show-options) :is(.layer-template-options,.postprocess-tools,.page-guide-details){display:none!important}
+body.side-inspector #layerFx{display:none}
+body.theme-on{
+ --ui-field:color-mix(in srgb,var(--ui-panel),var(--ui-panel-text) 7%);
+ --ui-border:color-mix(in srgb,var(--ui-panel),var(--ui-panel-text) 26%);
+ color-scheme:light;
+}
+body.theme-on.dark-ui{color-scheme:dark}
+body.studio-ui.theme-on :is(header,.command-bar,.workspace,aside,#toolPalette,.palette,.palette-body,.palette-grip,.scene-controls,#sideProperties,.scene-tabs,.modal-head,.scene-property-group,.studio-menu,.studio-menu>*,#workflow,#canvasDocumentBar,#pageDocumentBar,#frameTools,#layerFx,#layerPanel .layer-split-body,#layerPanel .paint-layer,.layer-list-scroll,.layer-quick-controls,.layer-settings-scroll,footer,.scroll-navigation,dialog,.menu-popup,.scene-layout,#sceneTopControls,.gizmo-toolbar,.scene-lens-bar,.sectionhead){
+ background:var(--ui-panel)!important;color:var(--ui-panel-text)!important;border-color:var(--ui-border)!important;box-shadow:none!important
+}
+body.studio-ui.theme-on :is(header,.command-bar,aside,#toolPalette,#canvasDocumentBar,#pageDocumentBar,#frameTools,footer,dialog,.scroll-navigation) :is(label,summary,small,output,span,b,strong,h2,h3,p,.layer-caption,.layer-title,.layer-meta){color:inherit!important}
+body.studio-ui.theme-on :is(#viewport,.workspace>main,.canvas-stage,#sceneDivider){background:var(--ui-desk)!important;color:var(--ui-desk-text)!important}
+body.studio-ui.theme-on :is(button,select,textarea,input:not([type=color],[type=range],[type=checkbox])):not([style*="background"],.layer-tag,.color-chip,#paper *){
+ background:var(--ui-field)!important;border-color:var(--ui-border)!important;color:var(--ui-panel-text)!important;box-shadow:none!important
+}
+body.studio-ui.theme-on #workflow #allTools{color:var(--ui-panel-text)!important}
+body.studio-ui.theme-on :is(#workflow,#toolPalette,#propertySwitch,.scene-tabs,#brushPicker,#cutPanel,.color-views,#layerFx,#canvasDocumentBar,#layerPanel #layerRows) :is(button.active,button[aria-pressed=true],button[aria-selected=true],.paint-layer.selected,.paint-layer.selected button,button:hover){
+ background:var(--ui-accent)!important;color:var(--ui-accent-text)!important;box-shadow:inset 0 -2px #0003!important
+}
+body.theme-on input[type=range]{accent-color:var(--ui-accent)!important}
+body.studio-ui #brushPicker:not(.tip-matrix) button span{position:static!important;inset:auto!important;background:transparent!important;max-width:58%;padding:0;line-height:20px}
+
+body.studio-ui.theme-on #drawingTools .compact-range,body.studio-ui.theme-on #layerFx,body.studio-ui.theme-on .studio-menu details>div,body.studio-ui.theme-on .frame-tools,body.studio-ui.theme-on .page-overview,body.studio-ui.theme-on #workStrip,body.studio-ui.theme-on #sceneTopControls>*{
+ background:var(--ui-panel)!important;color:var(--ui-panel-text)!important
+}
+body.studio-ui.theme-on :is(#layerFx,#sideProperties,#drawingTools,.scene-layout) select{color:var(--ui-panel-text)!important;background:var(--ui-field)!important}
+body.studio-ui #layerFx select{font-size:11px;line-height:16px;padding:1px 4px;min-height:22px}
+body.studio-ui #colorWheelPanel #wheelHex{width:76px!important;max-width:calc(100% - 26px);flex:none!important}
+body.studio-ui #colorWheelPanel .wheel-color-value{display:flex;justify-content:center;align-items:center;gap:4px}
+body.studio-ui #layerPanel .layer-list-scroll .paper-layer-row{display:none!important}
+body.studio-ui #drawingTools #brushPicker:not(.tip-matrix) button:not([hidden]){display:grid!important;grid-template-columns:minmax(22px,1fr) minmax(0,auto);column-gap:3px;min-height:24px!important;height:24px!important;max-height:24px!important}
+body.studio-ui #drawingTools #brushPicker:not(.tip-matrix) button span{max-width:none;justify-self:end;white-space:nowrap;line-height:18px!important;font-size:10px!important}
+body.studio-ui #drawingTools #brushPicker:not(.tip-matrix) button canvas{width:100%!important;height:19px!important;max-width:100%!important}
+body.studio-ui.dark-ui #drawingTools #brushPicker button canvas,body.studio-ui.dark-ui #drawingTools #brushPreview{filter:brightness(0) invert(.93)!important}
+body.studio-ui #colorWheelPanel #colorWheelControl{padding-inline:0!important;margin-inline:0!important}
+body.studio-ui #colorWheelPanel #colorWheelControl #colorWheel{display:block;max-width:230px!important}
+body.studio-ui #layerPanel #newPaintLayer,body.studio-ui #layerPanel .layer-actions button{padding:0!important;overflow:hidden;white-space:nowrap}
+body.studio-ui #layerPanel .layer-actions button svg{max-width:100%}
+body.studio-ui #welcome{
+ --start-selected:var(--picked);--start-text:#10191f;--start-base:#e4ebef
+}
+body.studio-ui.theme-on #welcome{
+ --start-selected:var(--ui-accent);--start-text:var(--ui-accent-text);--start-base:var(--ui-field)
+}
+body.studio-ui #welcome :is(#newProject,#startFigure){
+ background:color-mix(in srgb,var(--start-selected) 50%,var(--start-base))!important;
+ box-shadow:none!important
+}
+body.studio-ui #welcome :is(.qs-steps button[aria-pressed=true],.qs-actions button:last-child,#newProject:hover,#startFigure:hover,.start.primary:focus-visible){
+ background:var(--start-selected)!important;color:var(--start-text)!important;border-color:#66869e!important
+}
+body.studio-ui #welcome :is(#newProject,#startFigure):active{
+ background:color-mix(in srgb,var(--start-selected) 80%,black)!important
+}
+body.studio-ui #drawingTools #brushPicker{scrollbar-color:#8396a4 #e4ebef!important}
+body.studio-ui #drawingTools #brushPicker:not(.tip-matrix) button{
+ border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important
+}
+body.studio-ui #drawingTools #brushPicker:not(.tip-matrix) button+button{
+ border-top:1px solid color-mix(in srgb,currentColor 24%,transparent)!important
+}
+#layerFx button svg{display:block;margin:auto}
+body.studio-ui #sceneView .camera-nav-rail{gap:4px;right:7px}
+body.studio-ui #sceneView .camera-nav-rail button{
+ width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;
+ padding:0!important;opacity:.64
+}
+body.studio-ui #sceneView .camera-nav-rail button svg{width:14px;height:14px}
+body.studio-ui #sceneView .camera-nav-rail button:is(:hover,:focus-visible,.active,[aria-pressed=true]){opacity:1}
+body.studio-ui #sceneTopControls .gizmo-toolbar{padding-block:1px}
+body.studio-ui #sceneTopControls .gizmo-options{margin:0}
+body.studio-ui #sceneTopControls .gizmo-options>summary{color:inherit}
+
+/* Keep the manuscript controls in the palettes and menus. */
+body.studio-ui :is(#pageSketch,#pageRoughVisibility,#pageStart,#cutHint,#cutPanel .cut-guide-option),
+body.studio-ui #workStrip>:not(label:has(#pageGuide)),
+body.studio-ui .zoom>:is(#layersToggle,#drawingToggle,#resetPanels,#fitWidth,#focusBtn){display:none!important}
+body.studio-ui #workStrip{min-height:0;padding-block:1px}
+body.studio-ui #lassoOptions .selection-shapes{display:flex;flex-direction:column;gap:0!important}
+body.studio-ui #lassoOptions .selection-shapes button{
+ margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important
+}
+body.studio-ui #lassoOptions .selection-shapes button+button{
+ border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)!important
+}
+
+/* Compact floating libraries and neutral viewport controls */
+body.studio-ui #sceneView #sceneLibraryTabs{
+ opacity:.8;background:#d6e0e8!important;box-shadow:0 3px 12px #0003!important
+}
+body.studio-ui #sceneView #sceneLibraryTabs:is(:hover,:focus-within){opacity:.88}
+body.studio-ui #sceneView #sceneLibraryTabs .figure-picker-grid{
+ grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:4px;padding:2px
+}
+body.studio-ui #sceneView #sceneLibraryTabs .sky-card{padding:2px;min-width:0}
+body.studio-ui #sceneView #sceneLibraryTabs .sky-card img{width:50px}
+body.studio-ui #sceneView #sceneLibraryTabs .sky-card b{font-size:10px;line-height:1.2}
+body.studio-ui #sceneView :is(.scene-shading,.camera-nav-rail){
+ background:rgba(10,12,15,.38)!important;border:0!important;border-radius:12px!important;
+ padding:2px!important;gap:1px!important;box-shadow:none!important
+}
+body.studio-ui #sceneView :is(.scene-shading,.camera-nav-rail) button,
+body.studio-ui #sceneView .viewport-actions>:is(#clothCelToggle,#lightSphereToggle){
+ background:transparent!important;color:#c1c4c8!important;border:0!important;border-radius:50%!important;
+ box-shadow:none!important;opacity:1!important;display:grid;place-items:center;
+ width:25px!important;min-width:25px!important;height:25px!important;min-height:25px!important;padding:0!important
+}
+body.studio-ui #sceneView .viewport-actions>:is(#clothCelToggle,#lightSphereToggle){
+ background:rgba(10,12,15,.42)!important
+}
+body.studio-ui #sceneView :is(.scene-shading,.camera-nav-rail) button svg{fill:currentColor}
+body.studio-ui #sceneView :is(.scene-shading,.camera-nav-rail,.viewport-actions) :is(button,#cameraLock,#clothCelToggle,#lightSphereToggle):is(:hover,:focus-visible,[aria-pressed=true],.active){
+ background:#ffffff29!important;color:white!important
+}
+body.studio-ui #sceneView #sceneLibraryTabs .sky-picker-scroll{
+ padding:0 2px 8px;scrollbar-width:thin;scrollbar-color:#8396a4 #e4ebef
+}
+body.studio-ui #sceneView #sceneLibraryTabs .sky-picker .figure-picker-grid{
+ grid-template-columns:repeat(auto-fit,minmax(58px,1fr))!important
+}
+body.studio-ui #sceneView #clothCelToggle svg{filter:none!important;shape-rendering:geometricPrecision}
+body.studio-ui #sceneView #clothCelToggle[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ddd!important}

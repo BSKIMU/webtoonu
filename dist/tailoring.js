@@ -99,7 +99,7 @@ export function tailor(g,set,pattern){
  const body=g.userData.motionRig.model.getObjectByName('body001');
  const sk=body.skeleton,names=new Map(sk.bones.map((b,i)=>[b.name.replace('mixamorig',''),i]));
  const cloth=new T.Color(set.topColor||'#414148'),white=new T.Color(set.shirtColor||'#faf9f7');
- const colors={cotton:white,collar:white.clone().multiplyScalar(1.09),coat:cloth,lapel:cloth.clone().multiplyScalar(1.16),shirt:white,tie:set.tieColor||'#42424a',slacks:set.bottomColor||'#38383e',shoe:set.shoeColor||'#292427',sole:'#19171a',button:cloth.clone().multiplyScalar(.54),stitch:cloth.clone().multiplyScalar(.72),thread:'#242329',metal:'#918e83'};
+ const colors={cotton:white,collar:white.clone().multiplyScalar(1.09),coat:cloth,lapel:cloth.clone().multiplyScalar(1.24),shirt:white,tie:set.tieColor||'#42424a',slacks:set.bottomColor||'#38383e',shoe:set.shoeColor||'#292427',sole:'#19171a',button:cloth.clone().multiplyScalar(.54),stitch:cloth.clone().multiplyScalar(.72),thread:'#242329',metal:'#918e83'};
  let patternIndices,pitchTable,walkFields;
  const walkMap=[];
  // First two fields keep their original offsets so older assets still work.
@@ -498,10 +498,10 @@ export function tailor(g,set,pattern){
    // Cross sections go from the neck roll to the outside folded edge.
    const collar=hq?[
     [0,67,1568,gorgePoint(1,0,0)[2],94,1550,gorgePoint(1,1,0)[2]],
-    [5/56,68,1591,62,124,1572,57],
-    [.21,72,1623,45,113,1605,41],
-    [.33,80,1651,15,105,1630,17],
-    [.44,88,1663,-17,107,1643,-20],
+    [5/56,68,1591,62,124,1564,59],
+    [.21,72,1618,45,113,1592,46],
+    [.33,80,1641,15,105,1615,20],
+    [.44,88,1657,-17,107,1634,-20],
     [.55,92,1668,-53,110,1642,-61],
     [.7,85,1670,-102,100,1636,-116],
     [.85,50,1671,-130,61,1628,-147],
@@ -518,7 +518,7 @@ export function tailor(g,set,pattern){
     // Sample the same curved seam as the lapel at the gorge.
     const join=1-ramp(1-abs(t),0,.065);
     const seam=join?(hq?gorgePoint(s,v,0):face(s*mix(60,105,v),mix(1563,1547,v),10-6*v+1.6*sin(PI*v)))[2]:0;
-    const r=(hq?2*(1-join):.3)*sin(v*PI)-d;
+    const r=(hq?.65*(1-join):.3)*sin(v*PI)-d;
     return [s*(mix(x,X,v)+r*sin(PI*abs(t))),mix(y,Y,v)+r,mix(mix(z,Z,v)-r*cos(PI*t),seam-d,join)];
    };
    surface('lapel',112,hq?16:12,(u,v)=>fall(u,v,0),torso,false,
@@ -684,7 +684,7 @@ export function tailor(g,set,pattern){
    // edge. The first cross-section arches over the shoulder of the knot.
    // The free edge runs diagonally back from a pressed point to the yoke.
    const shirtEdge=hq?[[0,57,1549,69],[.19,86,1585,48],[.4,106,1613,-11],[.5,108,1625,-44]]:[[0,58,1544,68],[.18,86,1582,53],[.38,107,1615,-7],[.5,108,1625,-44],[.72,73,1635,-117],[1,0,1640,-146]];
-   const suitEdge=hq?[[0,50,1566,81],[.18,60,1594,57],[.38,81,1644,-3],[.5,94,1640,-44]]:[[0,53,1552,84],[.18,60,1596,57],[.38,81,1644,-3],[.5,94,1640,-44],[.72,72,1640,-111],[1,0,1640,-141]];
+   const suitEdge=hq?[[0,52,1547,88],[.18,62,1585,62],[.38,81,1634,-3],[.5,94,1640,-44]]:[[0,53,1552,84],[.18,60,1596,57],[.38,81,1644,-3],[.5,94,1640,-44],[.72,72,1640,-111],[1,0,1640,-141]];
    const fold=(u,v,d=0)=>{
     const a=u*PI,c=cos(a),front=Math.max(0,c);
     const h=1679-63*front**3;
@@ -701,11 +701,11 @@ export function tailor(g,set,pattern){
      // From the throat over the knot, then a straight pressed run to the tip.
      // The return edge shares the exact curve, including its skin weights.
      const w=1-ramp(u,0,.32),rise=section([
-      [0,0,0,0],[.1,1,5.9,7],[.23,2,10.7,16],[.39,3,12.5,22],
-      [.55,3,10.8,19],[.75,2,6,11],[1,0,0,0]],v);
+      [0,0,0,0],[.1,1,3,7],[.23,2,4,16],[.39,3,4,22],
+      [.55,3,3,19],[.75,2,1,11],[1,0,0,0]],v);
      const f=rise[0]*w;
      return [s*(mix((inset+70.5*ease)*sin(a),X,v)+(1.7*roll-d)*sin(a)+f),
-      mix(h,Y,v)+4*front**6*(1-v)+mix((shirt?17:14.5)*roll*r*(1-.94*ramp(v,.48,.96)),rise[1],w)+1.8*w*bell((v-.265)/.13),
+      mix(h,Y,v)+4*front**6*(1-v)+mix((shirt?17:6)*roll*r*(1-.94*ramp(v,.48,.96)),rise[1],w)+1.8*w*bell((v-.265)/.13),
       mix(-44+inset*c+(z+44+3.3*c)*ease,Z,v)+c*(mix(roll*(1+22*r*(1-v*v)-7*r*ramp(v,.44,.96)),rise[2],w)+3*bell((u-.238)/.048)*ramp(v,.63,1)+(shirt?12:11)*w*v*(1-ramp(v,.5,1))-d)];
     }
     const cushion=hq?bell((u-.70)/.16)*(3*sin(PI*v)+8*v*v):0;
@@ -908,6 +908,7 @@ export function tailor(g,set,pattern){
   }
   if(mat==='collar'){
    // Subtle pressed edge so the collar reads against a white shirt in WebGL.
+   m.material.userData.pressedCollar=true;
    geo.setAttribute('color',new T.Float32BufferAttribute(collarColors,3));
    m.material.vertexColors=true;
   }
@@ -916,7 +917,7 @@ export function tailor(g,set,pattern){
    material.map=material.bumpMap=material.roughnessMap=twill();
    material.color.multiplyScalar(hq&&mat==='tie'?.89:1.16);
    material.bumpScale=hq?.000018:mat==='tie'?.00006:.000095;
-   material.roughness=mat==='tie'?.61:mat==='lapel'?.83:.94;
+   material.roughness=mat==='tie'?.61:mat==='lapel'?.66:mat==='coat'||mat==='slacks'?.82:.94;
   }
   m.name='Tailor '+mat;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;
   m.bind(sk,body.bindMatrix);body.parent.add(m);
@@ -1022,8 +1023,9 @@ export function tailor(g,set,pattern){
       -.003*carry*ramp(k,3,13);
     // A resting sleeve hangs from the end of the shoulder. Release the
     // support continuously as the elbow comes back against the rib cage.
-    const relaxed=1.654-.00372*k-.0013*Math.max(0,k-13.5)**2;
-    delta[i]=profile[i]?T.MathUtils.clamp(mix(target,relaxed,side.rest)-profile[i],-.036,.034)*(1-.16*lastWalk):0;
+    const relaxed=1.658-.00235*k-.0021*Math.max(0,k-15.4)**2
+      +.003*bell((k-14.2)/1.8);
+    delta[i]=profile[i]?T.MathUtils.clamp(mix(target,relaxed,side.rest)-profile[i],-.036,.047)*(1-.10*lastWalk):0;
    }
    for(const p of crest){
     const t=p.t;
@@ -1037,8 +1039,8 @@ export function tailor(g,set,pattern){
     const depth=crown-p.Y;
     const fill=T.MathUtils.clamp(depth-.002,0,.006)*(1-ramp(depth,.009,.026))*ramp(side.angle,.32,.95);
     const edge=side.rest*ramp(t,16,19.8)*ramp(p.Y,1.485,1.568);
-    const d=(h+fill)*ramp(t,1,3.4)*(1-ramp(t,16.5,21))*ramp(p.Y,1.531,1.61)*ramp(p.y,1.525,1.576)
-      -.015*edge*(1-ramp(t,19,21))*ramp(p.y,1.525,1.556);
+    const d=(h+fill)*ramp(t,1,3.4)*(1-ramp(t,16.5,21))*ramp(p.Y,1.485,1.577)*ramp(p.y,1.525,1.562)
+      -.004*edge*(1-ramp(t,19,21))*ramp(p.y,1.525,1.556);
     a[p.j]+=d*p.dx;a[p.j+1]+=d*p.dy;a[p.j+2]+=d*p.dz;
    }
    if(!L.rest&&!R.rest)return;
@@ -1056,7 +1058,7 @@ export function tailor(g,set,pattern){
     }
     for(const p of cap){
      if(!p.ease||!p.near.length)continue;
-     const w=.66*p.ease;
+     const w=.43*p.ease;
      a[p.j]+=w*p.mx;a[p.j+1]+=w*p.my;a[p.j+2]+=w*p.mz;
     }
    }
@@ -1086,7 +1088,7 @@ export function tailor(g,set,pattern){
    }
   }
   let lastL,lastR;
-  let lastLean=0,lastTwist=0,lastSide=0;
+  let lastLean=0,lastTwist=0,lastSide=0,lastSpan=0;
   const spine=new T.Matrix4(),chestInverse=chest.clone().invert();
   let lastLeft=-1,lastRight=-1,lastA=-1,lastB=-1;
   g.userData.fitHem=()=>{
@@ -1099,9 +1101,10 @@ export function tailor(g,set,pattern){
    const walk=walkFields&&g.userData.foldPhase?.find(p=>p.name==='walk'&&p.k>0);
    const weight=walk?.k||0,phase=walk?.time||0;
    for(const side of [L,R])side.rest=(1-ramp(side.angle,-.49,0))*(1-.85*weight);
-   if(lastL&&lastWalk===weight&&lastPhase===phase&&abs(lk-lastLK)+abs(rk-lastRK)+abs(L.forward-lastL.forward)+abs(R.forward-lastR.forward)+abs(L.bend-lastL.bend)+abs(R.bend-lastR.bend)+abs(lean-lastLean)+abs(twist-lastTwist)+abs(tilt-lastSide)+abs(left-lastLeft)+abs(right-lastRight)+abs(a-lastA)+abs(b-lastB)<.0001)return;
+   const span=bones.LeftShoulder.position.x-bones.RightShoulder.position.x;
+   if(lastL&&span===lastSpan&&lastWalk===weight&&lastPhase===phase&&abs(lk-lastLK)+abs(rk-lastRK)+abs(L.forward-lastL.forward)+abs(R.forward-lastR.forward)+abs(L.bend-lastL.bend)+abs(R.bend-lastR.bend)+abs(lean-lastLean)+abs(twist-lastTwist)+abs(tilt-lastSide)+abs(left-lastLeft)+abs(right-lastRight)+abs(a-lastA)+abs(b-lastB)<.0001)return;
    if(lastWalk)stride(lastWalk,lastPhase,true);
-   lastWalk=weight;lastPhase=phase;
+   lastSpan=span;lastWalk=weight;lastPhase=phase;
    lastLK=lk;lastRK=rk;
    lastLean=lean;lastTwist=twist;lastSide=tilt;
    lastLeft=left;lastRight=right;lastA=a;lastB=b;
@@ -1128,7 +1131,7 @@ export function tailor(g,set,pattern){
     out[j]+=Math.sign(x)*s*up*(1-abs(side.forward));
     out[j+1]+=c*up;
     const compression=T.MathUtils.clamp(.46-.39*side.sin+.46*side.forward+.35*lean+(x>0?tilt:-tilt),0,1.25);
-    out[j+2]+=(hq&&jacket?.21:1)*(compression*bodyFold+(.27+.65*side.bend+.34*compression)*sleeveFold);
+    out[j+2]+=(hq&&jacket?.125:1)*(compression*bodyFold+(.27+.65*side.bend+.34*compression)*sleeveFold);
     if(hq){
      const load=Math.min(1.2,side.rise+.55*abs(lean)+.41*abs(twist)+.5*Math.max(0,x>0?tilt:-tilt));
      out[j+2]+=bias*load+(.42*side.bend+(jacket?.29:0))*elbow+(jacket?.04:.24)*compression*bodyFold;
@@ -1170,13 +1173,13 @@ export function tailor(g,set,pattern){
     const arm=x>0?L:R;
     const lift=support*ramp(arm.angle,-.53,.92);
     const fall=arm.rest*ramp(abs(x),.087,.11)*ramp(y,1.54,1.65);
-    pos.setXYZ(i,x+Math.sign(x)*.004*lift,y+.006*lift-.011*fall,z+.006*lift);
+    pos.setXYZ(i,x+Math.sign(x)*.004*lift,y+.002*lift-.005*fall,z+.003*lift);
    }
    if(drape.length){
     const pos=coat.attributes.position.array;
     for(const {j,left,main,echo,waist,pit} of drape){
      const side=left?L:R,load=ramp(side.angle,-.64,.79)*(1-.32*ramp(side.angle,1,1.62));
-     const depth=(open?.41:1)*((.007+.011*load)*main+(.001+.006*load)*echo+.005*(1-load)*waist);
+     const depth=(open?.41:1)*((.0045+.013*load)*main+(.0005+.005*load)*echo+.0025*(1-load)*waist);
      pos[j+2]+=depth;
      pos[j]+=Math.sign(pos[j])*pit*depth*.32;
     }

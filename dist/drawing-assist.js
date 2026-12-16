@@ -13,7 +13,15 @@ export function setupDrawingAssist(pane,getTool,settings){
  select.onchange=()=>{localStorage.setItem('scroll-brush-cursor',select.value);hide();};trace.onchange=()=>localStorage.setItem('scroll-trace-guide',String(trace.checked));
  const cursor=document.createElement('div');cursor.id='brushSizeCursor';cursor.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V10 M12 14V21 M3 12H10 M14 12H21"/></svg>';cursor.hidden=true;document.body.append(cursor);let canvas=null,last=null;
  function hide(){cursor.hidden=true;if(canvas)canvas.style.cursor='';canvas=null;}
- function update(e=last){if(!e)return;last=e;const target=document.elementFromPoint(e.clientX,e.clientY),cv=target?.closest?.('#paper .panel-wrap > canvas');if(!cv||e.pointerType==='touch'||!paintTools.includes(getTool())||select.value==='normal'||document.getElementById('viewport').matches('.space-pan,.canvas-panning'))return hide();if(canvas&&canvas!==cv)canvas.style.cursor='';canvas=cv;cv.style.cursor='none';const r=cv.getBoundingClientRect(),circle=getTool()==='airbrush'||getTool()==='erase'||select.value==='size',size=circle?Math.max(1,settings().size*r.width/(+cv.dataset.nativeWidth||1000)):18;Object.assign(cursor.style,{left:e.clientX+'px',top:e.clientY+'px',width:size+'px',height:size+'px'});cursor.dataset.kind=circle?'size':'cross';cursor.classList.toggle('tiny-brush',size<12);cursor.hidden=false;}
+ function update(e=last){if(!e)return;last=e;const target=document.elementFromPoint(e.clientX,e.clientY),cv=target?.closest?.('#paper .panel-wrap > canvas');if(!cv||e.pointerType==='touch'||!paintTools.includes(getTool())||select.value==='normal'||document.getElementById('viewport').matches('.space-pan,.canvas-panning'))return hide();if(canvas&&canvas!==cv)canvas.style.cursor='';canvas=cv;cv.style.cursor='none';const r=cv.getBoundingClientRect(),s=settings(),b=s.brushSettings,diameter=s.size*r.width/(+cv.dataset.nativeWidth||1000);
+ const tip=diameter>=14&&b?.tip==='image'&&/^data:image[\/]png;base64,/.test(b.tipImage);
+ if(tip){
+  let im=cursor.querySelector('img');
+  if(!im){im=document.createElement('img');im.alt='';cursor.append(im);}
+  if(im.getAttribute('src')!==b.tipImage)im.src=b.tipImage;
+  im.style.transform='rotate('+b.angle+'deg) scaleY('+(b.roundness/100)+')';
+ }
+ const circle=tip||getTool()==='airbrush'||getTool()==='erase'||select.value==='size',size=circle?Math.max(1,settings().size*r.width/(+cv.dataset.nativeWidth||1000)):18;Object.assign(cursor.style,{left:e.clientX+'px',top:e.clientY+'px',width:size+'px',height:size+'px'});cursor.dataset.kind=tip?'tip':circle?'size':'cross';cursor.classList.toggle('tiny-brush',size<12);cursor.hidden=false;}
  document.addEventListener('pointermove',update,true);document.addEventListener('tool-change',()=>{hide();requestAnimationFrame(()=>update());});document.getElementById('penSize').addEventListener('input',()=>update());
  document.addEventListener('pointerout',e=>{if(!e.relatedTarget)hide();});window.addEventListener('blur',hide);document.addEventListener('keydown',hide);
  return {trace:()=>trace.checked,hide};

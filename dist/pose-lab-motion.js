@@ -1,3 +1,4 @@
+import {fitProportions} from './avatar-shape.js';
 import * as T from 'three';
 import {DoorPassageMotion} from './door-passage.js?v=20261026-navigation2';
 import {StairMotion} from './stair-motion.js?v=20261025-release1';
@@ -108,7 +109,7 @@ export class PoseLabMotion{
    figure.userData.tieMotion.sample(tieTime);
    return;
   }
-  if(!this.seated)clearIdleHands(figure,person,this.idleWeight);if(!this.seated?.keepHands||person.handPose)applyHandPose(figure,['door','stairs'].includes(this.seated?.mode)?{...person,handMode:'manual',hands:{...person.hands,right:(this.seated.grip||0)*70}}:this.seated?.keepHands?{...person,motionPose:{...person.motionPose,preserveHands:true}}:person,this.seated?.keepHands?undefined:this.handGrip);figure.updateMatrixWorld(true);updateFigureLandmarks(figure,!!this.physics);
+  if(!this.seated)clearIdleHands(figure,person,this.idleWeight);if(!this.seated?.keepHands||person.handPose)applyHandPose(figure,['door','stairs'].includes(this.seated?.mode)?{...person,handMode:'manual',hands:{...person.hands,right:(this.seated.grip||0)*70}}:this.seated?.keepHands?{...person,motionPose:{...person.motionPose,preserveHands:true}}:person,this.seated?.keepHands?undefined:this.handGrip);fitProportions(figure.userData.motionRig,person);figure.updateMatrixWorld(true);updateFigureLandmarks(figure,!!this.physics);
   figure.userData.tieMotion?.sample(tieTime);
   person.x=figure.position.x;person.y=figure.position.y;person.z=figure.position.z;person.rotation=this.controller.heading*180/Math.PI;person.euler=[0,this.controller.heading,0];
  }
@@ -116,7 +117,7 @@ export class PoseLabMotion{
   settleOutfit(this.figure);
   const model=this.model;this.seated?.release?.();
   if(['door','stairs'].includes(this.seated?.mode))this.person.hands={...this.person.hands,right:(this.seated.grip||0)*70};
-  this.person.motionPose={tieAngles:this.figure.userData.tieMotion?.state(),armAxes:this.person.model==='maleA'?1:undefined,foldPhase:this.figure.userData.foldPhase,gunCarry:useCalibratedGunPose(this.person,this)||undefined,preserveHands:this.seated?.keepHands||undefined,handGrip:automaticHands(this.person)?this.handGrip:undefined,seatExit:this.seatExit?this.figure.worldToLocal(this.seatExit.clone()).toArray():undefined,kind:'pose-lab',version:1,feet:this.physics?this.figure.worldToLocal(this.physics.feet.clone()).toArray():undefined,bones:this.pairs.map(([,b])=>({name:b.name,p:b.position.toArray(),q:b.quaternion.toArray(),s:b.scale.toArray()})),model:{p:model.position.toArray(),q:model.quaternion.toArray(),s:model.scale.toArray()}};
+  this.person.motionPose={tieAngles:this.figure.userData.tieMotion?.state(),armAxes:this.person.model==='maleA'?1:undefined,foldPhase:this.figure.userData.foldPhase,gunCarry:useCalibratedGunPose(this.person,this)||undefined,preserveHands:this.seated?.keepHands||undefined,handGrip:automaticHands(this.person)?this.handGrip:undefined,seatExit:this.seatExit?this.figure.worldToLocal(this.seatExit.clone()).toArray():undefined,kind:'pose-lab',version:1,feet:this.physics?this.figure.worldToLocal(this.physics.feet.clone()).toArray():undefined,bones:this.pairs.map(([source,b])=>({name:b.name,p:source.position.toArray(),q:b.quaternion.toArray(),s:source.scale.toArray()})),model:{p:model.position.toArray(),q:model.quaternion.toArray(),s:model.scale.toArray()}};
   // Leave the rendered bones untouched. detach() would restore the pre-movement pose.
   this.controller.rig=null;
  }

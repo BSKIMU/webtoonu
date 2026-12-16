@@ -6,7 +6,8 @@ const vector=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
 export function prepareImportedBackground(object,asset){
  let preset=null;object.traverse(o=>{if(o.userData.scrollPreset)preset=o.userData.scrollPreset;});
  const bounds=new T.Box3().setFromObject(object),size=bounds.getSize(new T.Vector3()),center=vector(preset?.normalizationCenter)?new T.Vector3(...preset.normalizationCenter):bounds.getCenter(new T.Vector3());
- const scale=asset.scale||Math.min(1,18/Math.max(size.x,size.z,size.y));
+ // Explicit metre-scale exports retain usable door clearances in long interiors.
+ const scale=asset.scale||(preset?.unit==='metre'?1:Math.min(1,18/Math.max(size.x,size.z,size.y)));
  const explicitFloor=Number.isFinite(preset?.floorY),surface=!explicitFloor&&asset.groundMode==='auto'?findGroundSurface(object):null;
  const floor=explicitFloor?preset.floorY:surface??bounds.min.y;
  const wrapper=new T.Group();wrapper.name=asset.name;wrapper.userData.scrollImportRoot=true;object.userData.scrollSourceRoot=true;wrapper.add(object);wrapper.scale.setScalar(scale);wrapper.position.set(-center.x*scale,-floor*scale,-center.z*scale);
