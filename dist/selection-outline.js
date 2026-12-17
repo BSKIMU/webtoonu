@@ -37,6 +37,28 @@ export class SelectionOutline{
   this.ink.uniforms.radius.value=width;
   this.draw(chosen,this.ink,color,true);
  }
+ paintBackground(){
+  const e=this.e;
+  if(!e.state?.asset||e.state.asset==='empty'||e.state.backgroundInk===false)return;
+  this.normal??=new T.MeshNormalMaterial({side:T.DoubleSide});
+  this.edges??=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
+   uniforms:T.UniformsUtils.clone(this.material.uniforms),vertexShader:this.material.vertexShader,
+   fragmentShader:`
+    uniform sampler2D mask;uniform vec2 texel;uniform vec3 color;varying vec2 uvMask;
+    vec3 delta(vec2 d){return abs(texture2D(mask,uvMask+d).rgb-texture2D(mask,uvMask-d).rgb);}
+    void main(){
+     vec3 edge=max(delta(vec2(texel.x,0.)),delta(vec2(0.,texel.y)));
+     float strength=max(edge.r,max(edge.g,edge.b));
+     gl_FragColor=vec4(color,.78*smoothstep(.21,.31,strength));
+    }`
+  });
+  const chosen=new Map();
+  e.environment.traverseVisible(o=>{
+   if(o.isMesh&&[].concat(o.material).some(m=>!m.transparent||m.opacity>=.5))chosen.set(o,this.normal);
+  });
+  if(chosen.size)this.draw(chosen,this.edges,'#000000');
+ }
  draw(chosen,shader,color,ink=false){
   const e=this.e;
   const r=e.renderer,size=r.getDrawingBufferSize(new T.Vector2()),scale=ink?Math.min(1,4096/Math.max(size.x,size.y)):Math.min(.8,1400/Math.max(size.x,size.y)),w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
@@ -61,7 +83,7 @@ export class SelectionOutline{
     if(o.userData.poseMarker||o.userData.surfaceInk||o.userData.contiEdge||o.isLine||o.isSprite){visibility(o);return;}
     if(!o.isMesh||o.userData.contiEdge)return;const source=o.material;materials.push([o,source]);
     if(!chosen.has(o)&&[].concat(source).every(m=>m.transparent&&m.opacity<.5)){visibility(o);return;}
-    o.material=ink?(chosen.get(o)||this.black):chosen.has(o)?this.white:this.black;
+    o.material=chosen instanceof Map?(chosen.get(o)||this.black):chosen.has(o)?this.white:this.black;
    });
    e.scene.background=null;e.scene.environment=null;r.shadowMap.autoUpdate=false;r.autoClear=true;r.setClearColor(0,1);r.setRenderTarget(this.target);r.render(e.scene,e.camera);
    if(ink){

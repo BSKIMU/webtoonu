@@ -93,7 +93,8 @@ field(atmosphere,'유리 불투명도','glassOpacity','range',0,1,.01);const pre
   for(const [name,from,to] of [
    ['객실',[-2.64,1.47,13.52],[-6.27,1,12.1]],
    ['침대',[-3.30,1.45,13],[-6.72,1,11.73]],
-   ['욕실',[-2.18,1.45,11.73],[-2.43,.95,9.48]]
+   ['욕실',[-2.18,1.45,11.73],[-2.43,.95,9.48]],
+   ['복도',[0,1.55,14.9],[0,1.42,2]]
   ]){
    const button=document.createElement('button');button.textContent=name;
    button.onclick=()=>{

@@ -66,8 +66,10 @@ export function setupPageLayerPanel({appearanceStatus,getProject,selectedCut,sel
   for(const key of [...s.order].reverse()){
    const entry=list.find(e=>e.key===key);if(!entry)continue;
    const {model}=entry,row=document.createElement('div');row.className='paint-layer page-stack-row'+(selectedKey===key?' selected':'');row.dataset.stackKey=key;row.tabIndex=0;
-   const eye=document.createElement('input');eye.type='checkbox';eye.checked=key==='rough'?s.base.roughVisible!==false:key==='guides'?s.base.pageGuidesVisible!==false:model.visible!==false;eye.setAttribute('aria-label',entry.name+' 표시');
-   eye.onchange=()=>{checkpoint();if(key==='rough')s.base.roughVisible=eye.checked;else if(key==='guides')s.base.pageGuidesVisible=eye.checked;else model.visible=eye.checked;refresh();};
+   const visible=key==='rough'?s.base.roughVisible!==false:key==='guides'?s.base.pageGuidesVisible!==false:model.visible!==false;
+   const eye=document.createElement('button');eye.className='rough-eye';eye.innerHTML=eyeIcon(visible);
+   eye.setAttribute('aria-pressed',String(visible));eye.setAttribute('aria-label',entry.name+' 표시');
+   eye.onclick=()=>{checkpoint();if(key==='rough')s.base.roughVisible=!visible;else if(key==='guides')s.base.pageGuidesVisible=!visible;else model.visible=!visible;refresh();};
    const name=document.createElement('button');name.className='layer-name';const updateMeta=layerCaption(name,model,entry.name);name.title=entry.cut&&!entry.cut.pageBase?entry.cut.name+' · 드래그 또는 Alt+↑/↓로 페이지 순서 변경':'드래그 또는 Alt+↑/↓로 페이지 순서 변경';name.onclick=()=>selectEntry(entry);
    if(entry.cut){
 

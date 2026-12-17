@@ -61,7 +61,9 @@ export function setupDrawing({getSelectedCut,getProject,getTool,setTool,checkpoi
  try{presets.push(...JSON.parse(localStorage.getItem('scroll-brushes')||'[]').filter(p=>p.name&&Number.isFinite(p.size)));}catch{}
  for(let i=4;i<presets.length;i++)$('brushPreset').add(new Option(presets[i].name,String(i)));
  let details;const settings=(c)=>({brushSettings:details?.read(),antialias:$('penAntialias')?.value||'middle',brush:getTool()==='airbrush'?'airbrush':presets[+$('brushPreset').value]?.brush,size:clamp(+$('penSize').value||5,.7,2000)*(c?1000/((getProject().width+getProject().bleed)*c.width/100):1),color:$('penColor').value,opacity:+$('brushOpacity').value,hardness:+$('brushHardness').value,pressure:$('brushPressure').checked,smoothing:+$('brushSmoothing').value});
- function preview(){const c=$('brushPreview'),cx=c.getContext('2d');cx.clearRect(0,0,c.width,c.height);const s=settings();$('brushSizeValue').textContent=s.size+' px';s.size=(1+36*Math.log1p(s.size)/Math.log(2001))*1000/c.width;s.erase=false;s.color='#ffffff';s.curve=true;s.points=Array.from({length:70},(_,i)=>[.05+i*.013,.5+Math.sin(i*.09)*.19,.5+Math.sin(i/70*Math.PI)*.5]);paintStrokes(cx,[s],c.width,c.height);$('opacityValue').textContent=s.opacity+'%';$('smoothingValue').textContent=s.smoothing;$('hardnessValue').textContent=s.hardness+'%';}
+ function preview(){
+  for(const b of icons.children)b.setAttribute('aria-pressed',String(b.dataset.level===levels.value));
+  const c=$('brushPreview'),cx=c.getContext('2d');cx.clearRect(0,0,c.width,c.height);const s=settings();$('brushSizeValue').textContent=s.size+' px';s.size=(1+36*Math.log1p(s.size)/Math.log(2001))*1000/c.width;s.erase=false;s.color='#ffffff';s.curve=true;s.points=Array.from({length:70},(_,i)=>[.05+i*.013,.5+Math.sin(i*.09)*.19,.5+Math.sin(i/70*Math.PI)*.5]);paintStrokes(cx,[s],c.width,c.height);$('opacityValue').textContent=s.opacity+'%';$('smoothingValue').textContent=s.smoothing;$('hardnessValue').textContent=s.hardness+'%';}
  setupBrushSwitching({presets,getTool,setTool,preview});
  for(const id of ['penSize','penColor','brushOpacity','brushHardness','brushPressure','brushSmoothing'])$(id).addEventListener('input',preview);
  for(const color of ['#222833','#ffffff','#e34742','#ec9850','#e6d856','#66b779','#489acb','#6f60ad','#d88cba','#8b6255','#a0a6a6','#000000']){const b=document.createElement('button');b.style.background=color;b.title=color;b.setAttribute('aria-label',color+' 색상');b.onclick=()=>{$('penColor').value=color;$('penColor').dispatchEvent(new Event('input'));preview();};pane.querySelector('.swatches').append(b);}
@@ -138,7 +140,22 @@ export function setupDrawing({getSelectedCut,getProject,getTool,setTool,checkpoi
  for(const child of [...pane.children])if(!basic.has(child))advanced.append(child);
  $('brushPreview').after($('penFields'));pane.append(advanced);
  const pressure=$('brushPressure').closest('label');advanced.prepend(pressure);
- const aa=document.createElement('label');aa.className='pen-antialias';aa.innerHTML='<span>안티에일리어싱</span><select id="penAntialias" aria-label="펜 안티에일리어싱"><option value="none">없음</option><option value="weak">약</option><option value="middle" selected>중</option><option value="strong">강</option></select>';$('brushSmoothing').closest('label').after(aa);
+ const aa=document.createElement('div');aa.className='pen-antialias';aa.innerHTML='<span>안티에일리어싱</span><select hidden id="penAntialias" aria-label="펜 안티에일리어싱"><option value="none">없음</option><option value="weak">약</option><option value="middle" selected>중</option><option value="strong">강</option></select>';$('brushSmoothing').closest('label').after(aa);
+ const levels=$('penAntialias');
+ const icons=document.createElement('div');icons.setAttribute('role','group');icons.setAttribute('aria-label','펜 안티에일리어싱');aa.append(icons);
+ for(const [i,option] of [...levels.options].entries()){
+  const button=document.createElement('button');button.type='button';button.title='안티에일리어싱 · '+option.text;
+  button.setAttribute('aria-label',button.title);button.dataset.level=option.value;
+  const size=[9,12,18,32][i],canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const distance=Math.hypot(x+.5-size/2,y+.5-size/2);
+   ctx.globalAlpha=Math.min(1,Math.max(0,(size*.418-distance)/[.01,.8,1.6,5][i]+.5));
+   ctx.fillRect(x,y,1,1);
+  }
+  button.append(canvas);icons.append(button);
+  button.onclick=()=>{levels.value=option.value;levels.dispatchEvent(new Event('change',{bubbles:true}));};
+ }
  try{$('penAntialias').value=localStorage.getItem('scroll-pen-antialias')||'middle';}catch{}
  $('penAntialias').onchange=()=>{try{localStorage.setItem('scroll-pen-antialias',$('penAntialias').value);}catch{}preview();};
 

@@ -30,7 +30,11 @@ export class ScenePreview{
   const refresh=!light||time-(this.lastShadowTime??-Infinity)>=100||!e.sun.shadow.map,auto=r.shadowMap.autoUpdate;
   if(refresh)this.lastShadowTime=light?time:null;
   r.shadowMap.autoUpdate=refresh;
-  try{paintWithOverlays(e,()=>{this.shading.paint({interactive:light});this.outline.paint();});}
+  try{paintWithOverlays(e,()=>{
+   this.shading.paint({interactive:light});
+   if(this.shading.mode!=='solid')this.outline.paintBackground();
+   this.outline.paint();
+  });}
   finally{r.shadowMap.autoUpdate=auto;}
  }
  draw(time){

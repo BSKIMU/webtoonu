@@ -13,7 +13,7 @@ export function setupSceneWorkspace({ensureOpen,flush,resize,toast}){
  nav.innerHTML='<button type="button" id="canvasWorkspace" aria-pressed="true">캔버스</button><button type="button" id="sceneWorkspace" aria-pressed="false">3D 작업</button>';
  document.querySelector('.command-bar').append(nav);
  const fullButton=nav.querySelector('#sceneWorkspace'),splitButton=document.getElementById('dockToggle');
- if(splitButton){splitButton.replaceWith(fullButton);nav.append(splitButton);splitButton.title='3D 창 · 캔버스와 나란히';}
+ if(splitButton){splitButton.title='3D 창 · 캔버스와 나란히';}
  const toggle=document.createElement('button');toggle.id='maximizeScene';head.querySelector('.dock-actions').prepend(toggle);
  const overlay=document.createElement('div');overlay.id='sceneDockDrop';overlay.hidden=true;document.body.append(overlay);
  let maximized=false,drag=null,pending=0,hover=false;

@@ -1,5 +1,5 @@
 import {normalEdges} from './lineart.js?v=20261027-studio4';
-import {Color,MeshNormalMaterial} from 'three';
+import {Color,DoubleSide,MeshNormalMaterial} from 'three';
 import {setShadowQuality} from './lighting-rig.js?v=20261030-movement1';
 
 // Keep the complete environment depth from the background pass. Clear only its
@@ -37,7 +37,7 @@ export function captureSceneLayers(editor, consume){
 // without rebuilding EdgesGeometry for every live camera change.
 function captureInk(editor,consume){
  const {renderer,scene,camera,environment}=editor,old=scene.overrideMaterial,hidden=[];
- const normal=editor.inkMaterial??=new MeshNormalMaterial();
+ const normal=editor.inkMaterial??=new MeshNormalMaterial({side:DoubleSide});
  const cv=editor.inkCanvas??=document.createElement('canvas');
  const {width:w,height:h}=renderer.domElement;
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}

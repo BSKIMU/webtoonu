@@ -4,7 +4,7 @@
 #workflow #allTools{font-weight:400;background:transparent;border-color:transparent;box-shadow:none;color:#415c70}
 #workflow #allTools:hover{background:#e4eef6}
 .command-bar:has(#workflow){overflow-x:auto;scrollbar-width:thin}
-body[data-stage] :is(.file-commands>:not(#projectSave),.zoom>:not(#zoomOut,#zoomLabel,#zoomIn,#fitSelectedCut,#readBtn),.editor-workspaces,#currentToolName,.sidebar-quick-actions,#frameScene,#quickPencil,#quickErase,#workNav){display:none!important}
+body[data-stage] :is(.file-commands>:not(#projectSave),.zoom>:not(#zoomOut,#zoomLabel,#zoomIn,#dockToggle,#readBtn),.editor-workspaces,#currentToolName,.sidebar-quick-actions,#frameScene,#quickPencil,#quickErase,#workNav){display:none!important}
 body[data-stage] #toolPalette [data-tool-order]:where(:not([data-tool-order=pan],[data-tool-order=select])){display:none!important}
 body[data-stage=scene] #toolPalette button[data-tool-order=scene-cut]{display:flex!important}
 body:not([data-stage=scene]) #toolPalette #createSceneCut{display:none!important}
@@ -23,7 +23,6 @@ body[data-stage]:not([data-stage=scene]) #workStrip>button{display:none!importan
 }
 @media(max-width:1100px){
  #workflow button{padding:0 5px}
- body[data-stage] .zoom #fitSelectedCut{display:none!important}
 }
 #scrollSplit output{display:block;margin:8px 0}
 .scroll-split-guide{position:absolute;inset:0;z-index:350;cursor:row-resize;touch-action:none;background:linear-gradient(to bottom,#147ddb20 var(--split),#00a58324 var(--split))}
@@ -87,16 +86,16 @@ body.side-inspector #sceneDialog .scene-layout>.scene-controls{
 }
 body.side-inspector #sceneDialog .pose-library-toggle{grid-column:3}
 body.side-inspector #sceneDialog .pose-library{grid-column:4}
-body.side-inspector #sceneDialog .scene-tabs{
+body #sceneDialog .scene-tabs{
  display:flex!important;flex-flow:column nowrap!important;align-items:center;justify-content:flex-start;
  position:static!important;gap:2px;padding:3px 0!important;height:100%;overflow:auto;scrollbar-width:thin
 }
-body.side-inspector #sceneDialog .scene-tabs button{
+body #sceneDialog .scene-tabs button{
  display:grid!important;place-items:center;flex:none!important;width:28px!important;min-width:0!important;
  height:28px!important;padding:0!important;font-size:0!important;line-height:0
 }
-body.side-inspector #sceneDialog .scene-tabs button span{display:none!important}
-body.side-inspector #sceneDialog .scene-tabs button svg{margin:0!important;width:17px;height:17px}
+body #sceneDialog .scene-tabs button span{display:none!important}
+body #sceneDialog .scene-tabs button svg{margin:0!important;width:17px;height:17px}
 .side-inspector #rightPaletteDock.show-properties #layerPanel>.palette-body{visibility:hidden}
 #rightPaletteDock #sideProperties:not([hidden]){display:block;position:absolute;left:4px;right:0;bottom:0;z-index:8;overflow:auto;padding:8px;background:#d8e2e9;width:auto;height:auto;max-height:none}
 #sideProperties .scene-property-group[hidden]{display:none!important}
@@ -354,3 +353,17 @@ body.studio-ui #artTransformBar.editing-selection button:not([hidden]){min-heigh
 body.studio-ui #layerPanel .paint-layer>button.rough-eye{grid-column:1!important;grid-row:1!important;padding:0!important}
 body.studio-ui #sceneView .camera-nav-rail :is(#cameraWalk,#cameraLock) svg{fill:none!important;stroke:currentColor!important;width:18px;height:18px}
 body.studio-ui #sceneView .camera-nav-rail :is(#cameraWalk,#cameraLock) svg *{fill:none!important;stroke:currentColor!important}
+
+body:not(.side-inspector) #sceneDialog .scene-layout>.scene-controls{
+ display:grid!important;grid-template-columns:32px minmax(0,1fr);align-content:start;align-items:start;container-type:size
+}
+body:not(.side-inspector) #sceneDialog .scene-controls>*{grid-column:2;min-width:0}
+body:not(.side-inspector) #sceneDialog .scene-controls>.scene-tabs{
+ grid-area:1/1;position:sticky!important;top:0;height:calc(100cqh - 6px);margin-bottom:calc(6px - 100cqh);z-index:2
+}
+body.studio-ui #drawingTools .pen-antialias[hidden],#penAntialias[hidden]{display:none!important}
+.pen-antialias [role=group]{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:1px}
+body.studio-ui .pen-antialias button{padding:0!important;min-width:0;display:grid;place-items:center;height:24px}
+.pen-antialias canvas{width:17px;height:17px;image-rendering:pixelated}
+body.studio-ui #drawingTools .pen-antialias button[aria-pressed=true]{background:#37627f!important}
+.pen-antialias [aria-pressed=true] canvas{filter:invert(1)}
