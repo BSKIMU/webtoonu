@@ -133,8 +133,8 @@ export class SceneEditor{
   if((this.state.asset!=='empty'&&this.state.backgroundInk===undefined)||resized||this.state.look?.skyPreset||!cut.background||(this.state.people.length&&!cut.guide))this.queueLive({initial:true});else{this.pending=false;this.previewDirty=false;}}
 
  updateOptions(){
-  const s=$('scenePreset'),builtins=[['school-corridor','학교 복도 · 창가'],['room','스튜디오'],['interaction-room','상호작용 연습실 · 문 / 의자 / 침대'],['stair-room','계단 연습실 · 손잡이'],['castle','성문 · 샘플'],['empty','빈 공간']].map(([id,name])=>({id,name}));
-  s.replaceChildren(...backgroundRows(builtins,this.assets()).map(a=>new Option(a.name,a.id)));
+  const s=$('scenePreset');
+  s.replaceChildren(...backgroundRows(this.assets()).map(a=>new Option(a.name,a.id)));
   s.value=this.state.asset;
  }
  async selectAsset(id){
