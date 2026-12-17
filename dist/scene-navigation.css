@@ -3,7 +3,7 @@
 .scene-selection-bar{position:absolute;bottom:10px;left:10px;z-index:6;display:flex;align-items:center;gap:8px;max-width:calc(100% - 70px);padding:6px 9px;border-radius:3px;background:#d6d6d6b8;color:#8b3330;font-size:11px;backdrop-filter:blur(6px);pointer-events:auto}
 .scene-selection-bar[hidden]{display:none}.scene-selection-bar output{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scene-dock .scene-selection-bar button{width:auto;flex-shrink:0;margin:0;padding:4px 7px;font-size:11px;min-height:24px}
 #cameraFly.active,#cameraWalk.active{background:#b8b8b8;color:#232323}
-.camera-nav-rail{position:absolute;right:10px;top:12px;z-index:8;display:flex;flex-direction:column;gap:6px}
+.camera-nav-rail{position:absolute;right:2px;top:calc(100% + 7px);z-index:8;display:flex;flex-direction:column;gap:6px}
 .camera-nav-rail>button{width:32px;height:32px;padding:6px;border:1px solid #9797972e;border-radius:50%;background:#edededa8;color:#232323;display:grid;place-items:center;backdrop-filter:blur(3px)}
 .camera-nav-rail>button:hover{background:#b4b4b4d9;border-color:#97979785}
 .camera-nav-rail>button:focus-visible{outline:2px solid #5b5b5b;outline-offset:2px}
@@ -56,7 +56,6 @@ body.studio-ui.scene-maximized #sceneDialog .scene-controls{grid-row:1/4}
 .scene-shading button{width:30px;height:29px;padding:5px;border:0;border-radius:0;background:transparent;color:#232323;display:grid;place-items:center}
 .scene-shading button:hover{background:#b8b8b899}.scene-shading button[aria-pressed=true]{background:#b8b8b8e0;color:#232323}
 .scene-shading svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
-.camera-nav-rail{top:50px}
 .cloud-options{padding:9px;background:#20202066;border:1px solid #5b5b5b42;border-radius:3px}.cloud-options[hidden]{display:none}
 .cloud-options output{display:block;font-size:10px;color:#494949;margin-top:7px;line-height:1.5}
 .scene-dock .sky-picker-trigger{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px;background:#ededed;border:1px solid #97979768;border-radius:3px}

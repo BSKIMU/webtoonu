@@ -313,3 +313,7 @@ body.studio-ui #sceneDialog .closet-colors label{display:flex;gap:3px;align-item
 body.studio-ui #sceneDialog .closet-colors input{width:26px;height:21px;padding:0;cursor:pointer}
 .wardrobe-panel[aria-busy=true] .closet-grid{opacity:.65;pointer-events:none}
 .wardrobe-panel small:empty{display:none}
+
+/* Let a finishing stroke reach the actual cut even when a page layer was active. */
+body.page-rough:is([data-workflow-stage="finish"],[data-stage="finish"]) #paper .panel-wrap:not(.page-base){pointer-events:auto}
+body.page-rough:is([data-workflow-stage="finish"],[data-stage="finish"]) #paper .page-base{z-index:19999999!important}

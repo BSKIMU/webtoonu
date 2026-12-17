@@ -11,6 +11,7 @@ import {fillReferenceLayers} from './coloring.js?v=20261028-guide3';
 import {drawAntialiased} from './pen-antialias.js?v=20261025-release1';
 import {curvePoints,shapeTools} from './shape-tools.js?v=20261025-release1';
 import {elementPoint} from './canvas-coordinates.js?v=20261025-release1';
+import {numberNewLayers} from './layer-names.js?v=20261025-release1';
 import {activePaint,layerVisible} from './layers.js?v=20261028-guide3';
 import {setupBrushStudio} from './brush-studio.js';
 import {setupDrawingAssist} from './drawing-assist.js?v=20261025-release1';
@@ -105,7 +106,17 @@ export function setupDrawing({getSelectedCut,getProject,getTool,setTool,checkpoi
  function outline(o,path){const cx=o.getContext('2d');cx.clearRect(0,0,o.width,o.height);if(!path.length)return;cx.strokeStyle='#5c9eff';cx.lineWidth=2*o.width/o.clientWidth;cx.setLineDash([6*o.width/o.clientWidth,4*o.width/o.clientWidth]);cx.beginPath();path.forEach(([x,y],i)=>i?cx.lineTo(x*o.width,y*o.height):cx.moveTo(x*o.width,y*o.height));cx.closePath();cx.stroke();}
  function bind(c,cv){let moving=null;art.bind(c,cv);let active=null,path=null,start=null,shape=null,pan=null,temp=null,ink=null,paintFrame=0,vectorErasing=false,sprayTimer=null;const pos=e=>{const p=elementPoint(cv,e);return [clamp(p[0],0,1),clamp(p[1],0,1),e.pointerType==='pen'&&$('brushPressure').checked?Math.max(.001,e.pressure):1,e.pointerType==='pen'?e.tiltX||0:0,e.pointerType==='pen'?e.tiltY||0:0,e.timeStamp];};
  const schedulePaint=()=>{if(!paintFrame)paintFrame=requestAnimationFrame(()=>{paintFrame=0;if(ink)ink.update();else drawCut(c,cv);});};
- cv.addEventListener('pointerdown',e=>{const tool=getTool();if(tool!=='pan'&&(!paintTools.includes(tool)||tool==='lasso'))return;e.preventDefault();if(tool!=='pan'&&c.pageId&&getSelectedCut()!==c){toast("선택한 컷 밖입니다. 위의 그리기 대상을 바꾸세요.");return;}select(c.id);cv.setPointerCapture(e.pointerId);start=pos(e);if(tool==='pan'){pan=[e.clientX,e.clientY,$('viewport').scrollLeft,$('viewport').scrollTop];return;}const layer=activePaint(c),folders=folderPath(getProject().pages?.find(pg=>pg.id===c.pageId),'paint:'+c.id+':'+layer?.id);if(document.getElementById('layerPanel')?.dataset.folder||folders.some(f=>f.locked||f.visible===false)){toast('표시된 잠금 해제 레이어를 폴더 안에서 선택하세요.');return;}if(!layer||layer.locked||!layerVisible(c,layer)){toast(!layer?'위에서 그릴 레이어를 선택하세요.':layer.locked?'레이어가 잠겼습니다. 자물쇠를 해제하세요.':'숨긴 레이어입니다. 눈 아이콘을 켜세요.');return;}if((layer.bitmap&&layer.type==='file')||layer.generated||layer.adjustment){if(!layer.editMask){toast('직접 그리려면 우클릭 → 래스터화하거나 레이어 마스크를 선택하세요.');return;}}if((e.ctrlKey||e.metaKey)&&brushTools.includes(tool)){
+ cv.addEventListener('pointerdown',e=>{const tool=getTool();if(tool!=='pan'&&(!paintTools.includes(tool)||tool==='lasso'))return;e.preventDefault();
+ // The hit canvas owns the first sample as well as the rest of this stroke.
+ if(tool!=='pan'&&c.pageId&&!c.pageBase&&c.activeLayer==='guide'){
+  if(!c.paintLayers.length){
+   delete c.paintLayers;
+   numberNewLayers(getProject(),c);
+  }
+  const ink=c.paintLayers.findLast(l=>!l.locked&&layerVisible(c,l));
+  if(ink)c.activeLayer=ink.id;
+ }
+ select(c.id);cv.setPointerCapture(e.pointerId);start=pos(e);if(tool==='pan'){pan=[e.clientX,e.clientY,$('viewport').scrollLeft,$('viewport').scrollTop];return;}const layer=activePaint(c),folders=folderPath(getProject().pages?.find(pg=>pg.id===c.pageId),'paint:'+c.id+':'+layer?.id);if(document.getElementById('layerPanel')?.dataset.folder||folders.some(f=>f.locked||f.visible===false)){toast('표시된 잠금 해제 레이어를 폴더 안에서 선택하세요.');return;}if(!layer||layer.locked||!layerVisible(c,layer)){toast(!layer?'위에서 그릴 레이어를 선택하세요.':layer.locked?'레이어가 잠겼습니다. 자물쇠를 해제하세요.':'숨긴 레이어입니다. 눈 아이콘을 켜세요.');return;}if((layer.bitmap&&layer.type==='file')||layer.generated||layer.adjustment){if(!layer.editMask){toast('직접 그리려면 우클릭 → 래스터화하거나 레이어 마스크를 선택하세요.');return;}}if((e.ctrlKey||e.metaKey)&&brushTools.includes(tool)){
   const w=(getProject().width+getProject().bleed)*c.width/100;
   const stroke=c.strokes.findLast(s=>(s.layerId||'rough')===layer.id&&!s.mask&&!s.erase&&!s.fillRuns&&s.points?.length&&vectorHit(s,start,6*w/cv.clientWidth,w,c.height));
   if(stroke)moving={id:e.pointerId,stroke,original:stroke.points,changed:false};

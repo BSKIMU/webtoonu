@@ -8,7 +8,7 @@ import {bodyKey} from './body-fit.js';
 const profiles={
  maleA:   {balance:true,height:1653.5,width:1,   ear:[74,1662.73,-50],bend:0,roundPad:2,round:56,classic:52.75,slim:53.1,pad:2.85},
  bodykun: {highTemple:true,height:1636,width:1.08,ear:[76,1657.85,28],bend:1,roundPad:2.2,round:138,classic:137.65,slim:137,pad:2.85},
- bodychan:{highTemple:true,height:1634,width:1.09,ear:[78,1642.1,24],bend:1,roundPad:3.3,round:127,classic:126.9,slim:123,pad:1.45},
+ bodychan:{highTemple:true,height:1634,width:1.09,ear:[78,1642.1,24],bend:1,roundPad:3.3,round:124.15,classic:126.9,slim:123,pad:1.45},
  mixamo:  {height:1630,width:1.23,ear:[88.4,1644,5],bend:2,roundPad:2.2,round:119,classic:117.6,slim:119,pad:1.8}
 };
 // Skull bounds above the ears in the normalized 1750 mm bind pose.

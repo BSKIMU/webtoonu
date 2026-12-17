@@ -22,9 +22,9 @@ export function expandSelectionMask(mask,rx,ry=rx){
 export const selectionIcons={
  clear:'M4 4h5m4 0h7v5m0 4v7h-5m-4 0H4v-7m0-4V4 M3 3l18 18',
  invert:'M3 3h18v18H3z M12 3v18 M12 3h9v18h-9',
- expand:'M8 8h8v8H8z M3 8V3h5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5',
+ expand:'M3 5V3h2m4 0h2m4 0h2m4 0v3M3 9v2m0 4v2m0 3v1h3m4 0h2M21 9v2M7 7h7v7H7zM18 14v8m-4-4h8',
  cut:'M8 9l12 12 M8 15L20 3 M3 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6 M3 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6 M13 12h7v7',
- transform:'M8 3H3v5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5 M4 4l6 6 M20 20l-6-6',
+ transform:'M4 9V4h5M4 4l16 16m0-5v5h-5M13 4h7v7M4 13v7h7',
  fill:'M3 12l9-9 9 9-9 9z M4 12h16 M8 3l6 6 M21 17s-3 3-1 5c3 1 3-2 1-5',
  apply:'M4 12l5 5L20 6',cancel:'M5 5l14 14 M19 5L5 19'
 };

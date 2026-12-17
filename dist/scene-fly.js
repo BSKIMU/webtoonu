@@ -11,7 +11,7 @@ export class SceneFly{
   const view=document.getElementById('sceneView'),surface=editor.renderer.domElement;
   this.surface=surface;this.view=view;
   const lookSurface=document.createElement('div');lookSurface.className='fly-look-surface';lookSurface.hidden=true;lookSurface.setAttribute('aria-label','좌클릭 시점 조작 화면');view.append(lookSurface);this.lookSurface=lookSurface;this.mouseLook=cameraPointer(lookSurface,()=>this.endLookDrag());
-  const rail=document.createElement('div');rail.className='camera-nav-rail';rail.setAttribute('role','group');rail.setAttribute('aria-label','카메라 이동');view.append(rail);
+  const rail=document.createElement('div');rail.className='camera-nav-rail';rail.setAttribute('role','group');rail.setAttribute('aria-label','카메라 이동');view.querySelector('.viewport-actions').append(rail);
   const button=document.createElement('button');button.id='cameraFly';button.title='자유 이동 · Fly (Shift + `)';button.setAttribute('aria-label','자유 이동 · Fly');button.setAttribute('aria-pressed','false');
   button.innerHTML=pixelIcon('feather');rail.append(button);this.button=button;
   const walk=document.createElement('button');walk.id='cameraWalk';walk.title='사람 시점 · 지면 보행 (WASD / Space 점프 / Shift 숙이기)';walk.setAttribute('aria-label','사람 시점 · 지면 보행');walk.setAttribute('aria-pressed','false');
