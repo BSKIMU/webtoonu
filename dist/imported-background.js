@@ -5,6 +5,8 @@ const vector=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
 // Preset coordinates are in source world metres, independent of GLB quantization.
 export function prepareImportedBackground(object,asset){
  let preset=null;object.traverse(o=>{if(o.userData.scrollPreset)preset=o.userData.scrollPreset;});
+ // The school GLB's walkthrough starts at the stairs. Frame classroom 2-5 on Fit.
+ if(asset.id==='local-miyaso-school')preset={...preset,camera:[-1.1,1.55,3.72],target:[-4.1,1.25,-2.6],fov:58};
  const bounds=new T.Box3().setFromObject(object),size=bounds.getSize(new T.Vector3()),center=vector(preset?.normalizationCenter)?new T.Vector3(...preset.normalizationCenter):bounds.getCenter(new T.Vector3());
  // Explicit metre-scale exports retain usable door clearances in long interiors.
  const scale=asset.scale||(preset?.unit==='metre'?1:Math.min(1,18/Math.max(size.x,size.z,size.y)));
