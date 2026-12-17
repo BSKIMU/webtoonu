@@ -16,7 +16,13 @@ for(const source of tracked){
 for(const entry of readdirSync(output,{withFileTypes:true,recursive:true})){
  if(!entry.isFile()||!['.html','.css','.js'].includes(extname(entry.name)))continue;
  const file=join(entry.parentPath,entry.name),text=readFileSync(file,'utf8');
- writeFileSync(file,text.replace(/\?v=[\w.-]+/g,`?v=gh-${commit}`));
+ const version=`?v=gh-${commit}`;
+ let source=text.replace(/\?v=[\w.-]+/g,version);
+ // Keep unversioned app imports and styles in the same release as boot.js.
+ if(entry.parentPath===output){
+  source=source.replace(/((?:\bfrom\s*|\bimport\s*\(?\s*|\b(?:href|src)=)["'](?:\.\/)?[\w.-]+\.(?:css|js))(?=["'])/g,'$1'+version);
+ }
+ writeFileSync(file,source);
 }
 writeFileSync(join(output,'.nojekyll'),'');
 const files={};

@@ -1,14 +1,14 @@
 import {setupAppearance} from './appearance.js';
 const $=id=>document.getElementById(id);
 
-export function setupWorkflow({setTool,getTool,selectedCut,splitScroll,hideDock,sceneWorkspace,openScene,flush,layout,toast}){
+export function setupWorkflow({setTool,getTool,selectedCut,startSceneCut,splitScroll,hideDock,sceneWorkspace,openScene,flush,layout,toast}){
  const body=document.body,dock=$('sceneDialog'),nav=document.createElement('nav');
  nav.id='workflow';
  const create=document.createElement('button');
  create.type='button';create.id='createSceneCut';create.dataset.toolOrder='scene-cut';
  create.title='3D 컷 생성';create.setAttribute('aria-label',create.title);
  create.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M10 2 2 6.5v9L10 20l8-4.5v-9ZM2 6.5l8 4.5 8-4.5M10 11v9"/><path stroke="var(--panel,#d6e1e8)" stroke-width="5" d="M18 13v10m-5-5h10"/><path stroke-width="2" d="M18 13v10m-5-5h10"/></svg>';
- create.onclick=()=>{if(dock.hidden)return;flush();setTool('select');$('addCut').click();};
+ create.onclick=()=>{if(dock.hidden)return;flush();if(!body.classList.contains('page-mode'))return $('addCut').click();sceneWorkspace.restore();startSceneCut();};
  $('toolPalette').append(create);
  nav.setAttribute('aria-label','작업 단계');
  const stages={rough:'러프 스케치',cuts:'컷 나누기',scene:'3D 배치',finish:'작화'};
@@ -18,6 +18,8 @@ export function setupWorkflow({setTool,getTool,selectedCut,splitScroll,hideDock,
  function show(next){
   if(next!==stage)cancel();
   stage=next;
+  body.dataset.workflowStage=stage;
+  document.dispatchEvent(new Event('workflow-change'));
   if(full)delete body.dataset.stage;
   else body.dataset.stage=stage;
   for(const button of nav.querySelectorAll('[data-step]')){
@@ -41,6 +43,11 @@ export function setupWorkflow({setTool,getTool,selectedCut,splitScroll,hideDock,
   }
   if(!dock.hidden){flush();hideDock();}
   show(next);
+  if(next==='rough'&&body.classList.contains('page-mode')){$('pageSketch').click();return;}
+  if(next==='finish'&&selectedCut()?.pageBase){
+   const c=selectedCut(),ink=c.paintLayers.find(l=>!c.roughLayerIds?.includes(l.id)&&!l.locked&&l.visible!==false);
+   if(ink)c.activeLayer=ink.id;
+  }
   setTool(last[next]);
   if(next==='cuts'&&selectedCut()?.pageBase&&!document.querySelector('#paper .panel-wrap:not(.page-base)'))$('quickRect').click();
  }

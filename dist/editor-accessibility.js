@@ -9,7 +9,11 @@ export function setupEditorAccessibility({setTool}){
  const palette=$('toolPalette'),color=$('penColor');if(!palette||!color)return;
  const wand=document.createElement('button');wand.type='button';wand.dataset.toolOrder='wand';wand.title='마법봉 · 자동 선택';wand.setAttribute('aria-label',wand.title);wand.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 20 12-12 3 3L7 23zM13 11l3 3M5 3v6M2 6h6M19 1v5M16.5 3.5h5M21 17v4M19 19h4"/></svg>';wand.onclick=()=>{setTool('lasso');$('lassoMode').value='select';$('lassoPath').value='wand';$('lassoPath').dispatchEvent(new Event('change'));};palette.append(wand);setupToolPaletteDock(palette);
  const colors=document.createElement('div');colors.className='tool-color-swatches';let foreground=color.value,background='#ffffff',selected='foreground';
- for(const [mode,label]of [['foreground','전경색'],['background','배경색'],['transparent','투명색']]){const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.dataset.colorMode=mode;b.onclick=()=>choose(mode);colors.append(b);}palette.append(colors);
+ for(const [mode,label]of [['foreground','전경색'],['background','배경색'],['transparent','투명색']]){const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.dataset.colorMode=mode;b.onclick=()=>{
+   const previous=selected;
+   choose(mode);
+   if(mode!=='transparent')color.dispatchEvent(new CustomEvent('pick-swatch',{detail:{label,cancel:()=>choose(previous)}}));
+  };colors.append(b);}palette.append(colors);
  function sync(){for(const b of colors.children){b.style.backgroundColor=b.dataset.colorMode==='foreground'?foreground:b.dataset.colorMode==='background'?background:'';b.setAttribute('aria-pressed',String(b.dataset.colorMode===selected));}}
  function choose(mode){selected=mode;document.body.dataset.paintTransparent=String(mode==='transparent');if(mode!=='transparent'){color.value=mode==='foreground'?foreground:background;color.dispatchEvent(new Event('input',{bubbles:true}));}sync();}
  color.addEventListener('input',()=>{if(selected==='background')background=color.value;else if(selected==='foreground')foreground=color.value;sync();});sync();

@@ -313,6 +313,24 @@ body.studio-ui #sceneDialog .closet-colors label{display:flex;gap:3px;align-item
 body.studio-ui #sceneDialog .closet-colors input{width:26px;height:21px;padding:0;cursor:pointer}
 .wardrobe-panel[aria-busy=true] .closet-grid{opacity:.65;pointer-events:none}
 .wardrobe-panel small:empty{display:none}
+/* The properties dock can be only 140px wide after reparenting. */
+body.studio-ui :is(#sideProperties,#sceneDialog) .scene-property-group.wardrobe-panel:not([hidden]){
+ display:block!important; min-width:0; width:100%; box-sizing:border-box;
+ .closet-heading,.closet-choices,.closet-colors{display:flex!important;flex-wrap:wrap;gap:4px}
+ .closet-heading b,.closet-heading span{white-space:nowrap}
+ .closet-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr))!important;gap:0}
+ .closet-grid button[hidden]{display:none!important}
+ .closet-grid button:not([hidden]){
+  display:grid!important;grid-template-columns:34px minmax(0,1fr);grid-template-rows:44px;gap:4px;align-items:center;justify-items:start;
+  padding:1px 3px!important;width:100%;height:auto!important;min-width:0;box-shadow:none;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent);
+ }
+ .closet-grid button[aria-pressed=true]{box-shadow:inset 3px 0 currentColor}
+ .closet-grid img{display:block!important;width:34px;height:42px;object-fit:contain}
+ .closet-grid span{word-break:keep-all;line-height:1.25;text-align:left;font-size:11px}
+ .closet-choices button{flex:1 1 auto;white-space:nowrap}
+ .closet-colors label{display:flex!important;align-items:center;gap:3px;width:auto;margin:0}
+ .closet-colors input[type=color]{width:24px!important;height:20px;padding:0}
+}
 
 /* Let a finishing stroke reach the actual cut even when a page layer was active. */
 body.page-rough:is([data-workflow-stage="finish"],[data-stage="finish"]) #paper .panel-wrap:not(.page-base){pointer-events:auto}

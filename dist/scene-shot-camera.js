@@ -9,9 +9,9 @@ export class SceneShotCamera{
  constructor(e){
   this.e=e;this.active=false;this.updating=false;
   const rail=document.querySelector('.camera-nav-rail'),view=document.getElementById('sceneView');
-  const movement=document.createElement('button');movement.id='cameraMovement';movement.title='인물 움직임 · WASD';movement.setAttribute('aria-label','인물 움직임');movement.innerHTML=pixelIcon('run');rail.append(movement);
+  const movement=document.createElement('button');movement.id='cameraMovement';movement.title='인물 움직임 · WASD';movement.setAttribute('aria-label','인물 움직임');movement.innerHTML=pixelIcon('run');
   const lock=document.createElement('button');lock.id='cameraLock';lock.title='카메라 고정 · WASD로 인물만 이동';lock.setAttribute('aria-label','카메라 고정');
-  lock.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V6h3l2-3h6l2 3h4v4M3 17h6"/><circle cx="10" cy="11" r="3"/><rect x="13" y="14" width="9" height="8" rx="1"/><path d="M15 14v-2a2.5 2.5 0 0 1 5 0v2M17.5 17v2"/></svg>';
+  lock.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>';
   rail.append(lock);
   lock.onclick=()=>{
    if(!e.state)return;
@@ -42,7 +42,7 @@ export class SceneShotCamera{
   };
   shot.onclick=()=>button.click();
   apply.onclick=()=>this.commit();
-  view.append(strip,panel);
+  panel.querySelector('.shot-actions').after(strip);view.append(panel);
   const guide=document.createElement('button');
   guide.textContent='수직·소실 가이드';
   guide.setAttribute('aria-pressed','false');

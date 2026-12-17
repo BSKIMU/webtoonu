@@ -34,7 +34,7 @@ export function validateFrameGeometry(c){
 export function drawGuideImage(ctx,image,c,w,h,pageWidth){const r=guideRect(c,pageWidth),scale=w/(pageWidth*c.width/100),iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
  // A copied camera image fills a new cut without stretching. Explicit guide
  // rectangles still preserve the physical projection through later mask edits.
- if(!c.guideLayout&&iw&&ih){const k=Math.max(r.w/iw,r.h/ih),sw=r.w/k,sh=r.h/k;ctx.drawImage(image,(iw-sw)/2,(ih-sh)/2,sw,sh,r.x*scale,r.y*scale,r.w*scale,r.h*scale);}else ctx.drawImage(image,r.x*scale,r.y*scale,r.w*scale,r.h*scale);}
+ if(iw&&ih&&(!c.guideLayout||Math.abs(iw*r.h-ih*r.w)>Math.max(r.w,r.h))){const k=Math.max(r.w/iw,r.h/ih),sw=r.w/k,sh=r.h/k;ctx.drawImage(image,(iw-sw)/2,(ih-sh)/2,sw,sh,r.x*scale,r.y*scale,r.w*scale,r.h*scale);}else ctx.drawImage(image,r.x*scale,r.y*scale,r.w*scale,r.h*scale);}
 
 // Frame edits change the mask. Artwork keeps its physical size, and a move carries
 // it with the frame. Source pixels remain available when the mask grows again.

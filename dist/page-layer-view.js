@@ -14,13 +14,16 @@ export function setupGuidePreview(box){
  box.querySelector('.sectionhead').after(option);
  check.onchange=()=>{try{localStorage.setItem(dimKey,check.checked?'on':'off');}catch{}document.dispatchEvent(new Event('tool-change'));};
  document.addEventListener('tool-change',queuePageComposite);
+ document.addEventListener('workflow-change',queuePageComposite);
 }
 export function guidePreviewScale(){
  return document.getElementById('dimWhileDrawing')?.checked&&paintTools.includes(document.body.dataset.tool)?0.35:1;
 }
 function screenLayer(cv,scale){
  const l=cv.layerDescriptor;
- if(!l||!['guideScene','background','guide'].includes(l.id))return l;
+ if(!l)return l;
+ if(cv.dataset.rough==='true')scale=['cuts','scene','finish'].includes(document.body.dataset.workflowStage) ? .25 : 1;
+ else if(!['guideScene','background','guide'].includes(l.id))return l;
  const opacity=(l.opacity??1)*scale;
  cv.style.opacity=String(l.hidden?0:opacity);
  return {...l,opacity};
@@ -36,6 +39,7 @@ export function presentPageLayers(project,c,target,layers){
  target.style.opacity='0';
  for(const layer of layers){
   const cv=layer.canvas;cv.className='page-render-layer';cv.dataset.cut=c.id;cv.dataset.layer=layer.id;cv.dataset.blend=canvasBlend(layer.blendMode);cv.dataset.rank=String(pageLayerRank(stack,c,layer));cv.setAttribute('aria-hidden','true');
+  if(c.pageBase&&c.roughLayerIds?.includes(layer.id))cv.dataset.rough='true';
   cv.layerDescriptor={...layer,canvas:cv};
   Object.assign(cv.style,{position:'absolute',left:wrap.style.left,top:wrap.style.top,width:wrap.style.width,height:wrap.style.height,pointerEvents:'none',mixBlendMode:layer.blendMode||'normal',zIndex:cv.dataset.rank,opacity:String(layer.hidden?0:layer.opacity??1)});
   paper.append(cv);

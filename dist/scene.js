@@ -93,6 +93,10 @@ export class SceneEditor{
   $('fov').oninput=e=>{if(this.shot?.active){this.shot.inputs.fov.value=e.target.value;this.shot.inputs.fov.onchange();return;}delete this.state.focalLength;this.state.fov=+e.target.value;this.camera.fov=this.state.fov;this.camera.updateProjectionMatrix();this.lens?.sync();$('fovValue').textContent=this.state.fov+'°';this.queueLive();};
   $('gridToggle').onchange=e=>{this.state.grid=e.target.checked;this.grid.visible=e.target.checked;this.queueLive();};
   $('wireToggle').onchange=e=>{this.state.wire=e.target.checked;this.materialMode();};
+  const inkLabel=document.createElement('label');
+  inkLabel.innerHTML='<input id="backgroundInk" type="checkbox" checked> 배경 선화 레이어';
+  $('scenePreset').parentElement.after(inkLabel);
+  $('backgroundInk').onchange=ev=>{this.state.backgroundInk=ev.target.checked;this.queueLive();};
   $('scenePreset').onchange=e=>this.selectAsset(e.target.value).catch(err=>{$('liveStatus').textContent='배경 로드 실패: '+err.message;});
   document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{const type=b.dataset.camera;this.camera.position.set(0,type==='low'?.4:type==='high'?5:1.65,5);this.controls.target.set(0,1,0);this.storeCamera();});
   $('fitModel').onclick=()=>this.fit();$('captureScene').onclick=()=>this.apply();$('modelImport').onclick=()=>this.onImport();
@@ -121,7 +125,12 @@ export class SceneEditor{
  close(){this.libraryTabs?.closeAll();this.figurePicker.close();this.movement?.library.close({focus:false});this.props?.close({focus:false});this.flush();this.shot.reset();this.advanced.skyPicker.close();this.isOpen=false;this.skyDome.setTexture(null);this.scene.environment=null;this.advanced.skies.dispose();this.previewLoop?.stop();++this.openToken;++this.rebuildToken;this.advanced.reset();this.gizmo.objectTarget=null;this.clear(this.environment);for(const entry of this.cache.values())releaseObjects(entry.scene,{source:true});this.cache.clear();this.geometryBytes=0;}
  async open(cut,{transient=false}={}){this.libraryTabs?.closeAll();this.figurePicker.close();this.movement?.library.close({focus:false});this.props?.close({focus:false});this.flush();this.shot.reset();this.advanced.skyPicker.close();this.transient=transient;const token=++this.openToken;this.loading=true;this.controls.enableDamping=false;this.controls.update();this.controls.enableDamping=true;this.cut=cut;
   this.state=structuredClone(cut.scene||defaultScene());
-  this.index=restorePerson(cut,this.state);this.gizmo.personSelected=false;this.gizmo.objectTarget=null;this.movement?.reset();this.isOpen=true;this.camera.position.fromArray(this.state.camera);this.controls.target.fromArray(this.state.target);this.camera.fov=this.state.fov;this.camera.updateProjectionMatrix();this.grid.visible=this.state.grid;this.updateOptions();try{await Promise.all([this.buildEnvironment(),loadMannequin(this.state.people)]);if(token!==this.openToken)return;await this.advanced.skies.ready;if(token!==this.openToken)return;this.updatePeople();this.gizmo.setMode('translate');this.gizmo.setAxis(null);this.controls.update();this.resize();this.shot?.sync();this.lens?.sync();$('fov').value=this.state.fov;$('fovValue').textContent=this.state.fov+'°';$('gridToggle').checked=this.state.grid;$('wireToggle').checked=this.state.wire;}finally{if(token===this.openToken){this.loading=false;this.movement?.sceneReady();this.invalidate();}}if(this.state.look?.skyPreset||!cut.background||(this.state.people.length&&!cut.guide))this.queueLive({initial:true});else{this.pending=false;this.previewDirty=false;}}
+  $('backgroundInk').checked=this.state.backgroundInk!==false;
+  this.index=restorePerson(cut,this.state);this.gizmo.personSelected=false;this.gizmo.objectTarget=null;this.movement?.reset();this.isOpen=true;this.camera.position.fromArray(this.state.camera);this.controls.target.fromArray(this.state.target);this.camera.fov=this.state.fov;this.camera.updateProjectionMatrix();this.grid.visible=this.state.grid;this.updateOptions();try{await Promise.all([this.buildEnvironment(),loadMannequin(this.state.people)]);if(token!==this.openToken)return;await this.advanced.skies.ready;if(token!==this.openToken)return;this.updatePeople();this.gizmo.setMode('translate');this.gizmo.setAxis(null);this.controls.update();this.resize();this.shot?.sync();this.lens?.sync();$('fov').value=this.state.fov;$('fovValue').textContent=this.state.fov+'°';$('gridToggle').checked=this.state.grid;$('wireToggle').checked=this.state.wire;}finally{if(token===this.openToken){this.loading=false;this.movement?.sceneReady();this.invalidate();}}
+  // A resized mask still has the old raster until we render its new frustum.
+  const r=cut.guideLayout;
+  const resized=r&&(r.x!==0||r.y!==0||Math.abs(r.w-cut.pageWidth*cut.width/100)>.001||Math.abs(r.h-cut.height)>.001);
+  if((this.state.asset!=='empty'&&this.state.backgroundInk===undefined)||resized||this.state.look?.skyPreset||!cut.background||(this.state.people.length&&!cut.guide))this.queueLive({initial:true});else{this.pending=false;this.previewDirty=false;}}
 
  updateOptions(){
   const s=$('scenePreset'),builtins=[['school-corridor','학교 복도 · 창가'],['room','스튜디오'],['interaction-room','상호작용 연습실 · 문 / 의자 / 침대'],['stair-room','계단 연습실 · 손잡이'],['castle','성문 · 샘플'],['empty','빈 공간']].map(([id,name])=>({id,name}));
@@ -135,7 +144,7 @@ export class SceneEditor{
   try{
    await this.resolveAsset(id);if(token!==this.openToken)return;
    this.state.asset=id;this.state.backgroundLocked=true;this.updateOptions();await this.buildEnvironment();if(token!==this.openToken)return;
-   const gridKey=asset=>asset===hotelId?'gridBeforeHotel':asset==='local-miyaso-coffee-v4'?'gridBeforeCafe':null;
+   const gridKey=asset=>asset==='local-miyaso-office-r13'?'gridBeforeOffice':asset===hotelId?'gridBeforeHotel':asset==='local-miyaso-coffee-v4'?'gridBeforeCafe':null;
    const from=gridKey(previousProfile),to=gridKey(this.lightProfile);
    if(previous!==id&&(from||to)){
     if(from&&typeof this.state[from]==='boolean'){this.state.grid=this.state[from];delete this.state[from];}
@@ -203,9 +212,9 @@ export class SceneEditor{
    captureSceneLayers(this,(kind,canvas)=>layers[kind]=this.advanced.png(canvas));
    }
   }finally{this.camera.copy(savedCamera);this.renderer.setPixelRatio(pixelRatio);this.resize();this.capturing=false;}
+  if(this.state.asset!=='empty')this.state.backgroundInk??=true;
   const movement=this.movementCommit,transform=this.transformCommit;this.movementCommit=false;this.transformCommit=false;
   this.onApply({scene:snapshotScene(this.state,this.index),sceneProjection:structuredClone(projectionFor(this.cut,this.cut.pageWidth)),guideLayout:{x:0,y:0,w:this.cut.pageWidth*this.cut.width/100,h:this.cut.height},...layers},this.cut.id,{live,movement,transform,initial:this.initialCapture});$('liveStatus').textContent='✓ 선택한 컷에 반영됨';
  }
 }
 export async function objToGLB(text){const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');const object=new OBJLoader().parse(text);object.traverse(o=>{if(o.isMesh)o.material=new T.MeshStandardMaterial({color:0xc9d1c4,side:T.DoubleSide});});return new GLTFExporter().parseAsync(object,{binary:true});}
-

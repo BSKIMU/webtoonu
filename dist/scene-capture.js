@@ -1,4 +1,5 @@
-import {Color} from 'three';
+import {normalEdges} from './lineart.js?v=20261027-studio4';
+import {Color,MeshNormalMaterial} from 'three';
 import {setShadowQuality} from './lighting-rig.js?v=20261030-movement1';
 
 // Keep the complete environment depth from the background pass. Clear only its
@@ -12,7 +13,9 @@ export function captureSceneLayers(editor, consume){
  const writes=new Map(),markers=[];figures.traverse(o=>{if(o.userData.poseMarker){markers.push([o,o.visible]);o.visible=false;}});
  try{
   grid.visible=false;gizmo.helper.visible=false;environment.visible=true;figures.visible=false;renderer.autoClear=true;
-  renderer.render(scene,camera);editor.tone?.paint();consume('background',renderer.domElement);
+  if(editor.state?.asset&&editor.state.asset!=='empty'&&editor.state.backgroundInk!==false){
+   captureInk(editor,consume);
+  }else{renderer.render(scene,camera);editor.tone?.paint();consume('background',renderer.domElement);}
   scene.background=null;renderer.setClearColor(0,0);
   if(editor.skyDome)editor.skyDome.visible=false;
   environment.traverse(object=>{for(const material of object.material?[].concat(object.material):[]){if(!writes.has(material))writes.set(material,material.colorWrite);material.colorWrite=false;}});
@@ -28,4 +31,30 @@ export function captureSceneLayers(editor, consume){
   if(editor.skyDome)editor.skyDome.visible=saved.dome;
   environment.visible=saved.env;figures.visible=saved.fig;grid.visible=saved.grid;gizmo.helper.visible=saved.gizmo;
  }
+}
+
+// Keep the depth buffer for the person pass. Reuse the normal edge detector
+// without rebuilding EdgesGeometry for every live camera change.
+function captureInk(editor,consume){
+ const {renderer,scene,camera,environment}=editor,old=scene.overrideMaterial,hidden=[];
+ const normal=editor.inkMaterial??=new MeshNormalMaterial();
+ const cv=editor.inkCanvas??=document.createElement('canvas');
+ const {width:w,height:h}=renderer.domElement;
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+ const ctx=cv.getContext('2d',{willReadFrequently:true});
+ try{
+  if(editor.skyDome)editor.skyDome.visible=false;
+  environment.traverseVisible(o=>{
+   if(o.isLine||o.isMesh&&[].concat(o.material).every(m=>m.transparent&&m.opacity<.5)){
+    hidden.push(o);o.visible=false;
+   }
+  });
+  scene.background=new Color(0);scene.overrideMaterial=normal;
+  renderer.render(scene,camera);
+  ctx.drawImage(renderer.domElement,0,0);
+  const im=ctx.getImageData(0,0,w,h),mask=normalEdges(im.data,w,h,65);
+  const pixels=new Uint32Array(im.data.buffer);
+  for(let i=0;i<mask.length;i++)pixels[i]=mask[i]?0xff000000:0;
+  ctx.putImageData(im,0,0);consume('background',cv);
+ }finally{scene.overrideMaterial=old;for(const o of hidden)o.visible=true;}
 }

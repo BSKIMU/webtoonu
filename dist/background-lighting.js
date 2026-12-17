@@ -2,6 +2,7 @@
 const keys='sun ambient lightColor ambientColor ground azimuth altitude shadows shadowFocus shadowSoftness fill fillColor rim rimColor fillFollowCamera rimFollowCamera fillAzimuth fillAltitude rimAzimuth rimAltitude skyPreset hdriNatural manualSun hdriLight skyRotation hdriBrightness exposure glassOpacity hotelBake hotelLamps cafeDaylight cafeLamps'.split(' ');
 const cafe='local-miyaso-coffee-v4';
 const presets=new Map([
+ ['local-miyaso-office-r13',['미야소 회사',{sun:2.4,ambient:2.05,fill:.7,azimuth:-82,altitude:36,ground:'#dfd6cb',ambientColor:'#fff8ee',lightColor:'#fff1df',exposure:1.05,glassOpacity:.12}]],
  [cafe,['미야소 커피',{
   sun:3.5,lightColor:'#ffe5bf',azimuth:74,altitude:32,shadowFocus:7,shadowSoftness:3,
   ambient:1.4,ambientColor:'#ffebd2',ground:'#d9b895',

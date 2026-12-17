@@ -4,7 +4,7 @@ import {shapeTools} from './shape-tools.js?v=20261025-release1';
 import {installBrushQuickPanel} from './brush-quick-panel.js';
 export function setupToolContext(getTool,setTool){
  const $=id=>document.getElementById(id),pane=$('drawingTools'),sub=document.createElement('div');
- sub.id='lassoSubtools';sub.innerHTML='<b>올가미</b><div class="two"><button data-lasso="lasso">선택 · 이동</button><button data-lasso="lassofill">올가미 채색</button></div><p>영역을 둘러싸세요. 채색은 현재 색으로 채웁니다.</p>';
+ sub.id='lassoSubtools';sub.innerHTML='<b>올가미</b><div class="two"><button data-lasso="lasso">선택 · 이동</button><button data-lasso="lassofill">올가미 채색</button></div>';
  pane.querySelector('.palette-body').prepend(sub);sub.querySelectorAll('button').forEach(b=>b.onclick=()=>setTool(b.dataset.lasso));
  const figures=document.createElement('div');figures.id='figureSubtools';figures.innerHTML='<b>도형</b><div class="figure-options">'+[['line','직선'],['curve','곡선'],['rect','직사각형'],['ellipse','타원']].map(([id,name])=>`<button data-figure="${id}" aria-pressed="false">${toolIcon(id)}<span>${name}</span></button>`).join('')+'</div><label id="curveBendField">굽힘 <output id="curveBendValue">40%</output><input id="curveBend" aria-label="곡선 굽힘" type="range" min="-100" max="100" value="40"></label><p id="figureHint">드래그해서 도형을 그리세요.</p>';
  sub.after(figures);figures.querySelectorAll('[data-figure]').forEach(b=>b.onclick=()=>setTool(b.dataset.figure));$('curveBend').oninput=()=>$('curveBendValue').textContent=$('curveBend').value+'%';

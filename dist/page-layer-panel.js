@@ -4,26 +4,60 @@ import {balloonLayerRows,balloonLayerAction} from './balloon-layer-panel.js?v=20
 import {pageStack,paintKey,movePageLayer,placePageLayer} from './page-layer-stack.js?v=20261028-guide3';
 import {eyeIcon} from './eye-icon.js?v=20261025-release1';
 
-export function setupPageLayerPanel({getProject,selectedCut,select,checkpoint,save,renderPage,clearSelection,toast,box,thumbnails}){
+export function setupPageLayerPanel({appearanceStatus,getProject,selectedCut,select,checkpoint,save,renderPage,clearSelection,toast,box,thumbnails}){
  const $=id=>document.getElementById(id);let selectedKey=null,suppressClickUntil=0;
  const current=()=>pageStack(getProject(),selectedCut()?.pageId);
  const refresh=(refreshPanel=true)=>{renderPage({refreshPanel});save();};
+ let referenceHeight=38;
+ try{referenceHeight=Number(localStorage.getItem('webtoonu.referenceHeight'))||38;}catch{}
+ function mountReference(footer,row){
+  const section=document.createElement('div'),handle=document.createElement('div');
+  section.id='referenceArea';if(!row.id)row.id='pageReference3D';
+  handle.className='reference-divider';handle.tabIndex=0;
+  handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','horizontal');
+  handle.setAttribute('aria-label','3D 참고 영역 높이');
+  handle.setAttribute('aria-valuemin','12');handle.setAttribute('aria-valuemax','65');
+  function resize(value){
+   referenceHeight=Math.max(12,Math.min(65,Math.round(value)));
+   section.style.flexBasis=referenceHeight+'%';
+   handle.setAttribute('aria-valuenow',referenceHeight);
+  }
+  const remember=()=>{try{localStorage.setItem('webtoonu.referenceHeight',String(referenceHeight));}catch{}};
+  handle.onpointerdown=e=>{
+   if(e.button!==0)return;
+   e.preventDefault();e.stopPropagation();handle.setPointerCapture(e.pointerId);
+   const start=e.clientY,height=section.offsetHeight,full=footer.clientHeight;
+   handle.onpointermove=ev=>{if(ev.pointerId===e.pointerId)resize(100*(height+start-ev.clientY)/full);};
+  };
+  handle.onlostpointercapture=()=>{handle.onpointermove=null;remember();};
+  handle.onkeydown=e=>{
+   if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+   e.preventDefault();e.stopPropagation();
+   resize(e.key==='Home'?12:e.key==='End'?65:referenceHeight+(e.key==='ArrowUp'?3:-3));remember();
+  };
+  handle.ondblclick=()=>{resize(38);remember();};
+  resize(referenceHeight);section.append(handle,row);footer.append(section);
+ }
  function selectEntry(entry){
   selectedKey=entry.key;
   if(entry.cut){entry.cut.activeLayer=entry.model.id;select(entry.cut.id);}
   else if(entry.key==='rough'){const s=current();s.base.activeLayer=s.base.roughLayerIds[0];select(s.base.id);}
   else if(entry.key==='guides'){const c=selectedCut();if(c)c.activeLayer='guide';}
-  clearSelection();render();
+  clearSelection();render();appearanceStatus();
  }
  function entries(s){
-  return [...s.paints,{key:'rough',name:'페이지 러프',model:s.page.stackSettings.rough},{key:'guides',name:'3D 가이드',model:s.page.stackSettings.guides}];
+  return [...s.paints,{key:'rough',name:'페이지 러프',model:s.page.stackSettings.rough},{key:'guides',name:'3D 참고',model:s.page.stackSettings.guides}];
  }
  function render(){
   const s=current();if(!s)return false;
   const c=selectedCut(),list=entries(s),active=list.find(e=>e.cut===c&&e.model.id===c.activeLayer);
   if(c.activeLayer==='text')selectedKey=null;else if(active)selectedKey=active.key;
+  else if(c.activeLayer==='guide')selectedKey='guides';
   else if(c.pageBase&&s.base.roughLayerIds.includes(c.activeLayer))selectedKey='rough';
-  const rows=$('layerRows');rows.replaceChildren();rows.dataset.scope='page';balloonLayerRows({cuts:s.cuts,rows,selectedCut,select,checkpoint,refresh,toast});
+  const rows=$('layerRows');
+  const footer=box.querySelector('.layer-split-body');
+  $('referenceArea')?.remove();
+  rows.replaceChildren();rows.dataset.scope='page';balloonLayerRows({cuts:s.cuts,rows,selectedCut,select,checkpoint,refresh,toast});
   const roughEye=$('pageRoughVisibility');if(roughEye){roughEye.innerHTML=eyeIcon(s.base.roughVisible!==false);roughEye.setAttribute('aria-pressed',String(s.base.roughVisible!==false));}
   if($('pageForeground'))$('pageForeground').checked=s.order.indexOf('rough')>s.order.indexOf('guides');
   box.querySelector('.guide-opacity').hidden=true;box.querySelector('.layer-appearance').hidden=!active;
@@ -41,7 +75,10 @@ export function setupPageLayerPanel({getProject,selectedCut,select,checkpoint,sa
    }
    const lock=document.createElement('button');lock.innerHTML=lockIcon(model.locked);lock.setAttribute('aria-label',entry.name+' 잠금');lock.setAttribute('aria-pressed',String(!!model.locked));lock.onclick=()=>{checkpoint();model.locked=!model.locked;if(key==='rough')for(const l of s.base.paintLayers.filter(l=>s.base.roughLayerIds.includes(l.id)))l.locked=model.locked;render();save();};
    const opacity=document.createElement('input');opacity.type='range';opacity.min=0;opacity.max=100;opacity.value=model.opacity??100;opacity.setAttribute('aria-label',entry.name+' 불투명도');const out=document.createElement('output');out.textContent=opacity.value+'%';let changing=false;
-   opacity.oninput=()=>{if(!changing){checkpoint();changing=true;}model.opacity=+opacity.value;out.textContent=opacity.value+'%';updateMeta();refresh(false);};opacity.onchange=()=>changing=false;
+   opacity.oninput=()=>{if(!changing){checkpoint();changing=true;}model.opacity=+opacity.value;out.textContent=opacity.value+'%';updateMeta();
+    if(key==='guides'&&selectedKey===key)appearanceStatus();
+    refresh(false);
+   };opacity.onchange=()=>changing=false;
    row.append(eye,name,lock,opacity,out);
    row.onkeydown=e=>{if(e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();selectEntry(entry);move(e.key==='ArrowUp'?1:-1);}};
    let drag=null;
@@ -62,12 +99,14 @@ export function setupPageLayerPanel({getProject,selectedCut,select,checkpoint,sa
    };
    row.onpointercancel=()=>{drag=null;clearDrop();};
    row.addEventListener('click',e=>{if(Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
-   rows.append(row);
+   if(key==='guides'&&footer){
+    if(s.cuts.some(c=>!c.pageBase&&c.guideVisible!==false&&(c.guide||c.background||c.scene?.people?.length||c.scene?.asset&&c.scene.asset!=='empty')))mountReference(footer,row);
+   }else rows.append(row);
    if(key==='rough'&&s.base.roughLayerIds.length>1){
     const details=document.createElement('details'),summary=document.createElement('summary');details.className='page-guide-details';summary.textContent='러프 세부 레이어';details.append(summary);
     for(const l of s.base.paintLayers.filter(l=>s.base.roughLayerIds.includes(l.id))){const b=document.createElement('button');b.textContent=l.name;b.onclick=()=>{s.base.activeLayer=l.id;select(s.base.id);selectedKey='rough';render();};details.append(b);}rows.append(details);
    }
-   if(key==='guides'){
+   if(key==='guides'&&row.isConnected){
     const details=document.createElement('details');details.className='page-guide-details';const summary=document.createElement('summary');summary.textContent='배경 · 인물 개별 레이어';details.append(summary);
     for(const cut of s.cuts.filter(c=>!c.pageBase)){const label=document.createElement('label'),input=document.createElement('input');label.textContent=cut.name+' · 통합 가이드 '+cut.guideOpacity+'%';input.type='range';input.min=0;input.max=100;input.value=cut.guideOpacity;input.setAttribute('aria-label',cut.name+' 통합 가이드 불투명도');input.onchange=()=>{checkpoint();cut.guideOpacity=+input.value;refresh();};label.append(input);details.append(label);}
     for(const cut of s.cuts.filter(c=>!c.pageBase))for(const id of ['background','guide']){
@@ -99,5 +138,5 @@ export function setupPageLayerPanel({getProject,selectedCut,select,checkpoint,sa
   }
  }
  for(const id of ['newPaintLayer','duplicatePaintLayer','deletePaintLayer','layerUp','layerDown'])$(id).addEventListener('click',e=>{if(!current())return;e.preventDefault();e.stopImmediatePropagation();action(id);},true);
- return {render};
+ return {render,mountReference};
 }

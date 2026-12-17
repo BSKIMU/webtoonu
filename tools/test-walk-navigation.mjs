@@ -22,12 +22,15 @@ for(const fps of [30,60,144]){
  assert(peak>1.6&&peak<1.7,'Short camera hop peaks about 0.37m above the eye');assert(Math.abs(camera.position.y-1.3)<.025,'Gravity lands at original eye level');
  const feet=nav.feet.clone();nav.setEyeHeight(1.9);assert(Math.abs(camera.position.y-feet.y-1.9)<1e-8);assert(nav.feet.distanceTo(feet)<1e-9,'Height changes the eye, not the ground position');
  nav.setEyeHeight(NaN);assert.equal(nav.eyeHeight,1.3);
+ const previousZ=camera.position.z;
+ for(let i=0;i<fps;i++)nav.step(new Set(['KeyW','ShiftLeft']),1/fps);
+ assert(Math.abs(previousZ-camera.position.z-3.5)<.01 && !nav.crouching);
  const crouchStart=camera.position.y,footHeight=nav.feet.y;
- nav.step(new Set(['ShiftLeft']),1/fps);assert(camera.position.y<crouchStart&&camera.position.y>1,'Crouch eases down instead of teleporting');
- for(let i=0;i<fps;i++)nav.step(new Set(['ShiftLeft']),1/fps);
- assert(Math.abs(camera.position.y-.754)<.002,'Hold Shift lowers the eye to a kneeling height');assert.equal(nav.feet.y,footHeight);assert(!nav.jump(),'Cannot initiate a jump while crouched');
- const z=camera.position.z;for(let i=0;i<fps;i++)nav.step(new Set(['KeyW','ShiftLeft']),1/fps);assert(Math.abs(camera.position.z-z+.63)<.01,'Crouch movement slows instead of sprinting');
- for(let i=0;i<fps;i++)nav.step(new Set(),1/fps);assert(Math.abs(camera.position.y-1.3)<.002,'Releasing Shift restores standing height');assert(nav.jump());
+ nav.step(new Set(['KeyC']),1/fps);assert(camera.position.y<crouchStart&&camera.position.y>1,'Crouch eases down instead of teleporting');
+ for(let i=0;i<fps;i++)nav.step(new Set(['KeyC']),1/fps);
+ assert(Math.abs(camera.position.y-.754)<.002,'Hold C lowers the eye to a kneeling height');assert.equal(nav.feet.y,footHeight);assert(!nav.jump(),'Cannot initiate a jump while crouched');
+ const z=camera.position.z;for(let i=0;i<fps;i++)nav.step(new Set(['KeyW','KeyC']),1/fps);assert(Math.abs(camera.position.z-z+.63)<.01,'Crouch movement slows instead of sprinting');
+ for(let i=0;i<fps;i++)nav.step(new Set(),1/fps);assert(Math.abs(camera.position.y-1.3)<.002,'Releasing C restores standing height');assert(nav.jump());
 }
 {
  const env=new T.Group();env.add(box(8,.2,8,0,.9,0),box(8,3,.2,0,2.5,-1));

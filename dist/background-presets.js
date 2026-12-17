@@ -7,6 +7,8 @@ export function localBackgroundPresets(getProject,onAdded,toDataURL){
  return {
   async load(){
    if(!['127.0.0.1','localhost'].includes(location.hostname))return;
+   const office={id:'local-miyaso-office-r13',name:'미야소 회사 · 접수대 · 업무실 · 회의실',url:'./local/miyaso-office-r13.glb',version:13,meshes:80,scale:1,byteLength:7554648};
+   bundled[office.id]=presets[office.id]=office;
    const cafe={id:'local-miyaso-coffee-v4',name:'미야소 커피 · 카페 · Miyaso Coffee',url:'./local/miyaso-coffee-v4.glb',version:4,meshes:1260,scale:1,
     attribution:{title:'Tree Small 02',author:'Rico Cilliers',url:'https://polyhaven.com/a/tree_small_02',license:'CC0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',changes:'가로수 가지 간소화 및 로우폴리 잎 재구성'}};
    try{
@@ -25,6 +27,7 @@ export function localBackgroundPresets(getProject,onAdded,toDataURL){
     if(presets['local-miyaso-school'])presets['local-miyaso-school'].attribution={...bundled['local-korean-classroom'].attribution,changes:'한국 교실 가구를 수정하고 미야소고등학교 교실·복도·중앙 계단으로 재구성'};
    }catch{/* Static preview servers simply have no local catalog. */}
   },
+  catalog(){return presets;},
   assets(){return {...presets,...getProject().assets};},
   async resolve(id){
    const project=getProject(),preset=presets[id];
