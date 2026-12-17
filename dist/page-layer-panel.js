@@ -112,8 +112,9 @@ export function setupPageLayerPanel({appearanceStatus,getProject,selectedCut,sel
     const details=document.createElement('details');details.className='page-guide-details';const summary=document.createElement('summary');summary.textContent='배경 · 인물 개별 레이어';details.append(summary);
     for(const cut of s.cuts.filter(c=>!c.pageBase)){const label=document.createElement('label'),input=document.createElement('input');label.textContent=cut.name+' · 통합 가이드 '+cut.guideOpacity+'%';input.type='range';input.min=0;input.max=100;input.value=cut.guideOpacity;input.setAttribute('aria-label',cut.name+' 통합 가이드 불투명도');input.onchange=()=>{checkpoint();cut.guideOpacity=+input.value;refresh();};label.append(input);details.append(label);}
     for(const cut of s.cuts.filter(c=>!c.pageBase))for(const id of ['background','guide']){
-     if(!cut[id])continue;const setting=cut.layerSettings[id],label=document.createElement('label'),check=document.createElement('input'),range=document.createElement('input');
-     check.type='checkbox';check.checked=setting.visible;check.setAttribute('aria-label',cut.name+' '+(id==='background'?'배경':'인물')+' 표시');check.onchange=()=>{checkpoint();setting.visible=check.checked;refresh();};
+     if(!cut[id])continue;const setting=cut.layerSettings[id],label=document.createElement('div'),check=document.createElement('button'),range=document.createElement('input');
+     check.className='rough-eye';check.innerHTML=eyeIcon(setting.visible!==false);check.setAttribute('aria-pressed',String(setting.visible!==false));
+     check.setAttribute('aria-label',cut.name+' '+(id==='background'?'배경':'인물')+' 표시');check.onclick=()=>{checkpoint();setting.visible=setting.visible===false;refresh();};
      label.append(check,document.createTextNode(cut.name+' · '+(id==='background'?'배경':'인물')));range.type='range';range.min=0;range.max=100;range.value=setting.opacity;range.setAttribute('aria-label',cut.name+' '+(id==='background'?'배경':'인물')+' 불투명도');range.onchange=()=>{checkpoint();setting.opacity=+range.value;refresh();};label.append(range);details.append(label);
     }rows.append(details);
    }

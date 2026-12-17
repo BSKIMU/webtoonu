@@ -21,6 +21,8 @@ head.emit('pointerdown',{button:0,target:head,pointerId:2,clientX:700,clientY:80
 head.emit('pointerdown',{button:0,target:head,pointerId:3,clientX:700,clientY:80});head.emit('pointermove',{pointerId:3,clientX:1440,clientY:400});head.emit('pointerup');assert(!ui.maximized,'Maximized docking uses the full visible right edge, including the palette column');
 ui.restore();ready=false;await ui.maximize();assert(!ui.maximized,'No full-screen cut-picker covering the canvas');
 ready=true;const pending=ui.maximize();ui.restore();await pending;assert(!ui.maximized,'Closing/changing document cancels pending maximize');
-const nav=toolbar.children[0],full=nav.querySelector('#sceneWorkspace');assert.equal(split.replacement,full);assert(nav.children.includes(split),'Split button occupies the former workspace position');
+const nav=toolbar.children[0],full=nav.querySelector('#sceneWorkspace');
+assert.equal(split.replacement,undefined,'3D dock button stays next to zoom in the compact toolbar');
+assert(!nav.children.includes(split),'Workspace navigation must not take the dock button out of compact mode');
 dock.hidden=false;await full.onclick();assert(ui.maximized,'Full workspace maximizes an already open split view');split.click();assert(!ui.maximized&&!dock.hidden,'Split button restores the open dock');split.click();assert(dock.hidden,'Split button closes an open dock');const previousOpens=opens;split.click();await Promise.resolve();assert.equal(opens,previousOpens+1,'Split button opens the editor without maximizing');assert(!ui.maximized);
 console.log('PASS: default dock, maximize/restore without rebuilding, drag targets, Escape, missing cut and asynchronous cancellation');
