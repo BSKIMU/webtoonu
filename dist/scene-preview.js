@@ -32,7 +32,7 @@ export class ScenePreview{
   r.shadowMap.autoUpdate=refresh;
   try{paintWithOverlays(e,()=>{
    this.shading.paint({interactive:light});
-   if(this.shading.mode!=='solid')this.outline.paintBackground();
+   if(this.shading.mode!=='solid')this.outline.paintBackground(light);
    this.outline.paint();
   });}
   finally{r.shadowMap.autoUpdate=auto;}

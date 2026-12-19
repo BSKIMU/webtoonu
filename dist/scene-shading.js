@@ -1,3 +1,4 @@
+import {modelDaylight} from './background-lighting.js';
 import {pixelIcon} from './pixel-icons.js';
 import {Color,MeshMatcapMaterial,DoubleSide} from 'three';
 const gray=new Color('#45494f');
@@ -9,7 +10,7 @@ export class SceneShading{
   const group=document.createElement('div');group.className='scene-shading';group.setAttribute('role','group');group.setAttribute('aria-label','3D 화면 표시 모드');this.buttons=[];
   for(const [mode,name]of [['sky','하늘 + 조명'],['light','조명만'],['solid','모델링만']]){
    const button=document.createElement('button');button.title=name+' · 편집 화면';button.setAttribute('aria-label',name);button.innerHTML=pixelIcon(icons[mode]);button.dataset.shading=mode;
-   button.onclick=()=>{editor.fly?.finish(true);this.mode=mode;if(mode==='sky'&&!editor.state?.look?.skyPreset){const sky=document.getElementById('skyPreset');sky.value='hdri-day';sky.onchange();}try{localStorage.setItem('scroll-viewport-shading',mode);}catch{}this.sync();editor.invalidate();};group.append(button);this.buttons.push(button);
+   button.onclick=()=>{editor.fly?.finish(true);this.mode=mode;const look=editor.state?.look;const restoreDay=look?.skyPreset==='hdri-day'&&look.hdriNatural&&modelDaylight(editor.lightProfile).shadows;if(mode==='sky'&&(!look?.skyPreset||restoreDay)){const sky=document.getElementById('skyPreset');sky.value='hdri-day';sky.onchange();}try{localStorage.setItem('scroll-viewport-shading',mode);}catch{}this.sync();editor.invalidate();};group.append(button);this.buttons.push(button);
   }
   document.querySelector('.viewport-actions').append(group);this.sync();
  }

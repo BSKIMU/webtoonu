@@ -65,14 +65,17 @@ export function setupPages(api){
  $('frameErase').onclick=()=>{api.setTool('select');setMode(mode==='erase'?null:'erase');toast('테두리를 드래그해서 지웁니다. 선화와 배경은 유지됩니다.');};
  function frameChange(fn){const c=getSelected();if(!c||c.pageBase)return toast('먼저 컷을 선택하세요.');checkpoint();c.frame??={};fn(c.frame);const cv=$('paper').querySelector(`[data-id="${c.id}"] canvas`);if(cv)drawCut(c,cv);save();}
  $('frameSize').onchange=()=>frameChange(f=>f.size=clamp(+$('frameSize').value,1,40));$('frameColor').onchange=()=>frameChange(f=>f.color=$('frameColor').value);$('frameVisible').onchange=()=>frameChange(f=>f.visible=$('frameVisible').checked);$('frameRestore').onclick=()=>frameChange(f=>{f.erased=[];f.visible=true;});
- function addFrame(rect,path){const p=getProject(),pg=currentPage();if(p.cuts.length>=MAX_CUTS)return toast('프로젝트는 2000개 영역까지 지원합니다.');checkpoint();api.flushScene?.();const selected=getSelected();
+ function addFrame(rect,path,figure=false){if(figure)sceneFrame=false;const p=getProject(),pg=currentPage();if(p.cuts.length>=MAX_CUTS)return toast('프로젝트는 2000개 영역까지 지원합니다.');checkpoint();api.flushScene?.();const selected=getSelected();
   const hasScene=c=>c&&!c.pageBase&&(c.scene?.people?.length||c.scene?.asset&&c.scene.asset!=='empty');
   const previous=sceneFrame?(hasScene(selected)?selected:p.cuts.findLast(c=>c.pageId===pg.id&&hasScene(c))||p.cuts.findLast(hasScene)):null;
   const c=blankCut(sceneFrame?(previous?.scene||p.defaultScene):undefined);
   if(sceneFrame){
    c.paintLayers=[];c.activeLayer='guide';
   }
-  Object.assign(c,{guideVisible:sceneFrame,pageId:pg.id,x:rect.x,y:rect.y,width:rect.w/p.width*100,height:rect.h,gap:0,name:`컷 ${p.cuts.filter(c=>!c.pageBase).length+1}`,frame:{size:+$('frameSize').value,color:$('frameColor').value,visible:true,erased:[],path,fill:$('frameFill').checked,clip:$('frameClip').checked}});numberNewLayers(p,c);if(c.guideVisible)seedFigure(c);p.cuts.push(c);setSelected(c.id);setMode(null);render();api.setTool('select');save();if(c.guideVisible&&(c.scene?.asset!=='empty'||c.scene?.people?.length))api.refreshScene?.();return c;}
+  Object.assign(c,{guideVisible:sceneFrame,pageId:pg.id,x:rect.x,y:rect.y,width:rect.w/p.width*100,height:rect.h,gap:0,name:`컷 ${p.cuts.filter(c=>!c.pageBase).length+1}`,frame:{size:+$('frameSize').value,color:$('frameColor').value,visible:true,erased:[],path,fill:$('frameFill').checked,clip:$('frameClip').checked}});if(figure){
+   c.frame.visible=false;c.frame.fill=false;c.paintLayers=[];c.activeLayer='guide';c.scene.transparentStage=true;
+  }
+  numberNewLayers(p,c);if(c.guideVisible)seedFigure(c);p.cuts.push(c);setSelected(c.id);setMode(null);render();api.setTool('select');save();if(c.guideVisible&&(c.scene?.asset!=='empty'||c.scene?.people?.length))api.refreshScene?.();return c;}
  const cutPanel=document.createElement('section');cutPanel.id='cutPanel';
  const cutHeading=document.createElement('h3');cutHeading.textContent='컷 도구';cutPanel.append(cutHeading);
  const cutActions=document.createElement('div');cutActions.className='cut-actions';
@@ -211,5 +214,5 @@ export function setupPages(api){
   hint.textContent='드래그해 3D 컷을 만드세요.';
   $('status').textContent='3D 컷 · 드래그로 크기 지정 · Esc 취소';
  }
- return {startSceneCut,renderPage,jump,getViewState:()=>documents.state.snapshot(),restoreViewState:saved=>documents.state.restore(getProject(),saved),spreadView:()=>documents.spread,addRecognized,openPublication:publication.open,previewBinding:publication.preview,openNew:()=>newCanvas.open(),makePage,render:renderPages,scheduleThumbs,selected,clearMode:()=>setMode(null),idle:()=>{api.hideDock();idle.hidden=true;},addDefault:()=>{const p=getProject(),cs=pageCuts(currentPage().id).filter(c=>!c.pageBase);const y=cs.length?Math.max(...cs.map(c=>c.y+c.height))+240:240;if(y+780>p.pageHeight)return toast('페이지가 가득 찼습니다. 옆에서 페이지를 추가하세요.');return addFrame({x:p.width*.05,y,w:p.width*.9,h:780});}};
+ return {addFigureFrame:rect=>addFrame(rect,null,true),startSceneCut,renderPage,jump,getViewState:()=>documents.state.snapshot(),restoreViewState:saved=>documents.state.restore(getProject(),saved),spreadView:()=>documents.spread,addRecognized,openPublication:publication.open,previewBinding:publication.preview,openNew:()=>newCanvas.open(),makePage,render:renderPages,scheduleThumbs,selected,clearMode:()=>setMode(null),idle:()=>{api.hideDock();idle.hidden=true;},addDefault:()=>{const p=getProject(),cs=pageCuts(currentPage().id).filter(c=>!c.pageBase);const y=cs.length?Math.max(...cs.map(c=>c.y+c.height))+240:240;if(y+780>p.pageHeight)return toast('페이지가 가득 찼습니다. 옆에서 페이지를 추가하세요.');return addFrame({x:p.width*.05,y,w:p.width*.9,h:780});}};
 }

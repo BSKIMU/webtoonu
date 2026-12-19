@@ -9,8 +9,8 @@ const presets=new Map([
   fill:.55,fillColor:'#fff6eb',fillFollowCamera:false,fillAzimuth:85,fillAltitude:22,
   rim:.3,rimFollowCamera:false,rimAzimuth:8,exposure:.8,glassOpacity:.08
  }]],
- ['local-hotel608-r7',['호텔 608',{ambient:.9,sun:2,fill:.2,rim:.15,ground:'#ccb69e',ambientColor:'#fff3e2'}]],
- ['local-miyaso-school',['미야소고등학교',{sun:3.6,ambient:1.8,fill:.6,azimuth:-85,altitude:35,ground:'#dbcdb8',exposure:1.1}]],
+ ['local-hotel608-r7',['호텔 608',{ambient:.74,sun:1.45,fill:.16,rim:.12,ground:'#dcb480',ambientColor:'#ffe1af',lightColor:'#ffebcb',hotelBake:1.03,hotelLamps:1.65}]],
+ ['local-miyaso-school',['미야소고등학교',{sun:6.8,lightColor:'#ffedcd',ambient:1.75,ambientColor:'#fff9ef',fill:.48,fillFollowCamera:false,fillAzimuth:-65,fillAltitude:18,azimuth:-63.435,altitude:24.095,shadowFocus:8,shadowSoftness:2,ground:'#dbcdb8',exposure:1.04,glassOpacity:.08}]],
  ['local-korean-classroom',['한국 교실',{sun:3.3,ambient:1.7,fill:.55,azimuth:-90,altitude:30,ground:'#d4c9bc',exposure:1.1}]],
  ['local-tea-time',['티 타임',{ambient:1.7,ambientColor:'#fff2dc',ground:'#dbbda2',sun:2.6,fill:.5,lightColor:'#ffe7c4'}]],
  ['school-corridor',['학교 복도',{ambient:1.6,fill:.5,sun:3.5,azimuth:90,altitude:35}]],
@@ -19,6 +19,10 @@ const presets=new Map([
  ['interaction-room',['상호작용 연습실',{ambient:1.8,fill:.6,shadowFocus:6}]],
  ['stair-room',['계단 연습실',{ambient:1.6,fill:.45,azimuth:-40,shadowFocus:7}]]
 ]);
+export function modelDaylight(profile){
+ if(!['local-miyaso-office-r13',cafe,'local-hotel608-r7','local-miyaso-school'].includes(profile))return {};
+ return {...presets.get(profile)[1],hdriNatural:false,hdriLight:profile==='local-hotel608-r7'?.09:.22,shadows:true};
+}
 export function lightingProfile(asset,root){
  if(presets.has(asset))return asset;
  // The exported cafe has the same nodes even after a GLB import assigns a new ID.
@@ -37,6 +41,6 @@ export function setBackgroundLighting(state,profile,defaults,reset=false){
  const initial=previous===undefined&&state.look&&pick(state.look);
  const customized=initial&&Object.entries(initial).some(([key,value])=>value!==defaults[key]);
  const values=reset?null:customized?initial:saved['id:'+id];
- state.look={...state.look,...pick(defaults),manualSun:false,...presets.get(profile)?.[1],...values};
+ state.look={...state.look,...pick(defaults),manualSun:false,...presets.get(profile)?.[1],...modelDaylight(profile),...values};
  state.lightAsset=id;
 }

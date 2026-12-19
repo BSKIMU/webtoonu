@@ -37,43 +37,47 @@ export class SelectionOutline{
   this.ink.uniforms.radius.value=width;
   this.draw(chosen,this.ink,color,true);
  }
- paintBackground(){
+ paintBackground(interactive=false,only=false){
   const e=this.e;
-  if(!e.state?.asset||e.state.asset==='empty'||e.state.backgroundInk===false||e.state.look?.lines)return;
+  if(!e.state?.asset||e.state.asset==='empty'||e.state.backgroundInk===false||(!only&&e.state.look?.lines))return;
   this.normal??=new T.MeshNormalMaterial({side:T.DoubleSide});
   this.edges??=new T.ShaderMaterial({
    transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
    uniforms:T.UniformsUtils.clone(this.material.uniforms),vertexShader:this.material.vertexShader,
    fragmentShader:`
     uniform sampler2D mask;uniform vec2 texel;uniform vec3 color;varying vec2 uvMask;
+    float edgeAt(vec2 p){
+     vec3 n=texture2D(mask,p).rgb;
+     vec3 dx=texture2D(mask,p+vec2(texel.x,0.)).rgb;
+     vec3 dy=texture2D(mask,p-vec2(0.,texel.y)).rgb;
+     vec3 delta=max(abs(n-dx),abs(n-dy));
+     return smoothstep(.18,.48,max(delta.r,max(delta.g,delta.b)));
+    }
     void main(){
-     vec3 n=texture2D(mask,uvMask).rgb;
-     if(dot(n,n)==0.)discard;
-     vec3 dx=texture2D(mask,uvMask+vec2(texel.x,0.)).rgb;
-     vec3 dy=texture2D(mask,uvMask-vec2(0.,texel.y)).rgb;
-     vec3 edge=max(abs(n-dx),abs(n-dy));
-     float strength=max(edge.r,max(edge.g,edge.b));
-     gl_FragColor=vec4(color,.38*smoothstep(.25,.42,strength));
+     vec2 d=.25*fwidth(uvMask);
+     float coverage=edgeAt(uvMask-d)+edgeAt(uvMask+d)+edgeAt(uvMask+vec2(d.x,-d.y))+edgeAt(uvMask+vec2(-d.x,d.y));
+     gl_FragColor=vec4(color,.115*coverage);
     }`
   });
   const chosen=new Map();
   e.environment.traverseVisible(o=>{
    if(o.isMesh&&[].concat(o.material).some(m=>!m.transparent||m.opacity>=.5))chosen.set(o,this.normal);
   });
-  if(chosen.size)this.draw(chosen,this.edges,'#000000');
+  if(chosen.size)this.draw(chosen,this.edges,'#17191e',false,interactive?1:2);
  }
- draw(chosen,shader,color,ink=false){
+ draw(chosen,shader,color,ink=false,density=1){
   const e=this.e;
   const r=e.renderer,size=r.getDrawingBufferSize(new T.Vector2());
-  const scale=Math.min(1,4096/Math.max(size.x,size.y));
+  const scale=Math.min(density,4096/Math.max(size.x,size.y),Math.max(1,Math.sqrt(5000000/(size.x*size.y))));
   const w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
-  const filter=ink?T.LinearFilter:T.NearestFilter;
+  const filter=ink||shader===this.edges?T.LinearFilter:T.NearestFilter;
+  const slot=shader===this.edges?'backgroundTarget':'target';
   const samples=ink&&w*h<=1600000?Math.min(r.capabilities.maxSamples,4):0;
-  if(this.target&&this.target.samples!==samples)this.release();
-  if(!this.target)this.target=new T.WebGLRenderTarget(w,h,{minFilter:filter,magFilter:filter,depthBuffer:true,samples});
-  else if(this.target.width!==w||this.target.height!==h)this.target.setSize(w,h);
+  if(this[slot]&&this[slot].samples!==samples){this[slot].dispose();this[slot]=null;}
+  const buffer=this[slot]??=new T.WebGLRenderTarget(w,h,{minFilter:filter,magFilter:filter,depthBuffer:true,samples});
+  buffer.setSize(w,h);
   this.quad.material=shader;
-  shader.uniforms.mask.value=this.target.texture;
+  shader.uniforms.mask.value=buffer.texture;
   shader.uniforms.texel.value.set(1/w,1/h);
   shader.uniforms.color.value.set(color);
   if(ink){
@@ -90,7 +94,7 @@ export class SelectionOutline{
     if(!chosen.has(o)&&[].concat(source).every(m=>m.transparent&&m.opacity<.5)){visibility(o);return;}
     o.material=chosen instanceof Map?(chosen.get(o)||this.black):chosen.has(o)?this.white:this.black;
    });
-   e.scene.background=null;e.scene.environment=null;r.shadowMap.autoUpdate=false;r.autoClear=true;r.setClearColor(0,1);r.setRenderTarget(this.target);r.render(e.scene,e.camera);
+   e.scene.background=null;e.scene.environment=null;r.shadowMap.autoUpdate=false;r.autoClear=true;r.setClearColor(0,1);r.setRenderTarget(buffer);r.render(e.scene,e.camera);
    if(ink){
     // Rasterize on the original samples. A fullscreen alpha overlay would
     // blend the skin colour into the outline again at partially covered pixels.
@@ -105,7 +109,7 @@ export class SelectionOutline{
   }
   try{r.autoClear=false;r.render(this.screen,this.camera);}finally{r.autoClear=auto;}
  }
- release(){this.target?.dispose();this.target=null;}
+ release(){this.backgroundTarget?.dispose();this.backgroundTarget=null;this.target?.dispose();this.target=null;}
 }
 
 function inkMaterial(){

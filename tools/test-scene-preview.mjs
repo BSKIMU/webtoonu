@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 registerHooks({resolve(s,c,next){return s==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(s,c);}});
 const {ScenePreview}=await import('../dist/scene-preview.js');
-const {writeBackgroundInk}=await import('../dist/scene-capture.js');
-for(const horizontal of [true,false]){
- const w=9,h=7,pixels=new Uint8ClampedArray(w*h*4);
- for(let i=0;i<w*h;i++)pixels[i*4]=(horizontal?Math.floor(i/w):i%w)<3?20:230;
- writeBackgroundInk(pixels,w,h);
- for(let i=0;i<w*h;i++){
-  const expected=(horizontal?Math.floor(i/w):i%w)===2?255:0;
-  assert.equal(pixels[i*4+3],expected,'One ink pixel per normal discontinuity, no row wrap');
- }
+const {captureSceneLayers}=await import('../dist/scene-capture.js');
+const {Color,Group}=await import('three');
+for(const [ink,only,want] of [[true,false,'color+ink'],[false,false,'color'],[true,true,'+ink']]){
+ let pixels='';
+ const renderer={domElement:{},getClearColor:()=>new Color(),getClearAlpha:()=>1,setClearColor(){},
+  render(){pixels='color';},clear(color,depth){assert.equal(depth,false);pixels='';}};
+ const scene={renderer,state:{asset:'school',backgroundInk:ink,inkOnly:only},scene:{},environment:new Group(),figures:new Group(),grid:{},gizmo:{helper:{}},
+  previewLoop:{outline:{paintBackground(){pixels+='+ink';}}}};
+ captureSceneLayers(scene,kind=>{if(kind==='background')assert.equal(pixels,want);});
 }
 
 let maximized=true,fullscreen=false,captures=0,paints=0,ticks=0,lastPaintInteractive,lastCaptureInteractive;

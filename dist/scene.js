@@ -93,10 +93,11 @@ export class SceneEditor{
   $('fov').oninput=e=>{if(this.shot?.active){this.shot.inputs.fov.value=e.target.value;this.shot.inputs.fov.onchange();return;}delete this.state.focalLength;this.state.fov=+e.target.value;this.camera.fov=this.state.fov;this.camera.updateProjectionMatrix();this.lens?.sync();$('fovValue').textContent=this.state.fov+'°';this.queueLive();};
   $('gridToggle').onchange=e=>{this.state.grid=e.target.checked;this.grid.visible=e.target.checked;this.queueLive();};
   $('wireToggle').onchange=e=>{this.state.wire=e.target.checked;this.materialMode();};
-  const inkLabel=document.createElement('label');
-  inkLabel.innerHTML='<input id="backgroundInk" type="checkbox" checked> 배경 선화 레이어';
+  const inkLabel=document.createElement('div');
+  inkLabel.innerHTML='<label><input id="backgroundInk" type="checkbox" checked> 배경 외곽선</label><label><input id="inkOnly" type="checkbox"> 선화만 출력</label>';
   $('scenePreset').parentElement.after(inkLabel);
-  $('backgroundInk').onchange=ev=>{this.state.backgroundInk=ev.target.checked;this.queueLive();};
+  $('backgroundInk').onchange=ev=>{this.state.backgroundInk=ev.target.checked;$('inkOnly').disabled=!ev.target.checked;this.invalidate();this.queueLive();};
+  $('inkOnly').onchange=ev=>{this.state.inkOnly=ev.target.checked;this.queueLive();};
   $('scenePreset').onchange=e=>this.selectAsset(e.target.value).catch(err=>{$('liveStatus').textContent='배경 로드 실패: '+err.message;});
   document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{const type=b.dataset.camera;this.camera.position.set(0,type==='low'?.4:type==='high'?5:1.65,5);this.controls.target.set(0,1,0);this.storeCamera();});
   $('fitModel').onclick=()=>this.fit();$('captureScene').onclick=()=>this.apply();$('modelImport').onclick=()=>this.onImport();
@@ -125,12 +126,12 @@ export class SceneEditor{
  close(){this.libraryTabs?.closeAll();this.figurePicker.close();this.movement?.library.close({focus:false});this.props?.close({focus:false});this.flush();this.shot.reset();this.advanced.skyPicker.close();this.isOpen=false;this.skyDome.setTexture(null);this.scene.environment=null;this.advanced.skies.dispose();this.previewLoop?.stop();++this.openToken;++this.rebuildToken;this.advanced.reset();this.gizmo.objectTarget=null;this.clear(this.environment);for(const entry of this.cache.values())releaseObjects(entry.scene,{source:true});this.cache.clear();this.geometryBytes=0;}
  async open(cut,{transient=false}={}){this.libraryTabs?.closeAll();this.figurePicker.close();this.movement?.library.close({focus:false});this.props?.close({focus:false});this.flush();this.shot.reset();this.advanced.skyPicker.close();this.transient=transient;const token=++this.openToken;this.loading=true;this.controls.enableDamping=false;this.controls.update();this.controls.enableDamping=true;this.cut=cut;
   this.state=structuredClone(cut.scene||defaultScene());
-  $('backgroundInk').checked=this.state.backgroundInk!==false;
+  $('backgroundInk').checked=this.state.backgroundInk!==false;$('inkOnly').checked=!!this.state.inkOnly;$('inkOnly').disabled=!$('backgroundInk').checked;
   this.index=restorePerson(cut,this.state);this.gizmo.personSelected=false;this.gizmo.objectTarget=null;this.movement?.reset();this.isOpen=true;this.camera.position.fromArray(this.state.camera);this.controls.target.fromArray(this.state.target);this.camera.fov=this.state.fov;this.camera.updateProjectionMatrix();this.grid.visible=this.state.grid;this.updateOptions();try{await Promise.all([this.buildEnvironment(),loadMannequin(this.state.people)]);if(token!==this.openToken)return;await this.advanced.skies.ready;if(token!==this.openToken)return;this.updatePeople();this.gizmo.setMode('translate');this.gizmo.setAxis(null);this.controls.update();this.resize();this.shot?.sync();this.lens?.sync();$('fov').value=this.state.fov;$('fovValue').textContent=this.state.fov+'°';$('gridToggle').checked=this.state.grid;$('wireToggle').checked=this.state.wire;}finally{if(token===this.openToken){this.loading=false;this.movement?.sceneReady();this.invalidate();}}
   // A resized mask still has the old raster until we render its new frustum.
   const r=cut.guideLayout;
   const resized=r&&(r.x!==0||r.y!==0||Math.abs(r.w-cut.pageWidth*cut.width/100)>.001||Math.abs(r.h-cut.height)>.001);
-  if((this.state.asset!=='empty'&&this.state.backgroundInk===undefined)||resized||this.state.look?.skyPreset||!cut.background||(this.state.people.length&&!cut.guide))this.queueLive({initial:true});else{this.pending=false;this.previewDirty=false;}}
+  if((this.state.asset!=='empty'&&!this.state.colorCapture)||resized||this.state.look?.skyPreset||!cut.background||(this.state.people.length&&!cut.guide))this.queueLive({initial:true});else{this.pending=false;this.previewDirty=false;}}
 
  updateOptions(){
   const s=$('scenePreset');
@@ -209,10 +210,13 @@ export class SceneEditor{
    if(!empty){
    const region={w:this.cut.pageWidth*this.cut.width/100,h:this.cut.height},w=Math.round(region.w),h=Math.round(region.h);
    this.renderer.setPixelRatio(1);this.renderer.setSize(w,h);applyRenderProjection(this.camera,this.cut,this.cut.pageWidth,this.state);
-   captureSceneLayers(this,(kind,canvas)=>layers[kind]=this.advanced.png(canvas));
+   captureSceneLayers(this,(kind,canvas)=>{
+    if(kind==='background'&&this.state.asset==='empty'&&this.state.transparentStage)return;
+    layers[kind]=this.advanced.png(canvas);
+   });
    }
   }finally{this.camera.copy(savedCamera);this.renderer.setPixelRatio(pixelRatio);this.resize();this.capturing=false;}
-  if(this.state.asset!=='empty')this.state.backgroundInk??=true;
+  if(this.state.asset!=='empty'){this.state.backgroundInk??=true;this.state.colorCapture=true;}
   const movement=this.movementCommit,transform=this.transformCommit;this.movementCommit=false;this.transformCommit=false;
   this.onApply({scene:snapshotScene(this.state,this.index),sceneProjection:structuredClone(projectionFor(this.cut,this.cut.pageWidth)),guideLayout:{x:0,y:0,w:this.cut.pageWidth*this.cut.width/100,h:this.cut.height},...layers},this.cut.id,{live,movement,transform,initial:this.initialCapture});$('liveStatus').textContent='✓ 선택한 컷에 반영됨';
  }

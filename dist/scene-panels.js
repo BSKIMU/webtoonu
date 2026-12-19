@@ -17,7 +17,7 @@ export function sceneTab(name,panel,onOpen){
 export function scenePanels(editor){
  const gizmo=editor.gizmo.toolbar,more=document.createElement('details');more.className='gizmo-options';more.innerHTML='<summary>변형 · 축 · 스냅</summary>';for(const el of [...gizmo.children])if(el.id!=='transformReadout')more.append(el);gizmo.append(more);
  const $=id=>document.getElementById(id),controls=document.querySelector('.scene-controls'),tabs=document.createElement('nav');tabs.className='scene-tabs';tabs.setAttribute('aria-label','3D 속성');
- const groups=[['배경',[$('openBackgroundLibrary'),$('modelImport'),$('importState'),$('scenePreset').parentElement,$('backgroundInk')?.parentElement,$('wireToggle').parentElement]],['인물',[$('addPerson').parentElement,$('personSelect').parentElement,$('pose').parentElement,...['personX','personZ','personY','personRotation','personScale'].map(id=>$(id).parentElement)]],['카메라',[$('fov').parentElement,$('fitModel').parentElement,$('gridToggle').parentElement,$('captureScene')]]];
+ const groups=[['배경',[$('openBackgroundLibrary'),$('modelImport'),$('importState'),$('scenePreset').parentElement,$('backgroundInk')?.parentElement.parentElement,$('wireToggle').parentElement]],['인물',[$('addPerson').parentElement,$('personSelect').parentElement,$('pose').parentElement,...['personX','personZ','personY','personRotation','personScale'].map(id=>$(id).parentElement)]],['카메라',[$('fov').parentElement,$('fitModel').parentElement,$('gridToggle').parentElement,$('captureScene')]]];
  const importHelp=document.createElement('details');importHelp.className='scene-import-help';
  const helpSummary=document.createElement('summary');helpSummary.textContent='지원 파일 · 가져오기 안내';
  const importState=$('importState');importState.before(importHelp);importHelp.append(helpSummary,importState);
@@ -30,5 +30,5 @@ export function scenePanels(editor){
  views.addEventListener('click',event=>{if(event.target.closest('button'))presets.open=false;});
  const row=document.createElement('div');row.className='viewport-actions';row.append(presets,scope);$('sceneView').append(row);
  $('closeScene').textContent='−';$('closeScene').title='3D 창 최소화';$('closeScene').setAttribute('aria-label','3D 창 최소화');
- controls.append($('dockPropsToggle'));editor.splitter=setupSceneSplitter(controls);
+ editor.splitter=setupSceneSplitter(controls);
 }
