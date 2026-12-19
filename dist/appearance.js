@@ -1,3 +1,4 @@
+import {setupTablet} from './tablet.js';
 const palettes={
  '기본':['#d8e2e9','#88a6bb','#b3bac2'],
  '다크':['#36393f','#637fa1','#23262a'],
@@ -35,6 +36,7 @@ export function setupAppearance(){
  }
  menu.onchange=()=>{const colors=palettes[menu.value];if(colors){fields.forEach((el,i)=>el.value=colors[i]);apply(colors);}};
  fields.forEach(el=>el.oninput=()=>{menu.value='사용자 지정';apply(fields.map(x=>x.value));});
+ setupTablet(d);
  d.onclose=()=>{
   if(d.returnValue==='save'){
    saved=fields.map(el=>el.value);

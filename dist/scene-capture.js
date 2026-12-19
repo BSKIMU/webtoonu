@@ -1,4 +1,3 @@
-import {normalEdges} from './lineart.js?v=20261027-studio4';
 import {Color,DoubleSide,MeshNormalMaterial} from 'three';
 import {setShadowQuality} from './lighting-rig.js?v=20261030-movement1';
 
@@ -45,16 +44,30 @@ function captureInk(editor,consume){
  try{
   if(editor.skyDome)editor.skyDome.visible=false;
   environment.traverseVisible(o=>{
-   if(o.isLine||o.isMesh&&[].concat(o.material).every(m=>m.transparent&&m.opacity<.5)){
+   if(o.isLine||o.userData.contiEdge||o.isMesh&&[].concat(o.material).every(m=>m.transparent&&m.opacity<.5)){
     hidden.push(o);o.visible=false;
    }
   });
   scene.background=new Color(0);scene.overrideMaterial=normal;
   renderer.render(scene,camera);
   ctx.drawImage(renderer.domElement,0,0);
-  const im=ctx.getImageData(0,0,w,h),mask=normalEdges(im.data,w,h,65);
-  const pixels=new Uint32Array(im.data.buffer);
-  for(let i=0;i<mask.length;i++)pixels[i]=mask[i]?0xff000000:0;
+  const im=ctx.getImageData(0,0,w,h);
+  writeBackgroundInk(im.data,w,h);
   ctx.putImageData(im,0,0);consume('background',cv);
  }finally{scene.overrideMaterial=old;for(const o of hidden)o.visible=true;}
+}
+
+// Compare only right and bottom neighbours, as in the viewport. Forward
+// traversal lets us reuse the normal buffer without a separate edge mask.
+export function writeBackgroundInk(data,w,h){
+ const stride=w*4;
+ for(let i=0;i<data.length;i+=4){
+  const right=(i+4)%stride?4:0,down=i+stride<data.length?stride:0;
+  let delta=0;
+  for(let c=i;c<i+3;c++){
+   delta=Math.max(delta,Math.abs(data[c]-data[c+right]),Math.abs(data[c]-data[c+down]));
+  }
+  data[i]=data[i+1]=data[i+2]=0;
+  data[i+3]=(delta-72)*5;
+ }
 }

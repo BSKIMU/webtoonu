@@ -39,18 +39,21 @@ export class SelectionOutline{
  }
  paintBackground(){
   const e=this.e;
-  if(!e.state?.asset||e.state.asset==='empty'||e.state.backgroundInk===false)return;
+  if(!e.state?.asset||e.state.asset==='empty'||e.state.backgroundInk===false||e.state.look?.lines)return;
   this.normal??=new T.MeshNormalMaterial({side:T.DoubleSide});
   this.edges??=new T.ShaderMaterial({
    transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
    uniforms:T.UniformsUtils.clone(this.material.uniforms),vertexShader:this.material.vertexShader,
    fragmentShader:`
     uniform sampler2D mask;uniform vec2 texel;uniform vec3 color;varying vec2 uvMask;
-    vec3 delta(vec2 d){return abs(texture2D(mask,uvMask+d).rgb-texture2D(mask,uvMask-d).rgb);}
     void main(){
-     vec3 edge=max(delta(vec2(texel.x,0.)),delta(vec2(0.,texel.y)));
+     vec3 n=texture2D(mask,uvMask).rgb;
+     if(dot(n,n)==0.)discard;
+     vec3 dx=texture2D(mask,uvMask+vec2(texel.x,0.)).rgb;
+     vec3 dy=texture2D(mask,uvMask-vec2(0.,texel.y)).rgb;
+     vec3 edge=max(abs(n-dx),abs(n-dy));
      float strength=max(edge.r,max(edge.g,edge.b));
-     gl_FragColor=vec4(color,.78*smoothstep(.21,.31,strength));
+     gl_FragColor=vec4(color,.38*smoothstep(.25,.42,strength));
     }`
   });
   const chosen=new Map();
@@ -61,7 +64,9 @@ export class SelectionOutline{
  }
  draw(chosen,shader,color,ink=false){
   const e=this.e;
-  const r=e.renderer,size=r.getDrawingBufferSize(new T.Vector2()),scale=ink?Math.min(1,4096/Math.max(size.x,size.y)):Math.min(.8,1400/Math.max(size.x,size.y)),w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
+  const r=e.renderer,size=r.getDrawingBufferSize(new T.Vector2());
+  const scale=Math.min(1,4096/Math.max(size.x,size.y));
+  const w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
   const filter=ink?T.LinearFilter:T.NearestFilter;
   const samples=ink&&w*h<=1600000?Math.min(r.capabilities.maxSamples,4):0;
   if(this.target&&this.target.samples!==samples)this.release();
