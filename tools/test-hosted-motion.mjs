@@ -45,6 +45,21 @@ for(site of process.env.SCROLL_VERIFIED_SITE?[process.env.SCROLL_VERIFIED_SITE]:
  const figureRef=motionSource.match(/from ['"](\.\/mannequin\.js[^'"]*)['"]/)[1];
  const figureAPI=await import(new URL(figureRef,site));
  const {loadMannequin,mannequin,defaultPerson,figureModels}=figureAPI;
+ const {canChooseOutfit,casual}=await import(new URL('wardrobe-sets.js',site));
+ for(const model of [undefined,'bodychan','bodychanFit','femaleA','d12Body','mixamo','custom-xyz'])assert(!canChooseOutfit(model));
+ for(const model of ['maleA','bodykun','bodykunFit'])assert(canChooseOutfit(model));
+ // Reproduce a cached release calling into a second copy of the cloth module.
+ const other=await import(new URL('posefold.js?second-release',site));
+ const dressed={...defaultPerson('maleA'),outfit:{...casual}};
+ await loadMannequin([dressed]);
+ const figure=mannequin(dressed,0);
+ assert.deepEqual(figure.userData.outfit.map(o=>o.userData.id),['regular','denim']);
+ other.updateOutfit(figure,[],true);
+ assert.equal(figure.userData.fitPreview,true);
+ other.settleOutfit(figure);
+ assert.equal(figure.userData.fitPreview,false);
+ assert(figure.userData.outfit.every(o=>o.geometry.attributes.position.array.every(Number.isFinite)));
+ console.log('PASS: male-only outfit selection and cross-release denim preview/capture');
  const {loadPoseLab,PoseLabMotion}=await import(new URL('pose-lab-motion.js',site));
  const {loadInteractionClips,sampleInteraction}=await import(new URL('furniture-motion.js',site));
  const {movementDirection,movementDefaults}=await import(new URL('movement-controller.js',site));

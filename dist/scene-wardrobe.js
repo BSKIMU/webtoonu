@@ -84,7 +84,7 @@ export function setupWardrobe(editor){
   panel.ariaBusy='true';status.textContent='의상과 주름 데이터 불러오는 중…';
   try{
    await loadOutfit(set);
-   if(editor.state!==state||current()!==person||!editor.isOpen||editor.loading)return;
+   if(editor.state!==state||current()!==person||!canChooseOutfit(person.model)||!editor.isOpen||editor.loading)return;
    if(set.top&&person?.model!=='maleA'){
     await addFigure(editor,'maleA',set);
     if(current()?.outfit===set)editor.gizmo.frame();
@@ -100,6 +100,7 @@ export function setupWardrobe(editor){
  }
  document.querySelector('.scene-controls').append(panel);
  const tab=sceneTab('의상',panel,sync);
+ sync();
  return {sync};
 }
 

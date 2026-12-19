@@ -2,6 +2,7 @@ import {copyFileSync,readdirSync,readFileSync,writeFileSync,existsSync,mkdirSync
 import {resolve,join,extname,dirname} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {pagesSource} from './pages-source.mjs';
 
 const root=resolve(import.meta.dirname,'..'),output=resolve(root,process.argv[2]||'_site');
 if(existsSync(output))throw Error('Output already exists. Choose a fresh output directory.');
@@ -16,13 +17,17 @@ for(const source of tracked){
 for(const entry of readdirSync(output,{withFileTypes:true,recursive:true})){
  if(!entry.isFile()||!['.html','.css','.js'].includes(extname(entry.name)))continue;
  const file=join(entry.parentPath,entry.name),text=readFileSync(file,'utf8');
- const version=`?v=gh-${commit}`;
- let source=text.replace(/\?v=[\w.-]+/g,version);
- // Keep unversioned app imports and styles in the same release as boot.js.
- if(entry.parentPath===output){
-  source=source.replace(/((?:\bfrom\s*|\bimport\s*\(?\s*|\b(?:href|src)=)["'](?:\.\/)?[\w.-]+\.(?:css|js))(?=["'])/g,'$1'+version);
+ const top=entry.parentPath===output,html=entry.name.endsWith('.html');
+ writeFileSync(file,pagesSource(text,commit,top,html));
+ if(top&&!html)writeFileSync(join(output,'gh-'+commit+'-'+entry.name),pagesSource(text,commit,true,true));
+}
+// Fail the build if a first-party script or style can still resolve to another release.
+const prefix='gh-'+commit+'-';
+for(const file of readdirSync(output).filter(name=>name==='index.html'||name.startsWith(prefix))){
+ const source=readFileSync(join(output,file),'utf8');
+ for(const [,ref] of source.matchAll(/["'](?:\.\/)?([\w.-]+\.(?:css|js)(?:\?[^"']*)?)["']/g)){
+  if(!ref.startsWith(prefix)||!existsSync(join(output,ref)))throw Error(file+': invalid release dependency '+ref);
  }
- writeFileSync(file,source);
 }
 writeFileSync(join(output,'.nojekyll'),'');
 const files={};

@@ -46,7 +46,7 @@ import {setupStudioShell} from './studio-shell.js?v=20261025-release1';
 import {setupCanvasPan} from './canvas-pan.js?v=20261025-release1';
 import {balloonLayers,drawOutsideBalloons,layerCrop} from './balloon-render.js?v=20261025-release1';
 import {setupFrameTransform} from './frame-transform.js?v=20261025-release1';
-import {casual} from './wardrobe-sets.js';
+import {canChooseOutfit,casual} from './wardrobe-sets.js';
 import {seedFigure,defaultPerson} from './mannequin.js?v=20261031-joint-handles';
 import {setupSidebarCollapse} from './sidebar-collapse.js?v=20261025-release1';
 import {setupSidebarWidth} from './sidebar-width.js?v=20261025-release1';
@@ -502,12 +502,15 @@ function redrawLayer(c){pagesUI?.scheduleThumbs();previewOverlay=null;const cv=d
 const layerPanel=setupLayers({setTool,select,renderPage:({refreshPanel=true}={})=>{for(const c of project.cuts.filter(c=>c.pageId===project.activePage)){const cv=document.querySelector(`.panel-wrap[data-id="${c.id}"] canvas`);if(cv)drawCut(c,cv);}if(refreshPanel)layerPanel.render();},getProject:()=>project,selectedCut,checkpoint,save,redraw:redrawLayer,clearSelection:()=>drawing.clearSelection(),toast,thumbnail:(parts,cv)=>drawLayerThumbnail(parts,cv,cutLayers,project.width+project.bleed)});
 const balloonUI=setupBalloons({getProject:()=>project,getTool:()=>tool,setTool,selectedCut,select,checkpoint,save,redraw:drawCut,toast,layerRender:()=>layerPanel.render(),getLayers:(c,cv)=>balloonLayers(c,cv.width,cv.height,canvas,maskFrame)});
 const dockBtn=document.createElement('button');dockBtn.id='dockToggle';dockBtn.textContent='◇ 3D 창';dockBtn.onclick=()=>!$('sceneDialog').hidden?hideDock():chooseSceneCut();$('readBtn').before(dockBtn);
-function currentFigureModel(){
- const cut=selectedCut();
- if(editor?.isOpen&&editor.cut.id===cut?.id)return editor.state.people[editor.index]?.model;
- if(cut?.scene?.people?.length)return cut.scene.people[restorePerson(cut,cut.scene)]?.model;
+function currentFigure(cut,live=false){
+ if(!cut)return;
+ const editing=editor?.isOpen&&editor.cut.id===cut.id;
+ const scene=editing&&live?editor.state:cut.scene;
+ if(!scene?.people?.length)return;
+ const index=editing?editor.index:restorePerson(cut,scene);
+ return scene.people[index];
 }
-setupCanvasLibrary(dockBtn,currentFigureModel,(person,{point:drop,cutId}={},prepare)=>busy('3D 인물을 불러오는 중…',async()=>{
+setupCanvasLibrary(dockBtn,()=>currentFigure(selectedCut(),true)?.model,(person,{point:drop,cutId}={},prepare)=>busy('3D 인물을 불러오는 중…',async()=>{
  const documentProject=project;
  const targetId=cutId??selected;
  await prepare();
@@ -527,6 +530,8 @@ setupCanvasLibrary(dockBtn,currentFigureModel,(person,{point:drop,cutId}={},prep
    return canvas(1,1).getContext('2d').isPointInPath(shape,u,v);
   });
  }else if(!project.pages&&!cut&&project.cuts.length===1)cut=project.cuts[0];
+ const active=person.outfit&&currentFigure(cut);
+ if(person.outfit&&!canChooseOutfit(active?.model))return toast('의상을 적용할 남성 인물을 선택하세요.');
  if(project.pages&&(!cut||cut.pageBase)){
   const {width,pageHeight}=project;
   const viewport=$('viewport').getBoundingClientRect();
@@ -542,8 +547,7 @@ setupCanvasLibrary(dockBtn,currentFigureModel,(person,{point:drop,cutId}={},prep
  }
  if(cut.scene.asset==='empty')cut.scene.transparentStage=true;
  const people=cut.scene.people;
- const active=people[cut.scene.selectedPerson];
- const wearer=person.outfit&&(active?.model==='maleA'?active:people.findLast(p=>p.model==='maleA'));
+ const wearer=active?.model==='maleA'?active:null;
  if(wearer){wearer.outfit=person.outfit;cut.scene.selectedPerson=people.indexOf(wearer);}
  else placeFigure({...cut,pageWidth:project.width+project.bleed},cut.scene,person,{frameEmpty:true});
  cut.guideVisible=true;cut.visible.guide=true;

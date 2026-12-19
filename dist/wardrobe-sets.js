@@ -1,6 +1,6 @@
 import {fleece,raisedFleece} from './fleece.js';
 // Keep saved outfits intact while their fitting controls are unavailable.
-export const canChooseOutfit=model=>!['femaleA','d12Body','bodychan','bodychanFit'].includes(model);
+export const canChooseOutfit=model=>['maleA','bodykun','bodykunFit'].includes(model);
 export const casual={shoes:'canvas',shoeColor:'#dad4c6',top:'regular',bottom:'denim',topColor:'#212327',bottomColor:'#557698',solver:'nedo'};
 const grey={quality:'tailored',top:'suit',bottom:'slacks',shoes:'oxford',tie:'on',shirtColor:'#faf9f7',shoeColor:'#292427',topColor:'#78777d',bottomColor:'#706f75',tieColor:'#dbb865',solver:'nedo'};
 const charcoal={...grey,topColor:'#414148',bottomColor:'#38383e',tieColor:'#42424a'};

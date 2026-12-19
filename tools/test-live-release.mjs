@@ -3,6 +3,7 @@ import {mkdirSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve,dirname,extname,sep} from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {pagesSource} from './pages-source.mjs';
 
 // Fetch the real Pages responses, compare every byte to the published commit,
 // then run the real GLB/FBX loaders and motion engine on that verified snapshot.
@@ -24,8 +25,9 @@ async function worker(){while(index<entries.length){
  const [name,info]=entries[index++];assert(!name.includes('\\')&&!name.split('/').includes('..'));const path=resolve(output,name);assert(path.startsWith(output+sep));
  const bytes=await download(name);assert.equal(bytes.length,info.bytes,name+' length');assert.equal(hash(bytes),info.sha256,name+' remote digest');
  if(name!=='.nojekyll'){
-  let original=execFileSync('git',['show',`HEAD:dist/${name}`],{cwd:root,maxBuffer:64*1024*1024,windowsHide:true});
-  if(['.js','.css','.html'].includes(extname(name)))original=Buffer.from(original.toString('utf8').replace(/\?v=[\w.-]+/g,`?v=gh-${commit}`));
+  const prefix='gh-'+commit+'-',source=name.startsWith(prefix)?name.slice(prefix.length):name;
+  let original=execFileSync('git',['show',`HEAD:dist/${source}`],{cwd:root,maxBuffer:64*1024*1024,windowsHide:true});
+  if(['.js','.css','.html'].includes(extname(name)))original=Buffer.from(pagesSource(original.toString('utf8'),commit,!name.includes('/'),name!==source||name.endsWith('.html')));
   assert.equal(hash(original),info.sha256,name+' differs from the committed local version');
  }
  mkdirSync(dirname(path),{recursive:true});writeFileSync(path,bytes);total+=bytes.length;count++;

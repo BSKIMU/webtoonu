@@ -1,4 +1,15 @@
 <!doctype html><html lang="ko" class="app-starting"><head><meta charset="utf-8"><style>html.app-starting{background:#b3bac2}html.app-starting body>:not(#welcome):not(script):not(style){visibility:hidden!important}html.app-starting #welcome{display:block;position:fixed;inset:0;margin:auto;max-height:90vh;overflow:auto;z-index:100000}#welcome::backdrop{background:#b3bac2}#bootStatus{font:14px system-ui;color:#303030;padding:12px}#bootStatus[hidden]{display:none}</style><meta name="viewport" content="width=device-width, initial-scale=1"><title>webtoonu ver1.0</title><link rel="icon" type="image/png" sizes="16x16" href="./assets/webtoonu-16.png"><link rel="icon" type="image/png" sizes="32x32" href="./assets/webtoonu-32.png"><link rel="icon" type="image/svg+xml" sizes="any" href="./assets/webtoonu.svg"><meta name="description" content="웹툰과 출판만화 제작 도구. 컷, 말풍선, 레이어, 3D 가이드."><link rel="stylesheet" href="style.css?v=20261215-webtoonu"><link rel="stylesheet" href="studio.css?v=20261215-webtoonu"><script type="importmap">{"imports":{"./layer-commands.js?v=20261028-guide3":"./layer-commands.js?v=20261102-distill","./scene-panels.js?v=20261028-guide3":"./scene-panels.js?v=20261102-distill","three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","./mannequin.js?v=20261029-hands2":"./mannequin.js?v=20261031-joint-handles"}}</script><link rel="stylesheet" href="studio-upgrade.css?v=20261215-webtoonu">
+<script>
+// An older cached index can outlive its release on Pages. Retry only during startup.
+function refreshRelease(path){
+ if(!document.documentElement.classList.contains('app-starting')||! /\/gh-[a-f0-9]{40,64}-/.test(path))return;
+ const next=new URL(location.href);
+ if(next.searchParams.has('refreshBuild'))return;
+ next.searchParams.set('refreshBuild',Date.now());
+ location.replace(next);
+}
+window.addEventListener('error',e=>refreshRelease(e.target.src||e.target.href||''),true);
+</script>
 <link rel="stylesheet" href="studio-retake.css?v=20261215-webtoonu"><link rel="stylesheet" href="./studio-blue.css?v=20261215-webtoonu">
 <link rel="stylesheet" href="editing-update.css?v=20261215-webtoonu"><link rel="stylesheet" href="publication.css?v=20261215-webtoonu"><link rel="stylesheet" href="layer-commands.css?v=20261215-webtoonu"><link rel="stylesheet" href="selection-tools.css?v=20261215-webtoonu"><link rel="stylesheet" href="./brush-details.css?v=20261215-webtoonu">
 <link rel="stylesheet" href="help.css?v=20261215-webtoonu"><link rel="stylesheet" href="scene-navigation.css?v=20261215-webtoonu"><link rel="stylesheet" href="scene-workspace.css?v=20261215-webtoonu"><link rel="stylesheet" href="graphite.css?v=20261213-fit4"><link rel="stylesheet" href="retro.css?v=9"><link rel="stylesheet" href="./quick-start.css"><link rel="stylesheet" href="./work-strip.css"><link rel="stylesheet" href="workflow.css"><link rel="stylesheet" href="tablet.css"></head><body>

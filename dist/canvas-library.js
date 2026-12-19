@@ -21,6 +21,7 @@ export function setupCanvasLibrary(anchor,currentModel,insert){
   }
  }
  function paste({model,outfit},drop){
+  if(outfit&&!canChooseOutfit(currentModel()))return;
   const person=defaultPerson(model);
   if(outfit)person.outfit=structuredClone(outfit);
   show(false);

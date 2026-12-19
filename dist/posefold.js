@@ -470,9 +470,10 @@ export function settleOutfit(g){
 }
 export function updateOutfit(g,parts,preview=false){
  g.userData.fitHem?.();
- const items=g.userData.outfit;
- if(!items?.length)return;
+ g.userData.poseFold?.(parts,preview);
+}
 
+function poseClothes(g,items,parts,preview){
  // During takeoff and landing the thighs cross the hem even in live playback.
  const jumpWeight=Array.isArray(parts)?Math.min(1,parts.reduce((w,p)=>w+(['jump','leap','leapMirror'].includes(p.name)?Math.max(0,p.k||0):0),0)):0;
  const jumping=jumpWeight>0;
@@ -517,7 +518,8 @@ export function updateOutfit(g,parts,preview=false){
  }
  for(const mesh of items){
   mesh.userData.relaxFolds?.(clothPositions(mesh),m,g.userData.adjustedPose?null:parts);
-  if(!cache.get(mesh.userData.id).native||(jumping||['bodychan','bodykun'].includes(m.model))&&mesh.userData.id==='regular')cache.get(mesh.userData.id).fair(clothPositions(mesh));
+  const {id}=mesh.userData,data=cache.get(id);
+  if(!data.native||id==='regular'&&(jumping||['bodychan','bodykun'].includes(m.model)))data.fair(clothPositions(mesh));
  }
  if(preview&&!items.every(o=>clothTrim.has(o.userData.id)))previewSurfaces(g);
  else resolveContacts(g,items,preview?0:5);
@@ -594,7 +596,12 @@ export function dress(g,p){
  if(pattern&&set.bottom==='slacks')active.bottom=set.bottom;
  if(active.top||active.bottom||set.shoes==='oxford')coverage(g,{...active,shoes:set.shoes});
  if(pattern||!(['suit','shirt'].includes(set.top)||set.bottom==='slacks'))tailor(g,set,pattern);
- if(items.length){g.userData.outfit=items;g.userData.foldPhase=p.motionPose?.foldPhase;}
+ if(items.length){
+  g.userData.outfit=items;
+  g.userData.foldPhase=p.motionPose?.foldPhase;
+  // Use the same pattern and contact caches that created these meshes, even across module versions.
+  g.userData.poseFold=(parts,preview)=>poseClothes(g,items,parts,preview);
+ }
 }
 
 
