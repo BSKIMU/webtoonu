@@ -32,6 +32,7 @@ __pycache__/
 !/tools/prepare-pages.mjs
 !/tools/test-hosted-motion.mjs
 !/tools/test-movement-entry.mjs
+!/tools/test-figure-placement.mjs
 !/tools/check-figure-rig.mjs
 !/tools/convert-body-figures.py
 

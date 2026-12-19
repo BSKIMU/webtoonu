@@ -34,6 +34,7 @@ export function setFigureModel(person,model){
  if(!Object.hasOwn(figureModels,model)||person.model===model)return false;
  if(bodyKey(person.model)===bodyKey(model)){person.model=model;return true;}
  delete person.proportions;person.model=model;person.height=figureHeights[model];person.pose='stand';
+ delete person.outfit;
  // Frozen local transforms belong to their original skeleton and proportions.
  for(const key of ['motionPose','joints','targets','jointLocks','hands','fingers','handMode'])delete person[key];
  return true;

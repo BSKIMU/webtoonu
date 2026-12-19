@@ -1,7 +1,9 @@
 import {sceneTab} from './scene-panels.js?v=20261028-guide3';
 import {loadOutfit} from './posefold.js';
-import {addFigure} from './scene-figure-picker.js';
-import {looks,matchLook} from './wardrobe-sets.js';
+import {loadFigureModel} from './mannequin.js?v=20261031-joint-handles';
+import {bodyKey} from './body-fit.js';
+import {addFigure} from './scene-figure-picker.js?v=20261029-library1';
+import {canChooseOutfit,looks,matchLook} from './wardrobe-sets.js';
 
 export function setupWardrobe(editor){
  const panel=document.createElement('div');
@@ -22,15 +24,41 @@ export function setupWardrobe(editor){
   return card;
  });
  function sync(){
-  const person=current(),male=['maleA','bodychan'].includes(person?.model),set=person?.outfit;
-  const index=male?matchLook(set):-1;
-  panel.querySelector('.closet-heading span').textContent=male?'인물 '+(editor.index+1)+(person.model==='bodychan'?' · 여성':' · Male A'):'여성 · Male A';
-  status.textContent=male?'':'세트를 선택하면 새 Male A에 입힙니다.';
+  const person=current(),male=person?.model==='maleA',set=person?.outfit;
+  tab.hidden=!canChooseOutfit(person?.model);
+  if(tab.hidden){
+   if(tab.classList.contains('active'))tab.parentElement.querySelector('[aria-label="인물"]').click();
+   return;
+  }
+  const index=male&&set?.top?matchLook(set):-1;
+  panel.querySelector('.closet-heading span').textContent=male?'인물 '+(editor.index+1)+' · Male A':'Male A 전용';
+  status.textContent=male?'':'선택한 의상을 새 Male A에 입힙니다.';
   cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(i===index)));
   options.replaceChildren();colors.replaceChildren();
+  const base=bodyKey(person?.model);
+  if(base==='bodykun'){
+   const fit=document.createElement('button');fit.type='button';
+   fit.textContent=person.model===base?'피팅 반팔':'피팅 반팔 벗기기';
+   fit.onclick=async()=>{
+    const key=person.model===base?base+'Fit':base;
+    await loadFigureModel(key);
+    if(current()!==person||!editor.isOpen)return;
+    editor.movement.stop();person.model=key;delete person.outfit;editor.updatePeople();editor.flush();sync();
+   };
+   options.append(fit);
+  }
+  if(set?.top){
+   const remove=document.createElement('button');remove.type='button';remove.textContent='의상 벗기기';
+   remove.onclick=()=>apply({});options.append(remove);
+  }
   if(index<0)return;
+  if(set.tie){
+   const tie=document.createElement('button');tie.type='button';tie.textContent='넥타이';
+   tie.setAttribute('aria-pressed',String(set.tie!=='off'));
+   tie.onclick=()=>apply({...set,tie:set.tie==='off'?'on':'off'});options.append(tie);
+  }
   const look=looks[index];
-  if(look.styles.length>1)look.styles.forEach(({label,outfit},i)=>{
+  if(look?.styles.length>1)look.styles.forEach(({label,outfit},i)=>{
    const b=document.createElement('button');b.type='button';b.textContent=label;
    const selected=look.id==='hood'?outfit.top===set.top:outfit.topColor===set.topColor;
    b.setAttribute('aria-pressed',String(selected));
@@ -50,26 +78,28 @@ export function setupWardrobe(editor){
   return apply(set);
  }
  async function apply(set){
-  if(!editor.isOpen||editor.loading||busy)return;
+  if(!editor.isOpen||editor.loading||busy||!canChooseOutfit(current()?.model))return;
   busy=true;
   const person=current(),state=editor.state;
   panel.ariaBusy='true';status.textContent='의상과 주름 데이터 불러오는 중…';
   try{
    await loadOutfit(set);
    if(editor.state!==state||current()!==person||!editor.isOpen||editor.loading)return;
-   if(!['bodychan','maleA'].includes(person?.model)){
+   if(set.top&&person?.model!=='maleA'){
     await addFigure(editor,'maleA',set);
     if(current()?.outfit===set)editor.gizmo.frame();
+    sync();return;
    }
-   else{
-    editor.movement?.stop();person.outfit=set;editor.figuresBuild();
-   }
+   if(!person)return;
+   editor.movement?.stop();
+   if(set.top)person.outfit=set;else delete person.outfit;
+   editor.figuresBuild();editor.flush();
    sync();
   }catch(error){sync();status.textContent='의상을 불러오지 못했습니다. 다시 선택해 주세요.';console.error(error);}
   finally{busy=false;panel.ariaBusy='false';}
  }
  document.querySelector('.scene-controls').append(panel);
- sceneTab('의상',panel,sync);
+ const tab=sceneTab('의상',panel,sync);
  return {sync};
 }
 

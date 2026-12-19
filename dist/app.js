@@ -1,4 +1,6 @@
-import {setupCanvasLibrary,placeFigure} from './canvas-library.js';
+import {setupCanvasLibrary} from './canvas-library.js';
+import {restorePerson} from './scene-person-selection.js';
+import {placeFigure} from './figure-placement.js';
 import {setupWorkflow} from './workflow.js';
 import {setupInlineScene} from './inline-scene.js';
 import {setupEditorAccessibility} from './editor-accessibility.js';
@@ -246,8 +248,8 @@ function previewScene(source,id,filter,pass='all'){
  cv.dataset.drawVersion=String((+cv.dataset.drawVersion||0)+1);const cx=cv.getContext('2d');cx.clearRect(0,0,w,h);cx.fillStyle='#fafbf8';cx.fillRect(0,0,w,h);
  if(c.visible.background&&guideShown(c)){cx.save();cx.globalAlpha=c.guideOpacity/100*guidePreviewScale();cx.drawImage(previewGuide.canvas,0,0);cx.restore();}
  if(!previewOverlay||previewOverlay.id!==id||previewOverlay.width!==cv.width||previewOverlay.height!==cv.height){const overlay=canvas(cv.width,cv.height),oc=overlay.getContext('2d');if(c.visible.sketch)for(const l of c.paintLayers){if(!layerVisible(c,l))continue;const rough=paintLayerCanvas(c,l,cv.width,cv.height);oc.save();oc.globalAlpha=l.opacity/100;oc.globalCompositeOperation=canvasBlend(l.blendMode);oc.drawImage(rough,0,0);oc.restore();rough.width=1;}if(c.visible.text&&c.layerSettings.text.visible){oc.save();oc.globalAlpha=c.layerSettings.text.opacity/100;balloonUI.previewCut(c).bubbles.filter(b=>b.clipToFrame).forEach(b=>bubbleDraw(oc,b,cv.width,cv.height));oc.restore();}previewOverlay={id,width:cv.width,height:cv.height,canvas:overlay};}cx.drawImage(previewOverlay.canvas,0,0);const fc=canvas(cv.width,cv.height);paintFrame(fc.getContext('2d'),{...c,widthPixels:(project.width+project.bleed)*c.width/100},cv.width,cv.height);cx.drawImage(fc,0,0);maskFrame(cx,c,cv.width,cv.height);}
-async function openScene({captureOnly=false,previewOnly=false,inline=false}={}){document.getElementById('sceneRetry')?.remove();if(!inline&&inlineScene?.active)inlineScene.exit();if(selectedCut()?.pageBase){chooseSceneCut();return;}scenePicking=false;$('sceneDialog').classList.remove('scene-picking');if(!selectedCut())addCut();try{if(!captureOnly&&!inline)showDock();if(!editor)editor=new SceneEditor(()=>backgrounds.assets(),(patch,cutId,{live,movement,transform,initial}={})=>{const target=project.cuts.find(c=>c.id===cutId);if(!target)return;const now=Date.now();if(!initial&&!restoringScene&&JSON.stringify(target.scene)!==JSON.stringify(patch.scene)&&(movement||transform||!live||lastSceneUndoCut!==cutId||now-lastSceneUndo>900)){sceneHistories.forCut(history,cutId).checkpoint(captureScene(target),cutId);lastSceneUndo=now;lastSceneUndoCut=cutId;}const addedGuide=(!target.background&&patch.background)||(!target.guide&&patch.guide);if(addedGuide&&!target.guide&&!target.background&&!target.scene?.people?.length&&target.scene?.asset==='empty')target.guideVisible=true;
- const inkChanged=target.scene?.inkOnly!==patch.scene?.inkOnly||target.scene?.backgroundInk!==patch.scene?.backgroundInk;Object.assign(target,patch);if(!initial)target.sceneUsedAt=now;if((addedGuide||inkChanged)&&selected===cutId)layerPanel.render();if(selected===cutId)project.defaultScene=clone(patch.scene);const cv=document.querySelector(`.panel-wrap[data-id="${cutId}"] canvas`);if(cv)drawCut(target,cv);const thumbnail=document.querySelector(`.cut-thumb[data-id="${cutId}"] img`);if(thumbnail&&patch.background)thumbnail.src=patch.background;const info=document.querySelector(`.cut-thumb[data-id="${cutId}"] small`);if(info)info.textContent=`${target.height} px · ${assetName(target.scene.asset)}`;save();if(!live)toast('현재 구도를 저장했습니다.');},()=>{chooseModelFile('scene');},previewScene,id=>backgrounds.resolve(id));const c=selectedCut();$('dockCutTitle').textContent=project.pages?c.name:`${String(project.cuts.indexOf(c)+1).padStart(2,'0')} · ${c.name}`;$('liveStatus').textContent='컷과 연결됨';await editor.open({...c,pageWidth:project.width+project.bleed},{transient:previewOnly});if(captureOnly&&editor.cut.id===c.id){if(!previewOnly)editor.apply({live:true});editor.close();}return editor;}catch(e){const retry=document.createElement('button');retry.id='sceneRetry';
+async function openScene({captureOnly=false,previewOnly=false,inline=false,newFigure=false}={}){document.getElementById('sceneRetry')?.remove();if(!inline&&inlineScene?.active)inlineScene.exit();if(selectedCut()?.pageBase){chooseSceneCut();return;}scenePicking=false;$('sceneDialog').classList.remove('scene-picking');if(!selectedCut())addCut();try{if(!captureOnly&&!inline)showDock();if(!editor)editor=new SceneEditor(()=>backgrounds.assets(),(patch,cutId,{live,movement,transform,initial}={})=>{const target=project.cuts.find(c=>c.id===cutId);if(!target)return;const now=Date.now();if(!initial&&!restoringScene&&JSON.stringify(target.scene)!==JSON.stringify(patch.scene)&&(movement||transform||!live||lastSceneUndoCut!==cutId||now-lastSceneUndo>900)){sceneHistories.forCut(history,cutId).checkpoint(captureScene(target),cutId);lastSceneUndo=now;lastSceneUndoCut=cutId;}const addedGuide=(!target.background&&patch.background)||(!target.guide&&patch.guide);if(addedGuide&&!target.guide&&!target.background&&!target.scene?.people?.length&&target.scene?.asset==='empty')target.guideVisible=true;
+ const inkChanged=target.scene?.inkOnly!==patch.scene?.inkOnly||target.scene?.backgroundInk!==patch.scene?.backgroundInk;Object.assign(target,patch);if(!initial)target.sceneUsedAt=now;if((addedGuide||inkChanged)&&selected===cutId)layerPanel.render();if(selected===cutId)project.defaultScene=clone(patch.scene);const cv=document.querySelector(`.panel-wrap[data-id="${cutId}"] canvas`);if(cv)drawCut(target,cv);const thumbnail=document.querySelector(`.cut-thumb[data-id="${cutId}"] img`);if(thumbnail&&patch.background)thumbnail.src=patch.background;const info=document.querySelector(`.cut-thumb[data-id="${cutId}"] small`);if(info)info.textContent=`${target.height} px · ${assetName(target.scene.asset)}`;save();if(!live)toast('현재 구도를 저장했습니다.');},()=>{chooseModelFile('scene');},previewScene,id=>backgrounds.resolve(id));const c=selectedCut();$('dockCutTitle').textContent=project.pages?c.name:`${String(project.cuts.indexOf(c)+1).padStart(2,'0')} · ${c.name}`;$('liveStatus').textContent='컷과 연결됨';await editor.open({...c,pageWidth:project.width+project.bleed},{transient:previewOnly,newFigure});if(captureOnly&&editor.cut.id===c.id){if(!previewOnly)editor.apply({live:true});editor.close();}return editor;}catch(e){const retry=document.createElement('button');retry.id='sceneRetry';
  retry.textContent='3D 열기 실패 · '+e.message+' · 다시 시도';
  retry.onclick=()=>openScene();$('workStrip').after(retry);toast(retry.textContent);}}
 const divider=$('sceneDivider');function dockWidth(value){const workspace=document.querySelector('.workspace'),max=Math.max(340,workspace.clientWidth-300),size=clamp(value,340,Math.min(800,max));workspace.style.setProperty('--dock-width',size+'px');divider.setAttribute('aria-valuenow',Math.round(size));}
@@ -500,16 +502,35 @@ function redrawLayer(c){pagesUI?.scheduleThumbs();previewOverlay=null;const cv=d
 const layerPanel=setupLayers({setTool,select,renderPage:({refreshPanel=true}={})=>{for(const c of project.cuts.filter(c=>c.pageId===project.activePage)){const cv=document.querySelector(`.panel-wrap[data-id="${c.id}"] canvas`);if(cv)drawCut(c,cv);}if(refreshPanel)layerPanel.render();},getProject:()=>project,selectedCut,checkpoint,save,redraw:redrawLayer,clearSelection:()=>drawing.clearSelection(),toast,thumbnail:(parts,cv)=>drawLayerThumbnail(parts,cv,cutLayers,project.width+project.bleed)});
 const balloonUI=setupBalloons({getProject:()=>project,getTool:()=>tool,setTool,selectedCut,select,checkpoint,save,redraw:drawCut,toast,layerRender:()=>layerPanel.render(),getLayers:(c,cv)=>balloonLayers(c,cv.width,cv.height,canvas,maskFrame)});
 const dockBtn=document.createElement('button');dockBtn.id='dockToggle';dockBtn.textContent='◇ 3D 창';dockBtn.onclick=()=>!$('sceneDialog').hidden?hideDock():chooseSceneCut();$('readBtn').before(dockBtn);
-setupCanvasLibrary(dockBtn,(person,drop,prepare)=>busy('3D 인물을 불러오는 중…',async()=>{
+function currentFigureModel(){
+ const cut=selectedCut();
+ if(editor?.isOpen&&editor.cut.id===cut?.id)return editor.state.people[editor.index]?.model;
+ if(cut?.scene?.people?.length)return cut.scene.people[restorePerson(cut,cut.scene)]?.model;
+}
+setupCanvasLibrary(dockBtn,currentFigureModel,(person,{point:drop,cutId}={},prepare)=>busy('3D 인물을 불러오는 중…',async()=>{
  const documentProject=project;
+ const targetId=cutId??selected;
  await prepare();
  if(project!==documentProject)return;
  editor?.flush();
- let cut=drop?project.cuts.find(c=>c.id===drop.id):selectedCut();
+ let cut=project.cuts.find(c=>c.id===targetId);
+ if(drop&&project.pages){
+  const x=drop[0]*project.width,y=drop[1]*project.pageHeight;
+  cut=project.cuts.findLast(c=>{
+   if(c.pageBase||c.pageId!==project.activePage)return false;
+   const u=(x-c.x)/(project.width*c.width/100),v=(y-c.y)/c.height;
+   if(u<0||u>1||v<0||v>1)return false;
+   if(!c.frame?.path?.length)return true;
+   const shape=new Path2D();
+   for(const [a,b] of c.frame.path)shape.lineTo(a,b);
+   shape.closePath();
+   return canvas(1,1).getContext('2d').isPointInPath(shape,u,v);
+  });
+ }else if(!project.pages&&!cut&&project.cuts.length===1)cut=project.cuts[0];
  if(project.pages&&(!cut||cut.pageBase)){
   const {width,pageHeight}=project;
   const viewport=$('viewport').getBoundingClientRect();
-  const [px,py]=drop?.point||elementPoint($('paper'),{clientX:viewport.left+viewport.width/2,clientY:viewport.top+viewport.height/2});
+  const [px,py]=drop||elementPoint($('paper'),{clientX:viewport.left+viewport.width/2,clientY:viewport.top+viewport.height/2});
   const h=Math.round(Math.min(width*.85,pageHeight,1600)),w=Math.round(h*.68);
   pagesUI.clearMode();
   cut=pagesUI.addFigureFrame({x:Math.round(clamp(px*width-w/2,0,width-w)),y:Math.round(clamp(py*pageHeight-h/2,0,pageHeight-h)),w,h});
@@ -520,14 +541,18 @@ setupCanvasLibrary(dockBtn,(person,drop,prepare)=>busy('3D 인물을 불러오�
   if(selected!==cut.id){editor?.close();selected=cut.id;}
  }
  if(cut.scene.asset==='empty')cut.scene.transparentStage=true;
- placeFigure(cut.scene,person,(project.width+project.bleed)*cut.width/100/cut.height);
+ const people=cut.scene.people;
+ const active=people[cut.scene.selectedPerson];
+ const wearer=person.outfit&&(active?.model==='maleA'?active:people.findLast(p=>p.model==='maleA'));
+ if(wearer){wearer.outfit=person.outfit;cut.scene.selectedPerson=people.indexOf(wearer);}
+ else placeFigure({...cut,pageWidth:project.width+project.bleed},cut.scene,person,{frameEmpty:true});
  cut.guideVisible=true;cut.visible.guide=true;
  ensureLayers(cut);cut.layerSettings.guide.visible=true;
  const hidden=$('sceneDialog').hidden;
- const scene=await openScene({captureOnly:hidden});
+ const scene=await openScene({captureOnly:hidden,newFigure:!wearer});
  if(!scene)return;
  if(!hidden)scene.apply({live:true});
- render();save();toast('3D 인물을 추가했습니다.');
+ render();save();toast(wearer?'남성 의상을 적용했습니다.':'3D 인물을 추가했습니다.');
 }));
 const bgLibraryButton=document.createElement('button');bgLibraryButton.id='openBackgroundLibrary';bgLibraryButton.className='full';bgLibraryButton.textContent='▦ 배경 라이브러리 · 여러 컷에서 공유';bgLibraryButton.onclick=library;$('modelImport').before(bgLibraryButton);
 let libBtn=document.createElement('button');libBtn.id='libraryBtn';libBtn.textContent='◇ 이번 화 배경 라이브러리';libBtn.className='full';libBtn.onclick=library;document.querySelector('.outline-actions').after(libBtn);let libRight=libBtn.cloneNode(true);libRight.id='libraryRight';libRight.onclick=library;$('sceneBtn').parentElement.after(libRight);

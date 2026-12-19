@@ -15,6 +15,8 @@ export function setupWorkflow({setTool,getTool,selectedCut,startSceneCut,splitSc
  const last={rough:'draw',finish:'draw',cuts:'select'};
  let stage='rough',previous='rough',full=false;
  const cancel=setupScrollSplit(selectedCut,splitScroll,toast);
+ const splitBar=document.createElement('div'),splitHome=$('splitCut').parentElement;
+ splitBar.id='scrollCutActions';
  function show(next){
   if(next!==stage)cancel();
   stage=next;
@@ -22,12 +24,22 @@ export function setupWorkflow({setTool,getTool,selectedCut,startSceneCut,splitSc
   document.dispatchEvent(new Event('workflow-change'));
   if(full)delete body.dataset.stage;
   else body.dataset.stage=stage;
+  const host=!full&&stage==='cuts'?splitBar:splitHome;
+  if($('splitCut').parentElement!==host)host.append($('splitCut'),$('scrollSplit'));
   for(const button of nav.querySelectorAll('[data-step]')){
    button.setAttribute('aria-pressed',String(button.dataset.step===stage));
    button.hidden=full;
   }
   $('allTools').textContent=full?'간편 UI':'전체 UI';
-  requestAnimationFrame(layout);
+  requestAnimationFrame(()=>{
+   layout();
+   if(full||stage!=='cuts'||body.classList.contains('page-mode'))return;
+   const viewport=$('viewport'),paper=$('paper').getBoundingClientRect();
+   const left=viewport.getBoundingClientRect().left;
+   if(paper.width<=viewport.clientWidth&&(paper.left<left||paper.right>left+viewport.clientWidth)){
+    viewport.scrollLeft+=paper.left-left-(viewport.clientWidth-paper.width)/2;
+   }
+  });
  }
  function switchTo(next){
   if(next===stage){
@@ -62,7 +74,7 @@ export function setupWorkflow({setTool,getTool,selectedCut,startSceneCut,splitSc
  toggle.id='allTools';
  toggle.onclick=()=>{full=!full;show(stage);};
  nav.append(toggle);
- document.querySelector('.command-bar').prepend(nav);
+ document.querySelector('.command-bar').prepend(nav,splitBar);
  new MutationObserver(()=>{
   if(!dock.hidden&&stage!=='scene'){previous=stage;show('scene');}
   else if(dock.hidden&&stage==='scene'){show(previous);if(!full)setTool(last[previous]);}
