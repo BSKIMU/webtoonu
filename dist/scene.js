@@ -20,7 +20,7 @@ import {setupLens} from './scene-lens.js?v=20261027-studio4';
 import {buildSchoolCorridor} from './school-corridor.js?v=20261025-release1';
 import {setupPhone,updatePhone} from './scene-phone.js?v=20261025-release1';
 import {SceneStairs} from './scene-stairs.js?v=20261025-release1';
-import {instantiateBackground,releaseObjects,geometryBytes} from './scene-resources.js?v=20261025-release1';
+import {modelBuffer,instantiateBackground,releaseObjects,geometryBytes} from './scene-resources.js?v=20261025-release1';
 import {applyProjection,applyRenderProjection,projectionFor,viewportSize,applyViewportProjection,withCutProjection} from './scene-projection.js?v=20261027-studio4';
 import {environmentHeight,setupEnvironmentGround} from './environment-ground.js?v=20261030-physics60';
 import {applyFigureTransform} from './hand-pose.js?v=20261029-hands2';
@@ -121,8 +121,17 @@ export class SceneEditor{
   $('fitModel').onclick=()=>this.fit();$('captureScene').onclick=()=>this.apply();$('modelImport').onclick=()=>this.onImport();
   this.loading=false;this.pending=false;this.openToken=0;this.gizmo=new PersonGizmo(this);scenePanels(this);installDirectActions(this);installCameraDrag(this);this.advanced=new SceneAdvanced(this);setupPartPicker(this);this.tone=new SceneTone(this);this.doors=new SceneDoors(this);installVillaControls(this);this.stairs=new SceneStairs(this);this.movement=new SceneMovement(this);this.models=setupFigureModels(this);this.figurePicker=setupFigurePicker(this);this.ground=setupEnvironmentGround(this);this.seats=setupSeatPresets(this);this.previewLoop=new ScenePreview(this);this.fly=new SceneFly(this);this.lens=setupLens(this);this.shot=new SceneShotCamera(this);setupPhone(this);setupSceneTopControls(this);this.props=new SceneProps(this);this.autoRigger=new SceneAutoRigger(this);this.cameraPresets=setupCameraPresets(this);this.wardrobe=setupWardrobe(this);this.proportions=setupProportions(this);setupSceneOrder();
  }
- storeCamera(){if(!this.state)return;if(!this.shot?.active){this.state.camera=this.camera.position.toArray();this.state.target=this.controls.target.toArray();this.state.fov=this.camera.fov;}this.shot?.track();this.lens?.sync();this.advanced?.lightFrame();this.queueLive();}
- queueLive({initial=false}={}){this.invalidate();if(!this.isOpen||this.loading||this.capturing||this.transient)return;this.initialCapture=initial;this.pending=true;this.previewDirty=true;$('liveStatus').textContent='● 실시간 미리보기';clearTimeout(this.liveTimer);if(this.fly?.active||this.movement?.active||this.gizmo.keyboard?.active||this.gizmo.directDragging||this.gizmo.transform.dragging)return;this.liveTimer=setTimeout(()=>{this.liveTimer=null;if(this.pending)this.apply({live:true});},400);}
+ storeCamera(){if(!this.state)return;if(!this.shot?.active){this.state.camera=this.camera.position.toArray();this.state.target=this.controls.target.toArray();this.state.fov=this.camera.fov;}this.shot?.track();this.lens?.sync();this.advanced?.lightFrame();this.queueLive({cameraOnly:true});}
+ queueLive({initial=false,motion=false,cameraOnly=false}={}){
+  // Motion already runs inside the active preview loop. Only its pose changed.
+  if(!motion)this.previewLoop?.request(cameraOnly);
+  if(!this.isOpen||this.loading||this.capturing||this.transient)return;
+  if(motion&&this.pending&&this.previewDirty)return;
+  this.initialCapture=initial;this.pending=true;this.previewDirty=true;$('liveStatus').textContent='● 실시간 미리보기';
+  clearTimeout(this.liveTimer);
+  if(this.fly?.active||this.movement?.active||this.gizmo.keyboard?.active||this.gizmo.directDragging||this.gizmo.transform.dragging)return;
+  this.liveTimer=setTimeout(()=>{this.liveTimer=null;if(this.pending)this.apply({live:true});},400);
+ }
  preview(){
   if(!this.previewDirty||!this.isOpen||this.loading||this.capturing||this.advanced.skies.pending)return;this.previewDirty=false;
   const size=this.renderer.getSize(new T.Vector2()),aspect=this.cut.pageWidth*this.cut.width/100/this.cut.height,cutSize=viewportSize(size.x,size.y,aspect);
@@ -188,7 +197,7 @@ export class SceneEditor{
  }
  material(color){return new T.MeshStandardMaterial({color,roughness:.9,side:T.DoubleSide});}
  box(w,h,d,x,y,z,color){let m=new T.Mesh(new T.BoxGeometry(w,h,d),this.material(color));m.position.set(x,y,z);return m;}
- clear(group){releaseObjects(group);}
+ clear(group){if(group===this.environment)this.previewLoop?.releaseEnvironment();releaseObjects(group);}
  async buildEnvironment(loaded){this.movement?.clearPrepared();this.resetActions();this.villa=null;this.lightProfile=this.state.asset;this.updateIndoor=null;this.updateCafe=null;this.updateHotel=null;const token=++this.rebuildToken;this.gizmo.objectTarget=null;this.advanced?.reset();this.clear(this.environment);this.environment.position.set(0,0,0);this.environment.rotation.set(0,0,0);this.environment.scale.set(1,1,1);this.presetCamera=null;this.environment.position.y=environmentHeight(this.state);const a=this.state.asset;for(const [id,entry]of this.cache)if(id!==a){releaseObjects(entry.scene,{source:true});this.cache.delete(id);}this.geometryBytes=0;let name='빈 공간';
   if(a==='room'){name='스튜디오';this.environment.add(this.box(12,.08,12,0,-.05,0,0xdddccc),this.box(12,4,.1,0,2,-4,0xc7d0c7),this.box(.1,4,8,-5,2,0,0xb9c7be));for(let x of [-3,0,3]){this.environment.add(this.box(1.5,1.8,.08,x,2.4,-3.9,0xeff3da));}const table=new T.Group();table.name="테이블";this.environment.add(table);table.add(this.box(2.3,.15,1.2,2,.8,-1,0x849987));for(let x of [1.1,2.9])for(let z of [-1.45,-.55])table.add(this.box(.1,.8,.1,x,.4,z,0x718474));}
   else if(a==='school-corridor'){name='학교 복도 · 창가';buildSchoolCorridor(this);}
@@ -199,13 +208,19 @@ export class SceneEditor{
    if(cached?.data===asset.data)source=cached.scene;
    else{
     for(const entry of this.cache.values())releaseObjects(entry.scene,{source:true});this.cache.clear();
-    let buf=loaded?.asset===asset?loaded.bytes:null;
-    if(!buf){
-     const response=await fetch(asset.data);if(!response.ok)throw Error('배경 파일을 불러오지 못했습니다.');buf=await response.arrayBuffer();
-    }
+    const buf=loaded?.asset===asset?loaded.bytes:await modelBuffer(asset.data);
     if(token!==this.rebuildToken)return;
     const decoder=new DRACOLoader().setDecoderPath(new URL('./vendor/draco/',import.meta.url).href).setWorkerLimit(2);let gltf;
-    try{gltf=await new GLTFLoader().setDRACOLoader(decoder).parseAsync(buf,'');}finally{decoder.dispose();}
+    const loader=new GLTFLoader().setDRACOLoader(decoder);
+    // These two sets contain 180–230 MP of atlases. HTML images allow the
+    // browser to evict decoded pixels after upload and decode again on export.
+    if(a==='local-su-store-r4'||a==='local-seodam-station-r15'){
+     loader.register(parser=>{
+      parser.textureLoader=new T.TextureLoader(parser.options.manager);
+      return {name:'scrollLargeAtlases'};
+     });
+    }
+    try{gltf=await loader.parseAsync(buf,'');}finally{decoder.dispose();}
     if(token!==this.rebuildToken){releaseObjects(gltf.scene,{source:true});return;}
     tagLayout(gltf);
     source=gltf.scene;this.cache.set(a,{data:asset.data,scene:source});

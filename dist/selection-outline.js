@@ -37,7 +37,7 @@ export class SelectionOutline{
   this.ink.uniforms.radius.value=width;
   this.draw(chosen,this.ink,color,true);
  }
- paintBackground(interactive=false,only=false){
+ paintBackground(interactive=false,only=false,maskOnly=false){
   const e=this.e;
   if(!e.state?.asset||e.state.asset==='empty'||e.state.backgroundInk===false||(!only&&e.state.look?.lines))return;
   this.normal??=new T.MeshNormalMaterial({side:T.DoubleSide});
@@ -72,9 +72,9 @@ export class SelectionOutline{
   u.opacity.value=(only?1:.46)*(.25+1.25*strength);
   u.radius.value=T.MathUtils.clamp(lineartThickness-1,0,3);
   u.gap.value=T.MathUtils.clamp(lineartGap,0,2);
-  if(chosen.size)this.draw(chosen,this.edges,'#17191e',false,interactive?1:2);
+  if(chosen.size)return this.draw(chosen,this.edges,'#17191e',false,interactive?1:2,maskOnly);
  }
- draw(chosen,shader,color,ink=false,density=1){
+ draw(chosen,shader,color,ink=false,density=1,maskOnly=false){
   const e=this.e;
   const r=e.renderer,size=r.getDrawingBufferSize(new T.Vector2());
   const scale=Math.min(density,4096/Math.max(size.x,size.y),Math.max(1,Math.sqrt(5000000/(size.x*size.y))));
@@ -82,8 +82,10 @@ export class SelectionOutline{
   const filter=ink||shader===this.edges?T.LinearFilter:T.NearestFilter;
   const slot=shader===this.edges?'backgroundTarget':'target';
   const samples=ink&&w*h<=1600000?Math.min(r.capabilities.maxSamples,4):0;
-  if(this[slot]&&this[slot].samples!==samples){this[slot].dispose();this[slot]=null;}
-  const buffer=this[slot]??=new T.WebGLRenderTarget(w,h,{minFilter:filter,magFilter:filter,depthBuffer:true,samples});
+  if(this[slot]&&(this[slot].samples!==samples||maskOnly&&!this[slot].depthTexture)){
+   this[slot].dispose();this[slot]=null;
+  }
+  const buffer=this[slot]??=new T.WebGLRenderTarget(w,h,{minFilter:filter,magFilter:filter,depthTexture:maskOnly?new T.DepthTexture(w,h):null,samples});
   buffer.setSize(w,h);
   this.quad.material=shader;
   shader.uniforms.mask.value=buffer.texture;
@@ -116,9 +118,17 @@ export class SelectionOutline{
    for(const [o,m]of materials)o.material=m;for(const [o,v]of hidden)o.visible=v;
    e.scene.background=background;e.scene.environment=environment;r.shadowMap.autoUpdate=shadow;r.setRenderTarget(target);r.setClearColor(clear,alpha);r.autoClear=auto;
   }
+  if(maskOnly)return buffer;
+  this.composite(buffer,shader);
+ }
+ composite(buffer,shader=this.edges){
+  const r=this.e.renderer,target=r.getRenderTarget(),auto=r.autoClear;
+  this.quad.material=shader;
+  shader.uniforms.mask.value=buffer.texture;
   try{
    r.autoClear=false;
    if(shader===this.edges){
+    const size=r.getDrawingBufferSize(new T.Vector2());
     const mask=this.edgeMask??=new T.WebGLRenderTarget(size.x,size.y,{format:T.RedFormat,depthBuffer:false});
     mask.setSize(size.x,size.y);
     r.setRenderTarget(mask);

@@ -236,8 +236,18 @@ field(atmosphere,'유리 불투명도','glassOpacity','range',0,1,.01);const pre
  sync(){this.inputs.forEach(f=>f());this.objectFields();}
  applyTone(){this.e.renderer.toneMappingExposure=this.settings().exposure;if(this.e.state.look.clothCel)syncCloth(this.e);this.e.queueLive();}
  filter(){return 'none';}
- cameraRoll(){if(!this.e.state)return;const roll=this.e.shot?.active?this.e.shot.data?.roll:this.settings().roll;this.e.camera.lookAt(this.e.controls.target);if(roll)this.e.camera.rotateZ(T.MathUtils.degToRad(roll));}
- reset(){if(this.e.street){this.e.street.dispose();this.e.street=null;this.e.scene.fog=null;}for(const [object,{flat,original}]of this.bases){object.material=original;[].concat(flat).forEach(m=>m.dispose());}this.bases.clear();this.meshes=[];this.lines=[];this.selected=-1;}
+ cameraRoll(){if(!this.e.state)return;const roll=this.e.shot?.active?this.e.shot.data?.roll:this.e.state.look?.roll;this.e.camera.lookAt(this.e.controls.target);if(roll)this.e.camera.rotateZ(T.MathUtils.degToRad(roll));}
+ reset(){
+  if(this.e.street){this.e.street.dispose();this.e.street=null;this.e.scene.fog=null;}
+  const materials=new Set();
+  for(const [object,{flat,original}] of this.bases){
+   object.material=original;
+   if(Array.isArray(flat))flat.forEach(m=>materials.add(m));else materials.add(flat);
+  }
+  for(const material of materials)material.dispose();
+  this.bases.clear();this.meshes=[];this.lines=[];this.selected=-1;
+  this.objectList.replaceChildren();
+ }
  environmentReady(){
   const {state}=this.e;
   if(this.e.updateCafe&&!state.lightAsset&&!state.look&&state.gridBeforeCafe===undefined){
@@ -249,15 +259,68 @@ field(atmosphere,'유리 불투명도','glassOpacity','range',0,1,.01);const pre
   setBackgroundLighting(this.e.state,this.e.lightProfile,defaults);
   this.groundColor=null;let floorArea=0;this.e.environment.updateMatrixWorld(true);this.e.environment.traverse(o=>{if(!o.isMesh)return;const b=new T.Box3().setFromObject(o),size=b.getSize(new T.Vector3()),area=size.x*size.z;if(size.y<.3&&Math.abs(b.max.y-this.e.environment.position.y)<.12&&area>floorArea){floorArea=area;this.groundColor=[].concat(o.material)[0].color?.clone();}});
   this.meshes=[];this.e.environment.traverse(o=>{if(o.isMesh&&!o.userData.contiEdge)this.meshes.push(o);});
-  this.meshes.forEach(o=>{const original=o.material,base=[].concat(original).map(m=>({color:m.color?.clone()||new T.Color('white'),map:m.map}));const flat=[].concat(original).map(m=>Object.assign(new T.MeshBasicMaterial({map:m.map,color:m.color,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest}),{name:m.name}));this.bases.set(o,{original,flat:Array.isArray(original)?flat:flat[0],base,position:o.position.clone(),rotation:o.rotation.clone(),scale:o.scale.clone()});o.castShadow=![].concat(original).every(m=>m.transparent&&m.opacity<.5);o.receiveShadow=true;for(const m of [].concat(original)){if(m.map)m.map.anisotropy=Math.min(4,this.e.renderer.capabilities.getMaxAnisotropy());}});
+  // A set may have 15,000 fittings but only a few dozen distinct finishes.
+  // Share the flat counterpart just as the original material is shared.
+  const styles=new Map(),anisotropy=Math.min(4,this.e.renderer.capabilities.getMaxAnisotropy());
+  for(const o of this.meshes){
+   const original=o.material;
+   if(!styles.has(original)){
+    const materials=[].concat(original);
+    const base=materials.map(m=>({color:m.color?.clone()||new T.Color('white'),map:m.map}));
+    const flat=materials.map(m=>new T.MeshBasicMaterial({name:m.name,map:m.map,color:m.color,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest}));
+    styles.set(original,{original,base,flat:Array.isArray(original)?flat:flat[0]});
+    for(const m of materials)if(m.map)m.map.anisotropy=anisotropy;
+   }
+   this.bases.set(o,{...styles.get(original),position:o.position.clone(),rotation:o.rotation.clone(),scale:o.scale.clone()});
+   o.receiveShadow=true;
+  }
   this.edgeAngle=null;this.selected=this.meshes.length?0:-1;this.list();this.sync();this.apply();
  }
- list(){this.objectList.replaceChildren();const hidden=new Set(this.settings().hidden);this.meshes.forEach((o,i)=>this.objectList.add(new Option(`${hidden.has(i)?'◌':'●'} ${o.name||'물체 '+(i+1)}`,String(i))));this.objectList.value=String(this.selected);this.objectFields();}
- objectFields(){this.syncPartPicker?.();for(const option of this.objectList.options)option.disabled=backgroundLocked(this.e,this.meshes[+option.value]);const t=this.e.state?.look?.objects?.[this.selected];for(const {input,key,axis,initial}of this.objectInputs){input.disabled=this.selected<0||backgroundLocked(this.e,this.meshes[this.selected]);input.value=t?.[key]?.[axis]??initial;}}
+ list(){
+  const hidden=new Set(this.settings().hidden),options=document.createDocumentFragment();
+  this.listLocked=this.e.state?.backgroundLocked!==false;
+  this.meshes.forEach((o,i)=>{
+   const option=new Option(`${hidden.has(i)?'◌':'●'} ${o.name||'물체 '+(i+1)}`,String(i));
+   option.disabled=backgroundLocked(this.e,o);options.append(option);
+  });
+  this.objectList.replaceChildren(options);this.objectList.value=String(this.selected);this.objectFields();
+ }
+ objectFields(){
+  this.syncPartPicker?.();
+  const locked=this.e.state?.backgroundLocked!==false;
+  if(this.listLocked!==locked){
+   this.listLocked=locked;
+   // The live options collection is invalidated by a disabled change.
+   for(const option of Array.from(this.objectList.options))option.disabled=backgroundLocked(this.e,this.meshes[+option.value]);
+  }
+  const t=this.e.state?.look?.objects?.[this.selected],disabled=this.selected<0||backgroundLocked(this.e,this.meshes[this.selected]);
+  for(const {input,key,axis,initial} of this.objectInputs){
+   input.disabled=disabled;input.value=t?.[key]?.[axis]??initial;
+  }
+ }
  edges(){const s=this.settings();if(!s.lines)return;if(this.edgeAngle===s.edgeAngle)return;this.lines.forEach(l=>{l.removeFromParent();l.geometry.dispose();l.material.dispose();});this.lines=[];for(const o of this.meshes){if(o.isInstancedMesh)continue;const edges=new T.EdgesGeometry(o.geometry,s.edgeAngle),geometry=new LineSegmentsGeometry().setPositions(edges.attributes.position.array);edges.dispose();const line=new LineSegments2(geometry,new LineMaterial({color:s.lineColor,linewidth:s.lineWidth,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));line.userData.noCollision=true;line.userData.contiEdge=true;line.raycast=()=>{};o.add(line);this.lines.push(line);}this.edgeAngle=s.edgeAngle;}
  apply(){
   const e=this.e,s=this.settings();this.edges();const tint=new T.Color(s.tint);
-  this.meshes.forEach((o,i)=>{const b=this.bases.get(o);o.material=s.flat?b.flat:b.original;[].concat(o.material).forEach((m,j)=>{m.color.copy(s.white?new T.Color('white'):b.base[j].color).multiply(tint);m.map=s.white?null:b.base[j].map;if(/glaz/i.test(m.name)||(e.street&&m.name==='glassShop')){m.transparent=true;m.opacity=s.glassOpacity;m.depthWrite=false;}m.shadowSide=T.DoubleSide;m.wireframe=!!e.state.wire;m.needsUpdate=true;});o.castShadow=[].concat(o.material).some(m=>!(m.transparent&&m.opacity<.5)&&!(m.transmission>.5));o.visible=!s.hidden.includes(i);const t=s.objects[i];o.position.copy(b.position);o.rotation.copy(b.rotation);o.scale.copy(b.scale);if(t){o.position.add(new T.Vector3(...t.position));o.rotation.set(b.rotation.x+T.MathUtils.degToRad(t.rotation[0]),b.rotation.y+T.MathUtils.degToRad(t.rotation[1]),b.rotation.z+T.MathUtils.degToRad(t.rotation[2]));o.scale.multiply(new T.Vector3(...t.scale));}});
+  const styled=new Set(),white=new T.Color('white'),hidden=new Set(s.hidden);
+  this.meshes.forEach((o,i)=>{
+   const b=this.bases.get(o);o.material=s.flat?b.flat:b.original;
+   const materials=[].concat(o.material);
+   materials.forEach((m,j)=>{
+    if(styled.has(m))return;
+    styled.add(m);
+    m.color.copy(s.white?white:b.base[j].color).multiply(tint);m.map=s.white?null:b.base[j].map;
+    if(/glaz/i.test(m.name)||(e.street&&m.name==='glassShop')){m.transparent=true;m.opacity=s.glassOpacity;m.depthWrite=false;}
+    m.shadowSide=T.DoubleSide;m.wireframe=!!e.state.wire;m.needsUpdate=true;
+   });
+   o.castShadow=materials.some(m=>!(m.transparent&&m.opacity<.5)&&!(m.transmission>.5));
+   o.visible=!hidden.has(i);
+   const t=s.objects[i];o.position.copy(b.position);o.rotation.copy(b.rotation);o.scale.copy(b.scale);
+   if(t){
+    o.position.add(new T.Vector3(...t.position));
+    o.rotation.set(b.rotation.x+T.MathUtils.degToRad(t.rotation[0]),b.rotation.y+T.MathUtils.degToRad(t.rotation[1]),b.rotation.z+T.MathUtils.degToRad(t.rotation[2]));
+    o.scale.multiply(new T.Vector3(...t.scale));
+   }
+  });
   applyObjectGroups(e);e.gizmo?.sync();this.lines.forEach(l=>{l.visible=s.lines;l.material.color.set(s.lineColor);l.material.linewidth=s.lineWidth;});
   this.applySky(s);
   e.renderer.domElement.style.filter=this.filter();e.camera.near=s.near;e.camera.updateProjectionMatrix();e.controls.zoomSpeed=s.zoomSpeed;e.controls.panSpeed=s.panSpeed;this.cameraRoll();

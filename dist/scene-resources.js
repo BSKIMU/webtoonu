@@ -1,3 +1,17 @@
+// Decode the embedded GLB straight into the loader buffer on browsers that
+// support it. Avoid serializing a 100+ MB URL through the fetch pipeline.
+export async function modelBuffer(data){
+ if(Uint8Array.fromBase64&&typeof data==='string'&&data.startsWith('data:')){
+  const comma=data.indexOf(',');
+  if(comma>7&&data.slice(comma-7,comma).toLowerCase()===';base64'&&!data.includes('%',comma)){
+   return Uint8Array.fromBase64(data.slice(comma+1)).buffer;
+  }
+ }
+ const response=await fetch(data);
+ if(!response.ok)throw Error('배경 파일을 불러오지 못했습니다.');
+ return response.arrayBuffer();
+}
+
 // Imported geometry and textures belong to the one retained source model.
 // Instances own their materials and transforms, never the immutable vertex data.
 export function instantiateBackground(source){

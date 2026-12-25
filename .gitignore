@@ -121,3 +121,6 @@ __pycache__/
 /dist/assets/wardrobe/d12Body.png
 /dist/assets/portraits/femaleA.png
 /dist/assets/portraits/d12Body.png
+
+!/tools/test-collision-region.mjs
+!/tools/test-navigation-preview.mjs

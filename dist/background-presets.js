@@ -46,10 +46,10 @@ export function localBackgroundPresets(getProject,onAdded,toDataURL){
     if(!response.ok)throw Error('배경 파일을 찾지 못했습니다.');
     const bytes=await sceneBytes(response,preset),header=new DataView(bytes);
     if(bytes.byteLength<12||header.getUint32(0,true)!==0x46546c67||header.getUint32(4,true)!==2||header.getUint32(8,true)!==bytes.byteLength)throw Error('올바른 GLB 배경이 아닙니다.');
-    const data=await toDataURL(new Blob([bytes],{type:'model/gltf-binary'}));
+    const blob=new Blob([bytes],{type:'model/gltf-binary'}),data=await toDataURL(blob);
     if(project!==getProject())throw Error('프로젝트가 바뀌어 배경 불러오기를 중단했습니다.');
     const asset=project.assets[id]={id,name:preset.name,data,sourceType:'glb',byteLength:bytes.byteLength,presetVersion:preset.version||1,meshes:preset.meshes,scale:preset.scale||undefined,attribution:preset.attribution||null};
-    onAdded();
+    onAdded(asset,blob);
     return {asset,bytes};
    })().finally(()=>requests.delete(id)));
    return requests.get(id);
