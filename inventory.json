@@ -1,0 +1,47 @@
+{
+  "miyaso-coffee-v4": {
+    "bytes": 66125944,
+    "sha256": "c54927c51d661068075514016712c589f54f530764b0c07f92d800ba52a4e462",
+    "parts": 3
+  },
+  "miyaso-office-r13": {
+    "bytes": 42102388,
+    "sha256": "bc6e64afda347efbfe8d0f3cfd637db574273807a6a7895ce7bf4093873c1f46",
+    "parts": 2
+  },
+  "miyaso-school": {
+    "bytes": 48065845,
+    "sha256": "8b4c63fa8caf18c043e77bcfba7b9fe7e1ce53543d4aafeaee2d45372bc0c6a6",
+    "parts": 2
+  },
+  "hotel608-r7": {
+    "bytes": 72335266,
+    "sha256": "feba0f4f740e37a515a95c2836dae76719af2e7ea24e04eb67c5013e3e095a99",
+    "parts": 3
+  },
+  "seoul-line02": {
+    "bytes": 84348345,
+    "sha256": "f1a3a30e1cf93ab5592f93e4892ceeacf28fe0ffabe5b34f97d457edd665100f",
+    "parts": 4
+  },
+  "haeonnuri-r4": {
+    "bytes": 232188215,
+    "sha256": "0573d8261c34f4812a6e1699ea8d0f9133e98596a9bc5dae5850273b5a318e8d",
+    "parts": 10
+  },
+  "seodam-villa": {
+    "bytes": 334787703,
+    "sha256": "7b83e1642f9d4774427e5d4cf3aba99776ae15216656bca10c9ec1dd630cb9d6",
+    "parts": 14
+  },
+  "su-store-r4": {
+    "bytes": 355778735,
+    "sha256": "abfdb01b0a8eb4347547d76a7a891d1af82e35b0fee92e269a7f8faf02620748",
+    "parts": 15
+  },
+  "seodam-station-r15": {
+    "bytes": 717545589,
+    "sha256": "14e008e294bf3793a06e359ceced624e8136faeb0401a197d0eeec93ea0f2ccb",
+    "parts": 29
+  }
+}
