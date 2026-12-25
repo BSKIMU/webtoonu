@@ -4,7 +4,7 @@ import {stairSize} from './scene-stairs.js?v=20261025-release1';
 import {contactFeet,poseContacts,sampleFootRoute,yaw,ease} from './contact-pose.js?v=20261025-release1';
 export class StairMotion{
  constructor(m,selection,{speed=1,handrail=true,stairStyle='stairs-up'}={}){this.motion=m;this.clip=!selection.down?m.bank?.clips?.[stairStyle]:null;this.stepDuration=stairStyle==='stairs-run'?.3:.48;this.stairs=selection.stairs;this.down=selection.down;this.speed=speed;this.handrail=handrail;this.time=0;this.paused=false;this.done=false;this.mode='stairs';this.grip=0;this.initial=contactFeet(m);this.startHeading=m.controller.heading;this.heading=this.stairs.data.rotation+(this.down?Math.PI:0);this.route=[];
-  const {count:n,run:d,rise:h,width:w}=stairSize;this.railSide=this.down?1:-1;this.handContact=handContact(m.rig.chains.rightHand.c);let time=0;const center=this.handrail?this.railSide*(w/2-.31):0;
+  const {count:n,run:d,rise:h,width:w}=stairSize;this.railSide=this.down?1:-1;this.handContact=handContact(m.rig.chains.rightHand.c);let time=0;const center=this.handrail?this.railSide*(w/2-(this.down ? .25 : .31)):0;
   const place=(i,y,z)=>{const q=yaw(this.heading-this.startHeading).multiply(this.initial[i].q);this.route.push({i,start:time,duration:this.stepDuration,lift:.14,point:this.stairs.point(center+(i===0?.13:-.13)*(this.down?-1:1),y+.065,z),q});time+=this.stepDuration;};
   // Bring both feet into the entrance before stepping to successive tread centres.
   const start=this.down?{y:n*h,z:n*d+.45}:{y:0,z:-.12};place(0,start.y,start.z);place(1,start.y,start.z);

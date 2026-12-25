@@ -35,11 +35,63 @@ export class InkSession{
   if(c.visible.text&&c.layerSettings.text.visible)for(const b of c.bubbles)if(b.clipToFrame){clear(this.scratch);this.at(this.scratch,tile,ctx=>balloonDraw(ctx,b,this.w,this.h));this.mask(this.scratch,tile);const ctx=tile.over.getContext('2d');ctx.globalAlpha=c.layerSettings.text.opacity/100;ctx.drawImage(this.scratch,0,0);ctx.globalAlpha=1;}
   this.tiles.set(key,tile);this.stats.peakBytes=Math.max(this.stats.peakBytes,(this.tiles.size*3+2)*size*size*4);return tile;
  }
+ // A translated tile can rasterize a curve differently from a page canvas.
+ // On release, composite the touched rows in layer order with bounded scratch space.
+ finish(){
+  const {cut:c,w,h,stroke,layer,clipMask}=this;
+  const region=strokeRegion(stroke,w,h);
+  region.y=Math.min(region.y,this.dirtyTop??h);
+  region.b=Math.max(region.b,this.dirtyBottom??0);
+  for(const tile of this.tiles.values())for(const cv of [tile.base,tile.active,tile.over])cv.width=1;
+  this.tiles.clear();
+  const maxRows=Math.max(1,Math.floor(BUDGET/(8*w)));
+  const pad=Math.min(this.pad,Math.floor(maxRows/4));
+  const rows=Math.max(1,maxRows-2*pad),ctx=this.target.getContext('2d');
+  const layers=this.layers.map(entry=>entry.layer===layer?
+   {...entry,strokes:[...entry.strokes,this.style]}:entry);
+  for(let y=region.y;y<region.b;y+=rows){
+   const bottom=Math.min(region.b,y+rows);
+   const start=h<=maxRows?0:Math.max(0,y-pad);
+   const height=h<=maxRows?h:Math.min(h,bottom+pad)-start;
+   const band={x:0,y:start},area={width:w,height,x:0,y:start};
+   for(const cv of [this.scratch,this.output]){cv.width=w;cv.height=height;}
+   const out=this.output.getContext('2d');
+   if((!c.pageId||c.pageBase||c.frame?.fill)&&!(c.pageBase&&c.onTop)){
+    out.fillStyle='#fafbf8';out.fillRect(0,0,w,height);
+    this.at(this.output,band,g=>maskFrame(g,c,w,h));
+   }
+   const composite=(paint,alpha=1,mask=true,clip=false)=>{
+    clear(this.scratch);
+    this.at(this.scratch,band,g=>{
+     paint(g);
+     if(mask)maskFrame(g,c,w,h);
+     if(clip&&clipMask){g.globalCompositeOperation='destination-in';g.drawImage(clipMask,0,0);}
+    });
+    out.globalAlpha=alpha;out.drawImage(this.scratch,0,0);
+   };
+   if(this.guides&&c.visible.background)composite(g=>drawGuideComposite(g,this.images,c,w,h,this.pageWidth),c.guideOpacity/100);
+   if(c.visible.sketch)for(const entry of layers){
+    const l=entry.layer;
+    if(layerVisible(c,l)&&entry.strokes.length)
+     composite(g=>paintStrokes(g,entry.strokes,w,h,{surface:area}),l.opacity/100,true,l===layer);
+   }
+   composite(g=>paintFrame(g,{...c,widthPixels:this.pageWidth*c.width/100},w,h),1,false);
+   if(c.visible.text&&c.layerSettings.text.visible)for(const b of c.bubbles)
+    if(b.clipToFrame)composite(g=>balloonDraw(g,b,w,h),c.layerSettings.text.opacity/100);
+   ctx.clearRect(0,y,w,bottom-y);
+   ctx.drawImage(this.output,0,y-start,w,bottom-y,0,y,w,bottom-y);
+   this.stats.pixels+=w*(bottom-y);
+   this.stats.peakBytes=Math.max(this.stats.peakBytes,w*height*8);
+  }
+ }
  update(final=false){
+  if(final){this.style.points=this.stroke.points;this.finish();return;}
   const started=performance.now(),n=this.stroke.points.length,region=strokeRegion(this.stroke,this.w,this.h,this.replace?0:Math.max(0,this.count-3));this.style.points=this.stroke.points;
   if(this.replace&&this.lastRegion){region.x=Math.min(region.x,this.lastRegion.x);region.y=Math.min(region.y,this.lastRegion.y);region.r=Math.max(region.r,this.lastRegion.r);region.b=Math.max(region.b,this.lastRegion.b);}if(this.replace)this.lastRegion=strokeRegion(this.stroke,this.w,this.h);this.count=n;
-  const end=final?n:Math.max(this.stroke.brush==='airbrush'?0:1,n-1),ctx=this.target.getContext('2d');
+  const end=Math.max(this.stroke.brush==='airbrush'?0:1,n-1),ctx=this.target.getContext('2d');
   for(let ty=Math.floor(region.y/SIZE)*SIZE;ty<region.b;ty+=SIZE)for(let tx=Math.floor(region.x/SIZE)*SIZE;tx<region.r;tx+=SIZE){
+   this.dirtyTop=Math.min(this.dirtyTop??this.h,ty);
+   this.dirtyBottom=Math.max(this.dirtyBottom??0,Math.min(this.h,ty+SIZE));
    const tile=this.tile(tx,ty);if(!this.replace&&end>tile.done){this.at(tile.active,tile,c=>paintStrokes(c,[this.style],this.w,this.h,{start:tile.done,end,dot:false}));tile.done=end;}
    clear(this.scratch);this.scratch.getContext('2d').drawImage(tile.active,0,0);this.at(this.scratch,tile,c=>paintStrokes(c,[this.style],this.w,this.h,{start:this.replace?1:end,end:n,dot:n===1}));this.mask(this.scratch,tile);
    clear(this.output);const out=this.output.getContext('2d');out.drawImage(tile.base,0,0);out.globalAlpha=this.cut.visible.sketch?this.layer.opacity/100:0;out.drawImage(this.scratch,0,0);out.globalAlpha=1;out.drawImage(tile.over,0,0);

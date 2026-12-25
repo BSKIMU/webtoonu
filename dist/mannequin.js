@@ -1,4 +1,3 @@
-import {fitFemale} from './female-wardrobe.js';
 import {prepareGlasses,loadGlasses} from './glasses.js';
 import {fitProportions,measureFigure,referenceHeight} from './avatar-shape.js';
 import {rigMaleHands} from './male-fingers.js';
@@ -13,8 +12,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {solveLimb} from './pose-math.js?v=20261025-release1';
-export const figureModels={bodychan:'여성',bodykun:'남성',mixamo:'Mixamo',maleA:'Male A',bodychanFit:'Bodychan · 피팅 반팔',bodykunFit:'Bodykun · 피팅 반팔'};
-export const figureHeights={bodychan:165,bodykun:180,mixamo:175,maleA:190,bodychanFit:165,bodykunFit:180};
+export const figureModels={bodychan:'여성',bodykun:'남성',mixamo:'Mixamo',maleA:'Male A',bodykunFit:'Bodykun · 피팅 반팔'};
+export const figureHeights={femaleA:186,d12Body:182,bodychan:165,bodykun:180,mixamo:175,maleA:190,bodychanFit:165,bodykunFit:180};
 export const customFigures=new Map();
 let catalogPending;
 export function registerCharacter(entry){
@@ -27,19 +26,22 @@ export async function refreshCharacterCatalog(){
 }
 const templates=new Map(),pending=new Map();
 let maleDisplay;
-export const hasFigureModel=p=>Object.hasOwn(figureModels,p?.model);
+// Older dressed figures use the standard BodyChan rig. Keep saved pose and height.
+const baseFigure=key=>['femaleA','d12Body','bodychanFit'].includes(key)?'bodychan':key;
+export const hasFigureModel=p=>Object.hasOwn(figureModels,baseFigure(p?.model));
 export const defaultPerson=(model='bodychan')=>({model,x:0,z:0,rotation:0,height:figureHeights[model],pose:'stand'});
 export function seedFigure(c){if(!c.scene.people.length){c.scene.people=[defaultPerson()];if(c.scene.asset==='empty'){c.scene.camera=[.3,1.2,2.8];c.scene.target=[0,.9,0];}}return c;}
 export function setFigureModel(person,model){
  if(!Object.hasOwn(figureModels,model)||person.model===model)return false;
  if(bodyKey(person.model)===bodyKey(model)){person.model=model;return true;}
- delete person.proportions;person.model=model;person.height=figureHeights[model];person.pose='stand';
  delete person.outfit;
+ delete person.proportions;person.model=model;person.height=figureHeights[model];person.pose='stand';
  // Frozen local transforms belong to their original skeleton and proportions.
  for(const key of ['motionPose','joints','targets','jointLocks','hands','fingers','handMode'])delete person[key];
  return true;
 }
 export async function loadFigureModel(key){
+  key=baseFigure(key);
   if(templates.has(key))return;
   const base=bodyKey(key);
   if(base!==key){
@@ -56,19 +58,19 @@ export async function loadFigureModel(key){
   await pending.get(key);
 }
 export async function loadMannequin(people=[]){
- await Promise.all([refreshCharacterCatalog(),...people.flatMap(p=>[p.hat,p.glasses]).map(id=>loadGlasses(id)?.catch(error=>console.warn("Glasses",error))),...people.filter(p=>p.model==='maleA'||p.model==='bodychan').map(p=>loadOutfit(p.outfit).catch(error=>console.warn("PoseFold",error)))]);
+ await Promise.all([refreshCharacterCatalog(),...people.flatMap(p=>[p.hat,p.glasses]).map(id=>loadGlasses(id)?.catch(error=>console.warn("Glasses",error))),...people.filter(p=>p.model==='maleA').map(p=>loadOutfit(p.outfit).catch(error=>console.warn("PoseFold",error)))]);
  await Promise.all([...new Set(['bodychan','bodykun','mixamo','maleA',...people.map(p=>p.model).filter(key=>key?.startsWith('custom-')||bodyKey(key)!==key)])].map(loadFigureModel));
 }
 // Pose Lab retargets from the bind pose in world metres, independently of the displayed pose.
 export function movementModel(p){
- const model=clone(templates.get(p.model));model.updateMatrixWorld(true);
+ const model=clone(templates.get(baseFigure(p.model)));model.updateMatrixWorld(true);
  let box=new T.Box3().setFromObject(model);model.scale.multiplyScalar(1.75/(box.max.y-box.min.y));model.updateMatrixWorld(true);
  box=new T.Box3().setFromObject(model);model.position.y-=box.min.y;
  const scale=new T.Vector3().fromArray(p.scale||[1,1,1]).multiplyScalar(referenceHeight(p)/175);
  model.position.multiply(scale);model.scale.multiply(scale);model.updateMatrixWorld(true);return model;
 }
-export function mannequin(p,i,bindOnly=false){
- let template=templates.get(p.model);
+export function mannequin(p,i){
+ let template=templates.get(baseFigure(p.model));
  if(!template)return null;
  if(p.model==='maleA'){
   if(!maleDisplay){
@@ -94,7 +96,7 @@ export function mannequin(p,i,bindOnly=false){
 
  g.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(g);model.scale.multiplyScalar(1.75/(bounds.max.y-bounds.min.y));g.updateMatrixWorld(true);const box=new T.Box3().setFromObject(g);model.position.y-=box.min.y;if(p.pose==='sit')model.position.y-=.4;
  const bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace('mixamorig','')]=o;});
- if(bodyKey(p.model)!==p.model)bindFit(g,p.model,model,bones);
+ if(p.model==='bodykunFit')bindFit(g,p.model,model,bones);
  if(p.model==='maleA'&&p.outfit?.shoes==='canvas')fitSneakers(model,bones,p.outfit.shoeColor);
  prepareGlasses(g,bones.Head,p);
  const measurements=measureFigure(bones,p.model);
@@ -140,8 +142,6 @@ export function mannequin(p,i,bindOnly=false){
  }
  g.userData.baseModel=p.model;g.userData.basePose=p.pose;g.userData.motionRig={bones,model,fingers,measurements,jointFrames:Object.fromEntries(Object.entries(bones).map(([name,b])=>[name,b.parent.getWorldQuaternion(new T.Quaternion())])),transforms:Object.fromEntries(Object.entries(bones).map(([name,b])=>[name,{p:b.position.clone(),s:b.scale.clone()}])),modelBase:{p:model.position.clone(),q:model.quaternion.clone(),s:model.scale.clone()},base:Object.fromEntries(Object.entries(bones).map(([name,b])=>[name,b.quaternion.clone()]))};
  if(p.model==='maleA')dress(g,p);
- if(bindOnly)return g;
- if(p.model==='bodychan'&&p.outfit?.top)fitFemale(g,mannequin({...defaultPerson('maleA'),height:175,outfit:p.outfit},i,true),p);
  applyMovementPose(g,p);
  applyFigureTransform(g,p);return g;
 }

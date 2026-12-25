@@ -3,7 +3,8 @@ export function setupSceneOrder(){
  const bar=document.querySelector('.scene-tabs'),key='webtoonu.scene-order.1';
  const items=()=>Array.from(bar.children),label=b=>b.getAttribute('aria-label');
  const find=name=>items().find(b=>label(b)===name);
- find('움직임').after(find('의상'));
+ const pin=()=>find('인물').after(find('움직임'));
+ pin();find('움직임').after(find('의상'));
  const defaults=items().map(label);
  function arrange(names){
   if(!Array.isArray(names))return;
@@ -12,7 +13,8 @@ export function setupSceneOrder(){
   }
  }
  try{arrange(JSON.parse(localStorage.getItem(key)));}catch{}
- function save(){try{localStorage.setItem(key,JSON.stringify(items().map(label)));}catch{}}
+ pin();
+ function save(){pin();try{localStorage.setItem(key,JSON.stringify(items().map(label)));}catch{}}
  let drag=null,suppress=null;
  for(const b of items()){
   b.style.touchAction='none';

@@ -107,9 +107,9 @@ view.setPointerCapture=()=>{};view.hasPointerCapture=()=>true;view.releasePointe
 editor.controls.addEventListener=()=>{};editor.figures=new T.Group();editor.gizmo.transform.axis='X';
 editor.gizmo.transform.pointerHover=()=>{};installCameraDrag(editor);
 const pointer=(name,values)=>view.emit(name,{target:surface,pointerId:7,pointerType:'mouse',button:2,clientX:500,clientY:300,shiftKey:true,...values});
-for(const button of [2,1]){
+for(const [button,shiftKey] of [[2,true],[1,true],[1,false]]){
  const p=camera.position.clone(),t=target.clone(),q=camera.quaternion.clone(),distance=p.distanceTo(t);
- assert(pointer('pointerdown',{button}).stopped,'Pan wins over object handles');
+ assert(pointer('pointerdown',{button,shiftKey}).stopped,'Pan wins over object handles');
  pointer('pointermove',{button,clientX:560,clientY:330,shiftKey:false});
  near(camera.position.clone().sub(p),target.clone().sub(t),'Camera and target get the same translation');
  assert(camera.position.distanceTo(p)>.1);assert(camera.quaternion.angleTo(q)<1e-7,'Pan never rotates');

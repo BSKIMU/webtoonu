@@ -1,7 +1,8 @@
 import * as T from 'three';
+import {daylightProfile,environmentGain,lampKey} from './background-lighting.js';
 import {rotatedHDRDirection} from './hdri-lighting.js?v=20261027-natural1';
 
-export const lightingDefaults={ambientColor:'#e6efff',fill:.35,fillColor:'#b9d1ff',rim:.3,rimColor:'#ffe0bb',shadowSoftness:2,shadowFocus:12,fillFollowCamera:true,rimFollowCamera:true,fillAzimuth:-45,fillAltitude:30,rimAzimuth:150,rimAltitude:40};
+export const lightingDefaults={environmentPower:true,environmentLevel:1,night:0,ambientColor:'#e6efff',fill:.35,fillColor:'#b9d1ff',rim:.3,rimColor:'#ffe0bb',shadowSoftness:2,shadowFocus:12,fillFollowCamera:true,rimFollowCamera:true,fillAzimuth:-45,fillAltitude:30,rimAzimuth:150,rimAltitude:40};
 // Movement needs all HDRI light directions (including window occlusion), but
 // not six million shadow texels per frame. Only transient previews use 512².
 // Three does not resize an existing shadow target when mapSize changes.
@@ -32,7 +33,7 @@ export const lightingPresets=[
 export function updateLightFrame(e,s){
  const center=e.controls.target.clone(),radius=T.MathUtils.clamp(s.shadowFocus||12,4,40),a=T.MathUtils.degToRad(s.azimuth),h=T.MathUtils.degToRad(s.altitude);
  const natural=s.hdriNatural!==false&&s.skyPreset?.startsWith('hdri-')&&e.hdriLighting;
- if(natural){
+ if(natural&&!(s.skyPreset==='hdri-day'&&daylightProfile(e.lightProfile))){
   [e.sun,e.fillLight,e.rimLight].forEach((light,i)=>{const lobe=natural.lobes[i];light.position.copy(center).addScaledVector(lobe?rotatedHDRDirection(lobe.direction,s.skyRotation):new T.Vector3(0,1,0),60);});
   if(s.manualSun)e.sun.position.copy(center).addScaledVector(new T.Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),Math.cos(a)*Math.cos(h)),60);
  }else{
@@ -45,9 +46,29 @@ export function updateLightFrame(e,s){
  for(const light of [e.sun,e.fillLight,e.rimLight]){Object.assign(light.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.5,far:160});light.shadow.camera.updateProjectionMatrix();}
 }
 
+// Diffuse spill from the fixtures, independent of the sky and window light.
+// One hemisphere per editor avoids adding shadow passes for ceiling panels.
+const bounce={
+ 'local-miyaso-office-r13':[0xfff7e7,0xffecd5,1.35],
+ 'local-miyaso-coffee-v4':[0xffe8ca,0xffd4a7,.48],
+ 'local-hotel608-r7':[0xffe2b9,0xffcb91,.19],
+ 'local-su-store-r4':[0xfffdf6,0xfff4df,2.45],
+ 'local-haeonnuri-r4':[0xfff2de,0xffe4bf,1.5],
+ 'local-seoul-line02':[0xf6fffc,0xe6eee9,4.4]
+};
+function applyBounce(e,s){
+ const colors=bounce[e.lightProfile];
+ if(!colors){if(e.indoorBounce)e.indoorBounce.visible=false;return;}
+ const lamp=e.indoorBounce??=new T.HemisphereLight();
+ if(!lamp.parent)e.scene.add(lamp);
+ lamp.visible=true;
+ lamp.color.set(colors[0]);lamp.groundColor.set(colors[1]);
+ lamp.intensity=s.indoorPower===false?0:colors[2]*(s[lampKey(e)]??1);
+}
 export function applyLighting(e,s){
  const natural=s.hdriNatural!==false&&s.skyPreset?.startsWith('hdri-')&&e.hdriLighting,lights=[e.sun,e.fillLight,e.rimLight];
- if(natural){
+ const day=natural&&s.skyPreset==='hdri-day'&&daylightProfile(e.lightProfile);
+ if(natural&&!day){
   const gain=Math.max(0,s.hdriLight??1);
   lights.forEach((light,i)=>{const lobe=natural.lobes[i];light.color.setRGB(...(lobe?.color||[1,1,1]));light.intensity=Math.min(16,(lobe?.intensity||0)*gain*.85);light.castShadow=!!s.shadows&&light.intensity>.001;});
   // A small residual IBL approximates soft bounce; the main energy now uses
@@ -58,7 +79,38 @@ export function applyLighting(e,s){
   e.ambient.color.set(s.ambientColor);e.ambient.intensity=s.ambient;e.ambient.groundColor.set(s.ground);
   e.fillLight.color.set(s.fillColor);e.fillLight.intensity=s.fill;e.rimLight.color.set(s.rimColor);e.rimLight.intensity=s.rim;
   e.fillLight.castShadow=e.rimLight.castShadow=false;e.scene.environmentIntensity=s.hdriLight??1;
+  if(day){
+   // Calibrate the HDR integral against the partly-cloudy day map. Its strongest
+   // lobe lights windows, while the remaining sky cools the room's diffuse fill.
+   // Enclosed interiors keep their overhead key independent of outdoor light.
+   const [sun,sky]=natural.lobes;
+   const gain=Math.max(0,s.hdriLight/day.hdriLight);
+   if(day.shadows&&sun){
+    e.sun.intensity=Math.min(16,s.sun*gain*sun.intensity/6);
+    e.sun.color.multiply(new T.Color(...sun.color));
+   }
+   const bounce=Math.min(2,natural.mean*gain/1.15);
+   const share=day.shadows?.24:.08;
+   e.ambient.intensity*=1+share*(bounce-1);
+   if(sky)e.ambient.color.lerp(new T.Color(...sky.color),share*bounce*.5);
+  }
  }
+ // Scale the evaluated rig, never the saved daylight settings.
+ const t=T.MathUtils.clamp((s.night||0)/100,0,1),dusk=Math.sin(Math.PI*t);
+ if(t){
+  e.sun.color.lerp(new T.Color('#ff9d58'),dusk*.85).lerp(new T.Color('#95bdff'),t*t);
+  e.sun.intensity*=.035+.965*(1-t)**2;
+  e.ambient.intensity*=1-.74*t;
+  e.ambient.color.lerp(new T.Color('#809edc'),t);
+  e.ambient.groundColor.lerp(new T.Color('#514f74'),t);
+  e.fillLight.intensity*=1-.89*t;e.rimLight.intensity*=1-.8*t;
+  e.scene.environmentIntensity*=1-.95*t;
+  if(e.scene.background?.isColor)e.scene.background.lerp(new T.Color('#111b35'),t);
+ }
+ const level=environmentGain(s);
+ for(const source of [...lights,e.ambient])source.intensity*=level;
+ e.scene.environmentIntensity*=level;
+ applyBounce(e,s);
  e.renderer.toneMappingExposure=s.exposure;e.renderer.shadowMap.enabled=s.shadows;e.renderer.shadowMap.type=T.PCFShadowMap;
  setShadowQuality(e);
  lights.forEach(light=>{light.shadow.normalBias=.006;light.shadow.bias=-.00003;light.shadow.radius=natural?Math.max(2,s.shadowSoftness*2):s.shadowSoftness;});

@@ -98,10 +98,15 @@ export function setupInlineScene({current,select,cutArtwork,open,editor,close,to
  }
  async function enter(){
   const cut=current();if(!cut||cut.pageBase){picking=true;button.setAttribute('aria-pressed','true');toast('3D로 편집할 컷을 클릭하세요.');return;}
+  // Keep the saved cut visible while the viewport gets its final size, model and sky.
+  shell.style.opacity='0';
   artworkDirty=true;picking=false;if(!$('sceneDialog').hidden)close();document.body.classList.add('inline-cut-mode');const id=++token;active=true;cutId=cut.id;button.setAttribute('aria-pressed','true');shell.prepend(view);align();
   for(const b of bar.querySelectorAll('[data-mode]'))b.disabled=true;
   const ed=await open();if(id!==token)return;if(!ed){exit();return;}if(ed.shot?.data&&!ed.shot.active)ed.shot.enter();
-  for(const b of bar.children)b.disabled=false;choose('translate');ed.resize();ed.invalidate();
+  for(const b of bar.children)b.disabled=false;choose('translate');ed.resize();
+  ed.previewLoop.paint();
+  shell.style.opacity='1';
+  ed.invalidate();
  }
  button.onclick=()=>active||picking?exit():enter();button.setAttribute('aria-pressed','false');
  paper.addEventListener('pointerdown',e=>{if(!picking)return;const wrap=e.target.closest('.panel-wrap:not(.page-base)');if(!wrap)return;e.preventDefault();e.stopImmediatePropagation();select(wrap.dataset.id);enter();},true);

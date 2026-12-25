@@ -119,7 +119,7 @@ def prepare(source, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=Path("D:/_codex/CLUTCH/assets/mano_v1_2/mano"))
+    parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[3] / "CLUTCH/assets/mano_v1_2/mano")
     parser.add_argument("--output", type=Path,
                         default=Path(__file__).resolve().parent.parent / "local/mano-runtime/models")
     args = parser.parse_args()

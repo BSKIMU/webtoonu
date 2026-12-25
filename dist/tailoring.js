@@ -114,7 +114,7 @@ export function tailor(g,set,pattern){
  const drape=[],collarColors=[],pocket=[],batches=new Map(),coatColors=[],raised=[],trousers=[];
  // Project the fall and silk onto the shirt, including in unshadowed views.
  function contact(x,y){
-  const X=abs(x),end=hq?(shirt?57:53):(shirt?59:51),tip=hq?(shirt?1549:1557):(shirt?1545:1553);
+  const X=abs(x),end=hq?(shirt?57:55.8):(shirt?59:51),tip=hq?(shirt?1549:1550.5):(shirt?1545:1553);
   const edge=tip+(end-X)*1.17;
   const hem=bell((y-edge+2)/7)*ramp(X,10,27)*(1-ramp(X,end,end+7));
   const silk=set.tie==='off'||open?0:.22*bell((X-section([[1190,35],[1460,24],[1545,16],[1570,14],[1608,24]],y)[0]-2)/8);
@@ -281,7 +281,7 @@ export function tailor(g,set,pattern){
     let light=shade[i];
     if(jacket&&z>0&&h>1247&&h<(hq?1584:1572)){
      const X=abs(x)*1000;
-     const edge=section(hq?[[1220,open?54:10],[1444,open?112:103],[1537,130],[1550,94],[1572,124],[1584,118]]:[[1250,10],[1444,101],[1519,148],[1547,105],[1560,139],[1572,133]],h)[0];
+     const edge=section(hq?[[1220,open?54:10],[1444,open?102:94],[1547,132],[1556,129],[1565,105],[1582,122]]:[[1250,10],[1444,101],[1519,148],[1547,105],[1560,139],[1572,133]],h)[0];
      const shadow=bell((X-edge-1)/9)*ramp(h,1247,1310);
      light=Math.round(light*(1-.29*shadow));
     }
@@ -345,7 +345,14 @@ export function tailor(g,set,pattern){
        +.007*crease(h-489-570*dx,16)*bell((dx-.035)/.045))-.72*press*bulge:0;
      const kneeX=(hq?Math.sign(x):1)*lateral*(.012*bulge+pinch*.8+stack);
      const kneeZ=.015*front*bulge-pinch+.005*front*crease(h-470+470*dx,18)+diagonal;
-     trousers.push({index:map[i],x,y,z,pull,sideFold,fan,kneeX,kneeZ,seat});
+     // The crease pattern is fixed in the cut. Only hip and knee loads change.
+     const facing=ramp(z,-.07,.05),offset=abs(x)-.09,creaseY=y-.881-.36*offset;
+     const fold=.012*bell((creaseY+.035)/.023)-.007*bell(creaseY/.015)+.009*bell((creaseY-.039)/.017);
+     const hipZ=(1.44*facing-.44)*pull+facing*fold-.012*(1-facing)*bell((y-.9)/.088);
+     const hipX=Math.sign(x)*offset*.105*bell((y-.894)/.083);
+     const hipY=.029*facing*bell((y-.905)/.084);
+     trousers.push({index:map[i],x,y,z,sideFold,kneeX,kneeZ,seat,hipX,hipY,hipZ,
+      side:ramp(x,-.045,.045),direction:2*facing-1,fan});
     }
    }else if(sleeveWeight[i]){
     const t=(abs(x)*1000-202)*.634+(1546-h)*.773;
@@ -492,16 +499,18 @@ export function tailor(g,set,pattern){
   let jacketFall;
   // The two sewn edges use the same sixteen intervals, surface depth
   // and skin weights. The roll bends back towards the shoulder at the tip.
-  const gorgePoint=(s,u,d)=>face(s*mix(67,94,u),mix(1568,1550,u),mix(13,6,u)+2.1*sin(PI*u)-d);
+  // MV2 Easy Tailored Jacket: the gorge drops 25 mm over 37 mm,
+  // and the two notch tips sit on either side of the gorge endpoint.
+  const gorgePoint=(s,u,d)=>face(s*mix(68,105,u),mix(1590,1565,u),mix(13,6,u)+2.1*sin(PI*u)-d);
   if(jacket){
    // A continuous collar fall. Both gorge ends meet the lapel notches.
    // Cross sections go from the neck roll to the outside folded edge.
    const collar=hq?[
-    [0,67,1568,gorgePoint(1,0,0)[2],94,1550,gorgePoint(1,1,0)[2]],
-    [5/56,68,1591,62,124,1564,59],
-    [.21,72,1618,45,113,1592,46],
-    [.33,80,1641,15,105,1615,20],
-    [.44,88,1657,-17,107,1634,-20],
+    [0,68,1590,gorgePoint(1,0,0)[2],105,1565,gorgePoint(1,1,0)[2]],
+    [5/56,74,1603,46,122,1582,34],
+    [.21,77,1620,35,109,1603,25],
+    [.33,81,1641,15,103,1619,12],
+    [.44,88,1657,-17,105,1634,-20],
     [.55,92,1668,-53,110,1642,-61],
     [.7,85,1670,-102,100,1636,-116],
     [.85,50,1671,-130,61,1628,-147],
@@ -519,7 +528,9 @@ export function tailor(g,set,pattern){
     const join=1-ramp(1-abs(t),0,.065);
     const seam=join?(hq?gorgePoint(s,v,0):face(s*mix(60,105,v),mix(1563,1547,v),10-6*v+1.6*sin(PI*v)))[2]:0;
     const r=(hq?.65*(1-join):.3)*sin(v*PI)-d;
-    return [s*(mix(x,X,v)+r*sin(PI*abs(t))),mix(y,Y,v)+r,mix(mix(z,Z,v)-r*cos(PI*t),seam-d,join)];
+    const back=hq?(1-ramp(abs(t),.015,.15))*(1-ramp(v,.08,1)):0;
+    return [s*(mix(x,X,v)+r*sin(PI*abs(t))),mix(y,Y,v)+r-9.4*back,
+     mix(mix(z,Z,v)-r*cos(PI*t),seam-d,join)+6.95*back];
    };
    surface('lapel',112,hq?16:12,(u,v)=>fall(u,v,0),torso,false,
     (u,v)=>1-.17*bell((1-v)/.076)-.15*bell(Math.min(u,1-u)/.009));
@@ -604,10 +615,12 @@ export function tailor(g,set,pattern){
     if(shirt&&pants&&y<1240)p[2]=mix(108+.1*(y-1136)+t*signed(cos(tau*u),.74),p[2],ramp(y,1170,1240));
     return p;
    },torso,true);
+   const pressKnot=(x,y)=>hq&&jacket?y-6*ramp(y,1550,1607)*(.18+.82*ramp(abs(x),0,16)):y;
    // Exposed section of the neck loop, tucked behind the knot.
    surface('tie',32,8,(u,v)=>{
     const s=2*u-1;
-    return [s*(12+4*v)*(1-.98*ramp(v,hq?.74:.59,1)),1599+v*((hq?18:22)-3*s*s),(shirt?41:46)-(hq?4:7)*v-4*s*s];
+    const x=s*(12+4*v)*(1-.98*ramp(v,hq?.74:.59,1));
+    return [x,pressKnot(x,1599+v*((hq?18:22)-3*s*s)),(shirt?41:46)-(hq?4:7)*v-4*s*s];
    });
    // Rounded, slightly asymmetric four-in-hand knot. Roll the edges under.
    surface('tie',64,44,(u,v)=>{
@@ -619,7 +632,7 @@ export function tailor(g,set,pattern){
      const z=(shirt?57:62)-.51*(y-1585)+11.8*rim*signed(cos(a),.76)
       -1.9*bell((x+2)/6)*bell((h+.62)/.37)*Math.max(0,cos(a))
       +.95*bell((h-.47-.016*x)/.14)*Math.max(0,cos(a));
-     return [x,y,z];
+     return [x,pressKnot(x,y),z];
     }
     const x=(20+5.5*h-1.8*ramp(h,.62,1))*rim*signed(sin(a),.9);
     const y=1587+24*h+x*.038;
@@ -684,8 +697,9 @@ export function tailor(g,set,pattern){
    // edge. The first cross-section arches over the shoulder of the knot.
    // The free edge runs diagonally back from a pressed point to the yoke.
    const shirtEdge=hq?[[0,57,1549,69],[.19,86,1585,48],[.4,106,1613,-11],[.5,108,1625,-44]]:[[0,58,1544,68],[.18,86,1582,53],[.38,107,1615,-7],[.5,108,1625,-44],[.72,73,1635,-117],[1,0,1640,-146]];
-   const suitEdge=hq?[[0,52,1547,88],[.18,62,1585,62],[.38,81,1634,-3],[.5,94,1640,-44]]:[[0,53,1552,84],[.18,60,1596,57],[.38,81,1644,-3],[.5,94,1640,-44],[.72,72,1640,-111],[1,0,1640,-141]];
-   const fold=(u,v,d=0)=>{
+   // Carry the corrected dress-shirt point into the suit, allowing for the tie.
+   const suitEdge=hq?[[0,55.79,1556,84.5],[.09,63,1574,73],[.18,70,1592,55],[.29,79,1610,25],[.38,85,1627,-3],[.5,94,1640,-44]]:[[0,53,1552,84],[.18,60,1596,57],[.38,81,1644,-3],[.5,94,1640,-44],[.72,72,1640,-111],[1,0,1640,-141]];
+   const rawFold=(u,v,d=0)=>{
     const a=u*PI,c=cos(a),front=Math.max(0,c);
     const h=1679-63*front**3;
     const z=-44+74*c-3*front**4;
@@ -713,13 +727,20 @@ export function tailor(g,set,pattern){
      mix(h,Y,v)+(shirt?17:14.5)*roll*r*(1-.94*ramp(v,.48,.96))+4*front**6*(1-v),
      mix(-44+inset*c+(z+44+3.3*c)*ease,Z,v)+c*(roll*(1+22*r*(1-v*v)-7*r*ramp(v,.44,.96))+cushion-d)];
    };
+   // Match the MV2 shirt point to the Male A bib while retaining the original
+   // neck weights. Press the front leaf only, including its turned edge.
+   const fold=(u,v,d=0)=>{
+    const p=rawFold(u,v,d);
+    if(hq&&jacket)p[2]-=28*ramp(1618-p[1],0,68)*ramp(p[2]+d*cos(PI*u),30,82);
+    return p;
+   };
    if(jacket){
     // Join the inner facing to the shirt roll at the same angular station.
     surface('lapel',64,6,(u,v)=>{
      const p=jacketFall(.5+s*.5*u,0,0);
      const angle=section([[0,1],[.15,.84],[.3,.68],[.45,.54],[.56,.45],[.67,.32],[1,0]],u)[0];
      const q=fold(angle,.46);
-     const t=.64*v*(1-ramp(u,.46,.62));
+     const t=.64*v*(1-ramp(u,.46,.62))*(hq?mix(.10,1,ramp(u,0,.19)):1);
      return [mix(p[0],q[0],t),mix(p[1],q[1],t)-.6*sin(PI*t),mix(p[2],q[2],t)];
     });
    }
@@ -733,19 +754,27 @@ export function tailor(g,set,pattern){
    if(jacket){
     facing('lapel',s,hq?[
      open?[0,43,54,1202,1215,12,4]:[0,0,5,1193,1196,4,2],
-     open?[.52,52,109,1430,1444,10,3]:[.52,39,100,1430,1444,11,3],
-     [.875,61,130,1530,1537,12,6],[1,67,94,1568,1550,13,6]
+     open?[.52,48,100,1430,1444,10,3]:[.52,37,91,1430,1444,11,3],
+     [.75,54,115,1506,1500,12,5],[.875,64,132,1560,1547,12,6],
+     [43/48,65,129,1565,1556,12,6],[1,68,105,1590,1565,13,6]
     ]:[open?[0,43,54,1202,1215,12,4]:[0,0,10,1247,1250,7,2],open?[.52,48,109,1430,1444,10,3]:[.52,28,101,1430,1444,11,3],[.875,53,148,1530,1519,11,5],[1,60,105,1563,1547,10,4]],1.6);
-    patch('stitch',s,[[98,172,1104,1109],[98,172,1108,1113]],6);
-    patch('lapel',s,[[98,171,1108,1113],[96,173,1112,1117],[96,173,1142,1147]],8,2);
+    if(hq){
+     // Angled hip flap, eased bottom corners and a narrow recessed lip.
+     patch('stitch',s,[[111,175,1081,1091],[106,179,1086,1096]],5);
+     patch('lapel',s,[[111,175,1085,1095],[106,179,1089,1099],
+      [104,180,1095,1105],[101,178,1129,1139]],7,2);
+    }else{
+     patch('stitch',s,[[98,172,1104,1109],[98,172,1108,1113]],6);
+     patch('lapel',s,[[98,171,1108,1113],[96,173,1112,1117],[96,173,1142,1147]],8,2);
+    }
     if(s===1){
      // Boutonniere follows the rolled lapel, just below the notch.
      surface('stitch',32,3,(u,v)=>{
-      const a=tau*u,x=99+(11+v)*signed(cos(a),.5);
-      return face(x,1496+.4*(x-99)+(1+v)*sin(a),13.5-.10*(x-99)+sin(v*PI));
+      const a=tau*u,dx=(11+v)*signed(cos(a),.5);
+      return face((hq?97:99)+dx,(hq?1511:1496)+.4*dx+(1+v)*sin(a),13.5-.10*dx+sin(v*PI));
      },torso,true);
      const welt=batches.get('lapel'),start=welt.xyz.length/3;
-     patch('lapel',s,[[106,169,1434,1448],[106,169,1445,1459]],3,1);
+     patch('lapel',s,hq?[[87,162,1398,1416],[86,163,1414,1433]]:[[106,169,1434,1448],[106,169,1445,1459]],3,1);
      // Bind the breast welt to the same triangle and skin as the front panel.
      bindPocket(welt,start,batches.get('coat'));
     }
@@ -953,8 +982,8 @@ export function tailor(g,set,pattern){
   const chest=sk.boneInverses[names.get('Spine2')].clone().invert();
   const fore=new T.Vector3();
   function elevation(side){
-   d.setFromMatrixPosition(bones[side+'ForeArm'].matrixWorld).sub(new T.Vector3().setFromMatrixPosition(bones[side+'Arm'].matrixWorld)).transformDirection(inv);
-   fore.setFromMatrixPosition(bones[side+'Hand'].matrixWorld).sub(new T.Vector3().setFromMatrixPosition(bones[side+'ForeArm'].matrixWorld)).transformDirection(inv);
+   d.setFromMatrixPosition(bones[side+'ForeArm'].matrixWorld).sub(joint.setFromMatrixPosition(bones[side+'Arm'].matrixWorld)).transformDirection(inv);
+   fore.setFromMatrixPosition(bones[side+'Hand'].matrixWorld).sub(joint.setFromMatrixPosition(bones[side+'ForeArm'].matrixWorld)).transformDirection(inv);
    const angle=T.MathUtils.clamp(Math.acos(T.MathUtils.clamp(-d.y,-1,1))-.687,-.687,1.62);
    return {angle,forward:d.z,bend:ramp(1-d.dot(fore),.02,1.12),rise:ramp(angle,-.25,1.55),sin:sin(angle),cos:cos(angle)};
   }
@@ -963,15 +992,36 @@ export function tailor(g,set,pattern){
   // Roll the outer edge down into a hanging sleeve or up into a raised one.
   const crest=hq&&jacket?raised.filter(p=>p.y>1.525&&abs(p.x)<.315):[];
   const frame=new Map(),profile=new Float32Array(46),delta=new Float32Array(46);
-  for(const p of crest){
-   p.skin=[];
-   for(let k=p.j/3*4;k<p.j/3*4+4;k++){
-    const id=coat.attributes.skinIndex.array[k],w=coat.attributes.skinWeight.array[k];
-    if(!w)continue;
-    if(!frame.has(id))frame.set(id,new T.Matrix4());
-    p.skin.push({e:frame.get(id).elements,w});
+  // Sample both shoulders even though the covered body faces are masked.
+  // Use the same chest frame as the jacket so a turn never changes the fit.
+  const shoulders=[],skinLine=new Float32Array(profile.length);
+  if(crest.length){
+   const pos=body.geometry.attributes.position;
+   for(let i=0;i<pos.count;i++){
+    const x=abs(pos.getX(i)),y=pos.getY(i);
+    if(x>.09&&x<.30&&y>1.50&&y<1.67){
+     shoulders.push({x:pos.getX(i),y,z:pos.getZ(i),skin:skinLinks(body.geometry,i)});
+    }
    }
   }
+  function trace(line,x,y){
+   const t=(abs(x)-.08)*100,off=x>0?23:0;
+   if(t<0||t>22)return;
+   for(let k=Math.max(0,Math.floor(t)-1);k<=Math.min(22,Math.ceil(t)+1);k++){
+    line[off+k]=Math.max(line[off+k],y-.009*(t-k)**2);
+   }
+  }
+  function skinLinks(geometry,index){
+   const links=[],{skinIndex,skinWeight}=geometry.attributes;
+   for(let k=index*4;k<index*4+4;k++){
+    const id=skinIndex.array[k],w=skinWeight.array[k];
+    if(!w)continue;
+    if(!frame.has(id))frame.set(id,new T.Matrix4());
+    links.push({e:frame.get(id).elements,w});
+   }
+   return links;
+  }
+  for(const p of crest)p.skin=skinLinks(coat,p.j/3);
   // The sleeve cap and canvas have different skin weights. Relax the
   // transition after rotation, sharing only edges inside this patch.
   const cap=crest.filter(p=>abs(p.x)>.164);
@@ -990,6 +1040,15 @@ export function tailor(g,set,pattern){
    if(!crest.length)return;
    for(const [id,m] of frame)m.multiplyMatrices(inv,sk.bones[id].matrixWorld).multiply(sk.boneInverses[id]);
    profile.fill(0);
+   skinLine.fill(0);
+   for(const {x,y,z,skin} of shoulders){
+    let X=0,Y=0;
+    for(const {e,w} of skin){
+     X+=w*(x*e[0]+y*e[4]+z*e[8]+e[12]);
+     Y+=w*(x*e[1]+y*e[5]+z*e[9]+e[13]);
+    }
+    trace(skinLine,X,Y);
+   }
    const a=coat.attributes.position.array;
    for(const p of crest){
     const j=p.j,x=a[j],y=a[j+1],z=a[j+2];
@@ -999,14 +1058,8 @@ export function tailor(g,set,pattern){
      Y+=w*(x*e[1]+y*e[5]+z*e[9]+e[13]);
      dx+=w*e[1];dy+=w*e[5];dz+=w*e[9];
     }
-    const t=(abs(X)-.08)*100,off=p.x>0?23:0;
-    p.t=t;p.Y=Y;p.dx=dx;p.dy=dy;p.dz=dz;
-    if(t>=0&&t<=22){
-     // A continuous parabolic footprint avoids a pop at bin boundaries.
-     for(let k=Math.max(0,Math.floor(t)-1);k<=Math.min(22,Math.ceil(t)+1);k++){
-      profile[off+k]=Math.max(profile[off+k],Y-.009*(t-k)**2);
-     }
-    }
+    p.t=(abs(X)-.08)*100;p.Y=Y;p.dx=dx;p.dy=dy;p.dz=dz;
+    trace(profile,X,Y);
    }
    for(let i=0;i<46;i++){
     const k=i%23,side=i>=23?L:R;
@@ -1025,7 +1078,13 @@ export function tailor(g,set,pattern){
     // support continuously as the elbow comes back against the rib cage.
     const relaxed=1.658-.00235*k-.0021*Math.max(0,k-15.4)**2
       +.003*bell((k-14.2)/1.8);
-    delta[i]=profile[i]?T.MathUtils.clamp(mix(target,relaxed,side.rest)-profile[i],-.036,.047)*(1-.10*lastWalk):0;
+    // Fit over the shirt and the jacket canvas. Ease out before the sleeve
+    // and release the constraint when the arm goes above shoulder level.
+    const base=mix(target,relaxed,side.rest);
+    const ease=.015+.011*ramp(k,6,15);
+    const follow=ramp(k,3,7)*(1-ramp(k,14,20))*(1-ramp(side.angle,.44,1.06));
+    const trim=skinLine[i]?T.MathUtils.clamp(base-skinLine[i]-ease,-.004,.021):0;
+    delta[i]=profile[i]?T.MathUtils.clamp(base-trim*follow-profile[i],-.036,.047)*(1-.10*lastWalk):0;
    }
    for(const p of crest){
     const t=p.t;
@@ -1109,12 +1168,21 @@ export function tailor(g,set,pattern){
    lastLean=lean;lastTwist=twist;lastSide=tilt;
    lastLeft=left;lastRight=right;lastA=a;lastB=b;
    lastL=L;lastR=R;
-   const pitchL=sleevePitch(a),pitchR=sleevePitch(b);
+   for(const side of [L,R]){
+    const tiltSide=side===L?tilt:-tilt;
+    side.pitch=sleevePitch(side.angle);
+    side.lift=ramp(-side.angle,0,.57);
+    side.compression=T.MathUtils.clamp(.46-.39*side.sin+.46*side.forward+.35*lean+tiltSide,0,1.25);
+    side.load=Math.min(1.2,side.rise+.55*abs(lean)+.41*abs(twist)+.5*Math.max(0,tiltSide));
+    side.gather=ramp(side.angle,-.65,.43);
+    side.drape=ramp(side.angle,-.64,.79)*(1-.32*ramp(side.angle,1,1.62));
+   }
    for(const {j,i,targets,x,y,z,pad,arm,scye,fan,elbow,bodyFold,sleeveFold,bias,shoulderCanvas,wadding,diagonal,capFold} of raised){
-    const {start,end,w0,w1}=x>0?pitchL:pitchR;
+    const side=x>0?L:R,{compression,load,gather}=side;
+    const {start,end,w0,w1}=side.pitch;
     const out=coat.attributes.position.array;
     for(let k=0;k<3;k++)out[j+k]=(k===0?x:k===1?y:z)+.0005*((w0?w0*targets[start+i+k]:0)+w1*targets[end+i+k]);
-    const lift=pad*ramp(-(x>0?a:b),0,.57);
+    const lift=pad*side.lift;
     out[j]-=Math.sign(x)*.24*lift;
     out[j+1]+=(shirt?.4:1)*lift;
     // Round the shoulder canvas into a continuous sloping top line.
@@ -1126,19 +1194,16 @@ export function tailor(g,set,pattern){
      out[j+1]-=.5*weight*(excess+Math.sqrt(excess*excess+.000016));
     }
     out[j+2]-=.44*lift;
-    const side=x>0?L:R,c=1-arm+arm*side.cos,s=arm*side.sin;
+    const c=1-arm+arm*side.cos,s=arm*side.sin;
     const up=side.rise*scye/Math.max(.42,c*c+s*s);
     out[j]+=Math.sign(x)*s*up*(1-abs(side.forward));
     out[j+1]+=c*up;
-    const compression=T.MathUtils.clamp(.46-.39*side.sin+.46*side.forward+.35*lean+(x>0?tilt:-tilt),0,1.25);
     out[j+2]+=(hq&&jacket?.125:1)*(compression*bodyFold+(.27+.65*side.bend+.34*compression)*sleeveFold);
     if(hq){
-     const load=Math.min(1.2,side.rise+.55*abs(lean)+.41*abs(twist)+.5*Math.max(0,x>0?tilt:-tilt));
      out[j+2]+=bias*load+(.42*side.bend+(jacket?.29:0))*elbow+(jacket?.04:.24)*compression*bodyFold;
      out[j+1]+=load*.35*scye*bell((y-1.395)/.119);
      // Continue the shoulder canvas through the seam into a small sleeve roll.
      out[j+1]+=side.rise*shoulderCanvas;
-     const gather=ramp(side.angle,-.65,.43);
      out[j+2]+=(jacket?gather:side.rise)*diagonal+wadding*(1+.19*side.rise);
      out[j]+=Math.sign(x)*.773*gather*capFold;
      out[j+1]+=.634*gather*capFold;
@@ -1150,13 +1215,15 @@ export function tailor(g,set,pattern){
     const src=coat.attributes.position.array,dst=lapel.attributes.position.array;
     for(let k=0;k<3;k++)dst[3*i+k]=weights[0]*src[3*ids[0]+k]+weights[1]*src[3*ids[1]+k]+weights[2]*src[3*ids[2]+k]+(k===2?depth:0);
    }
-   for(const {index,x,y,z,pull,sideFold,fan,kneeX,kneeZ,seat} of trousers){
-    const bend=x>0?lk:rk,k=hq?bend*(1.82-.82*bend):bend;
-    const load=.75*k+.52*abs(left-right);
-    const f=mix(right,left,ramp(x,-.045,.045)),offset=abs(x)-.09;
-    const front=ramp(z,-.07,.05),h=y-.881-.36*offset;
-    const fold=.012*bell((h+.035)/.023)-.007*bell(h/.015)+.009*bell((h-.039)/.017);
-    slacks.attributes.position.setXYZ(index,x+k*kneeX+(f+.52*k)*sideFold+Math.sign(x)*f*offset*.105*bell((y-.894)/.083),y+.029*f*front*bell((y-.905)/.084),z+(hq?(k*1.18*kneeZ+seat*(.83*f+.57*k)*(2*front-1)):k*kneeZ)+load*fan*(2*front-1)+f*((1.44*front-.44)*pull+front*fold-.012*(1-front)*bell((y-.9)/.088)));
+   const kneeL=hq?lk*(1.82-.82*lk):lk,kneeR=hq?rk*(1.82-.82*rk):rk;
+   const strideLoad=.52*abs(left-right);
+   for(const p of trousers){
+    const k=p.x>0?kneeL:kneeR,f=mix(right,left,p.side);
+    const depth=hq?k*1.18*p.kneeZ+p.seat*(.83*f+.57*k)*p.direction:k*p.kneeZ;
+    slacks.attributes.position.setXYZ(p.index,
+     p.x+k*p.kneeX+(f+.52*k)*p.sideFold+f*p.hipX,
+     p.y+f*p.hipY,
+     p.z+depth+(.75*k+strideLoad)*p.fan*p.direction+f*p.hipZ);
    }
    if(slacks)changed.add(slacks);
    for(const {pos,i,y,z,ease,side,front,lift} of hems){
@@ -1178,7 +1245,7 @@ export function tailor(g,set,pattern){
    if(drape.length){
     const pos=coat.attributes.position.array;
     for(const {j,left,main,echo,waist,pit} of drape){
-     const side=left?L:R,load=ramp(side.angle,-.64,.79)*(1-.32*ramp(side.angle,1,1.62));
+     const load=(left?L:R).drape;
      const depth=(open?.41:1)*((.0045+.013*load)*main+(.0005+.005*load)*echo+.0025*(1-load)*waist);
      pos[j+2]+=depth;
      pos[j]+=Math.sign(pos[j])*pit*depth*.32;

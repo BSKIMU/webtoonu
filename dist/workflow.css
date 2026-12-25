@@ -43,6 +43,10 @@ body:is(.page-mode,:not([data-stage=cuts])) #scrollCutActions{display:none!impor
 #paper .split-preview line{stroke:#005fba;stroke-width:2;stroke-dasharray:7 4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1px white)}
 
 #bottomAdd{min-width:34px;height:30px;font-size:18px;padding:0}
+#paperSetup{position:absolute;left:calc(100% + 7px);top:calc(100% + 7px);width:26px;min-width:26px;height:26px;min-height:0;padding:0;display:grid;place-items:center}
+#paperSetup[hidden]{display:none}
+#paperSetup svg{pointer-events:none}
+#paperSetupNote{margin:0 0 8px;font-size:12px}
 body[data-stage] :is(#pageStart,#toolbarCreateCut,#workScope,#activePageLabel,.left-bottom,#toolPalette [data-tool-order=frame]){display:none!important}
 body[data-stage=cuts] #toolPalette button[data-tool-order=frame],
 body[data-stage=cuts] #cutHint:has(+ #splitOptions[hidden]),
@@ -378,13 +382,21 @@ body.studio-ui .pen-antialias button{padding:0!important;min-width:0;display:gri
 body.studio-ui #drawingTools .pen-antialias button[aria-pressed=true]{background:#37627f!important}
 .pen-antialias [aria-pressed=true] canvas{filter:invert(1)}
 
-#canvasLibrary svg{display:block;margin:auto}
+#canvasLibrary{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;width:auto;flex:none}
 #canvasMaterials{position:fixed;right:10px;width:min(302px,94vw);max-height:calc(100dvh - 90px);overflow:auto;padding:9px;background:#d7e1e8;color:#233849;border:1px solid #8696a2;box-shadow:0 4px 16px #18263440;z-index:500}
+.scroll-frame-outline{position:absolute;inset:0;z-index:20002000;outline:1px dashed #245b93;pointer-events:none}
+.scroll-frame-outline .frame-resize-handle{pointer-events:auto}
+.cut-size-bar{position:fixed;z-index:20003000;display:flex;align-items:center;gap:4px;padding:4px 6px;background:#dae5ec;border:1px solid #879bab;box-shadow:0 2px 6px #20344833}
+.cut-size-bar output{font:12px monospace;padding:0 5px}
 #canvasMaterials header{display:flex;align-items:center;justify-content:space-between}
+#canvasMaterials nav{display:flex;gap:3px;margin:6px 0}
+#canvasMaterials nav button{flex:1}
+#canvasMaterials nav button[aria-pressed=true]{background:#94b5cd;border-color:#496a83;color:#122c40;font-weight:bold}
+#canvasMaterials .material-scenes img{object-fit:cover}
+#canvasMaterials .material-scenes button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #canvasMaterials h4{margin:8px 0 4px;font-size:12px}
 #canvasMaterials div{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 #canvasMaterials div button{min-width:0;height:auto;white-space:normal;overflow-wrap:anywhere;font-size:11px;padding:4px;cursor:grab}
 #canvasMaterials img{display:block;width:100%;height:57px;object-fit:contain;margin-bottom:3px}
 #canvasMaterials button:is(:hover,:focus-visible){background:#9ebace;border:1px solid #456889;color:#142638}
-#canvasMaterials small{margin-top:8px}
-#canvasMaterials small{display:block;line-height:1.4}
+#canvasMaterials small{display:block;margin-top:8px;line-height:1.4}

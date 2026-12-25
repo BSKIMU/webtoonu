@@ -26,6 +26,10 @@ export function setupPhone(e){
   input.onchange=()=>{const p=e.state.people[e.index];if(!p?.phone?.hand)return;p.phone[key]=T.MathUtils.clamp(Number(input.value)||0,-180,180);e.updatePerson();};
  }
  label.after(angles);
+ // Keep legacy values available to existing cuts without duplicating gizmo controls.
+ for(const el of [label,angles,...['personX','personZ','personY','personRotation'].map(id=>document.getElementById(id).closest('label'))]){
+  if(el){el.hidden=true;el.style.display='none';}
+ }
  e.syncPhone=()=>{const p=e.state?.people[e.index];for(const [key,value]of [['tilt',-12],['turn',0]]){const input=angles.querySelector('#phone'+key);input.disabled=!p?.phone?.hand;input.value=p?.phone?.[key]??value;}};
  label.querySelector('select').addEventListener('change',()=>e.syncPhone());
 }

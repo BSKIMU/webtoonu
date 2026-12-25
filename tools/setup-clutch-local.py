@@ -12,7 +12,7 @@ from omegaconf.base import Metadata, ContainerMetadata
 from omegaconf.nodes import AnyNode
 from scipy.sparse import csc_matrix
 
-ROOT = Path(os.environ.get('CLUTCH_PATH', 'D:/_codex/CLUTCH'))
+ROOT = Path(os.environ.get('CLUTCH_PATH', Path(__file__).resolve().parents[3] / 'CLUTCH'))
 class DataOnly:
     def __setstate__(self, value): self.__dict__.update(value)
 

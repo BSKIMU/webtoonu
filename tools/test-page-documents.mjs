@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {assignExistingCovers,placeNewBodyPage,editorSpreads,createPageDocuments,viewLabel,viewPages} from '../dist/page-documents.js';
+import {bookSpreads,setReadingDirection,removePages} from '../dist/publication-model.js';
+const p={format:'comic',comic:{binding:'left',firstSide:'right'},pages:[{id:'f',role:'front'},{id:'fi',role:'front-inside'},...['3','4','5','6'].map(id=>({id})),{id:'bi',role:'back-inside'},{id:'b',role:'back'}],cuts:[{id:'ink',pageId:'4',strokes:[{points:[[.2,.3],[.4,.5]]}]}],activePage:'f'};
+const pairs=()=>editorSpreads(p).map(s=>[s.left?.id,s.right?.id]);
+assert.deepEqual(pairs(),[['b','f'],['fi','3'],['4','5'],['6','bi']]);
+assert.deepEqual(bookSpreads(p)[0],{left:null,right:p.pages[0],cover:true});
+const docs=createPageDocuments();docs.sync(p);assert.equal(docs.active.spread,true);assert.equal(docs.tabs.length,1);
+const drawing=JSON.stringify(p.cuts);
+for(const id of ['3','4','5']){docs.open(p,id);p.activePage=id;docs.sync(p);}
+assert.deepEqual(docs.tabs.map(t=>viewLabel(p,t)),['뒤표지 · 표지 / 8','3 / 8','4 / 8','5 / 8']);
+docs.open(p,'3');p.activePage='3';docs.sync(p);assert.equal(docs.tabs.length,4);
+let next=docs.close(p,docs.active.key);p.activePage=next.pageId;docs.sync(p);assert.equal(docs.active.pageId,'4');assert.equal(p.pages.length,8);assert.equal(JSON.stringify(p.cuts),drawing);
+docs.open(p,'4',true);p.activePage='4';docs.sync(p);assert.deepEqual(viewPages(p,docs.active).map(pg=>pg?.id),['4','5']);
+docs.open(p,'5',true);p.activePage='5';docs.sync(p);assert.equal(docs.tabs.filter(t=>t.spread).length,2,'Each pair has one tab even when switching editable half');
+setReadingDirection(p,'right');docs.sync(p);assert.deepEqual(pairs(),[['f','b'],['3','fi'],['5','4'],['bi','6']]);
+assert.deepEqual(viewPages(p,docs.active).map(pg=>pg?.id),['5','4']);assert.equal(JSON.stringify(p.cuts),drawing);
+removePages(p,['5']);docs.sync(p);assert(docs.tabs.every(t=>p.pages.some(pg=>pg.id===t.pageId)));
+const other={...p,pages:[{id:'fresh'}],activePage:'fresh'};docs.sync(other);assert.equal(docs.tabs.length,1);assert.equal(docs.active.pageId,'fresh');
+docs.close(other,docs.active.key);assert.equal(docs.tabs.length,1,'Keep one editable tab');
+const legacy={format:'comic',comic:{binding:'right',firstSide:'left'},pages:[{id:'a'},{id:'b'},{id:'c'}],cuts:[],activePage:'a'};
+assert.deepEqual(editorSpreads(legacy).map(s=>[s.left?.id,s.right?.id]),[['a',undefined],['c','b']]);assert(legacy.pages.every(pg=>!pg.role));
+docs.sync({...legacy,format:'webtoon'});assert.equal(docs.active.spread,false);
+const added={id:'new'};p.pages.push(added);placeNewBodyPage(p,added,'b');assert.deepEqual(p.pages.slice(-3).map(pg=>pg.id),['new','bi','b']);
+const existing=structuredClone({...p,pages:Array.from({length:8},(_,i)=>({id:String(i+1)}))});const ink=JSON.stringify(existing.cuts);assignExistingCovers(existing);assert.equal(existing.pages.length,8);assert.equal(existing.pages[2].id,'3');assert.equal(existing.pages.at(-1).role,'back');assert.equal(JSON.stringify(existing.cuts),ink);assert.throws(()=>assignExistingCovers(existing),/이미 표지/);
+console.log('PASS: outer covers, RTL/LTR inner spreads, accumulated page tabs, switching halves, close without delete, reorder/direction resolution, deleted pages and manuscript changes');

@@ -1,0 +1,54 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script></head><body><script type="module">
+const page=new DOMParser().parseFromString(await(await fetch('/index.html')).text(),'text/html');
+for(const link of page.querySelectorAll('link[rel=stylesheet]'))document.head.append(link.cloneNode(true));
+for(const script of page.querySelectorAll('script'))script.remove();
+document.body.replaceChildren(...page.body.childNodes);
+const out=document.createElement('div');
+out.style='position:fixed;inset:0;z-index:999999999;background:#181c23;color:white;padding:10px;overflow:auto;white-space:pre-wrap;font:14px monospace';
+document.body.append(out);out.style.fontFamily='Malgun Gothic';
+const print=str=>{const line=document.createElement('div');line.textContent=str;out.append(line)};
+window.addEventListener('error',e=>print('ERROR '+e.message));
+try{
+ print('서담빌라 · 실제 편집기 컷 확인');
+ const {SceneEditor,defaultScene}=await import('./scene.js');
+ const {localBackgroundPresets}=await import('./background-presets.js');
+ const project={assets:{}};
+ const backgrounds=localBackgroundPresets(()=>project,()=>{},blob=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(blob);}));
+ let patch,errors=0;
+ const e=new SceneEditor(()=>backgrounds.assets(),p=>{patch=p},()=>{},()=>{},id=>backgrounds.resolve(id));
+ e.renderer.debug.onShaderError=(gl,prog,vs,fs)=>{errors++;if(errors===1)print(gl.getProgramInfoLog(prog)+gl.getShaderInfoLog(vs)+gl.getShaderInfoLog(fs))};
+ const id='local-seodam-villa',cut={id:'test',pageWidth:896,width:100,height:504,scene:{...defaultScene(),people:[],asset:'empty'}};
+ await e.open(cut,{transient:true});print('에디터 시작');
+
+ await e.selectAsset(id);await e.advanced.skies.ready;
+ const ink=document.getElementById('inkOnly');if(!ink.checked)ink.click();
+
+ const {extractLineArt,bridgeGaps}=await import('./lineart.js');
+ for(const gap of [0,1,2]){
+  const mask=new Uint8Array(10*7);mask[30]=mask[31]=mask[33]=mask[36]=mask[37]=1;bridgeGaps(mask,10,7,gap);
+  if(mask[32]!==+(gap>=1)||mask[34]!==+(gap===2)||mask[35]!==+(gap===2)||mask[38])throw Error('gap mask');
+ }
+ const results=[];
+ for(const [strength,thickness,gap] of [[25,1,0],[85,1,0],[85,1,1],[85,1,2],[85,2,1],[85,4,1]]){
+  for(const [key,v] of Object.entries({lineartStrength:strength,lineartThickness:thickness,lineartGap:gap})){
+   const el=document.getElementById(key);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  e.camera.aspect=1.78;e.camera.updateProjectionMatrix();e.renderer.setSize(600,338);e.previewLoop.paint();
+  const canvas=document.createElement('canvas');canvas.width=600;canvas.height=338;canvas.style.width='440px';const ctx=canvas.getContext('2d');ctx.drawImage(e.renderer.domElement,0,0,600,338);out.append(canvas);
+  const measure=()=>ctx.getImageData(0,0,600,338).data.reduce((n,v,i)=>n+(i%4===0?255-v:0),0);
+  const view=measure();
+  e.apply({live:true});const img=new Image();img.src=patch.background;await img.decode();
+  const c=document.createElement('canvas');c.width=896;c.height=504;const x=c.getContext('2d');x.drawImage(img,0,0);const alpha=x.getImageData(0,0,896,504).data.reduce((n,v,i)=>n+(i%4===3?v:0),0);
+  if(patch.scene.look.lineartGap!==gap)throw Error('save');
+  results.push([view,alpha]);
+ }
+ print('VALUES '+JSON.stringify(results));
+ for(const j of [0,1])for(const [a,b] of [[0,1],[1,2],[2,3],[2,4],[4,5]])if(results[a][j]>=results[b][j])throw Error('slider '+a+' '+b);
+ if(errors)throw Error('shader');
+ for(const v of [1,2]){
+  const result=extractLineArt(e,{width:512,strength:75,thickness:v,gap:1});
+  print('PNG '+v+' '+result.runs.length+' '+result.canvas.toDataURL().length);
+ }
+ e.close();print('PASS')
+}catch(err){print('FAIL '+err.stack)}
+</script></body></html>

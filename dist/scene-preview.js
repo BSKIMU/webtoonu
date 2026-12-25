@@ -21,18 +21,39 @@ export class ScenePreview{
  setQuality(){const e=this.editor;this.setRenderQuality();if(e.cut)e.resize();this.request();}
  request(){this.loop.setActive(this.editor.isOpen&&!document.hidden);this.loop.request();}
  stop(){this.loop.setActive(false);this.lastFrame=null;this.outline.release();this.editor.tone?.release();this.status.textContent='대기 중 · 자동 절전';}
- paint(interactive=false,time=performance.now()){
+ paint(interactive=false,time=performance.now(),orbit=false){
   const e=this.editor,light=this.light&&interactive,r=e.renderer;
   this.setRenderQuality(light);setShadowQuality(e,light);e.props?.update();
   // Reuse all three shadow maps between 10 Hz updates. Their world matrices
   // stay paired with the cached maps; character/camera animation still runs
   // on every display frame. Captures bypass this preview-only schedule.
-  const refresh=!light||time-(this.lastShadowTime??-Infinity)>=100||!e.sun.shadow.map,auto=r.shadowMap.autoUpdate;
+  // Orbiting an empty set leaves the fixed sun's shadow projection unchanged.
+  const fixedSun=light&&orbit&&!e.figures.children.length&&e.sun.castShadow&&
+   !e.fillLight?.castShadow&&!e.rimLight?.castShadow&&e.sun.shadow.camera.position.equals(e.sun.position);
+  const refresh=!light||!e.sun.shadow.map||time-(this.lastShadowTime??-Infinity)>=(fixedSun?500:100),auto=r.shadowMap.autoUpdate;
   if(refresh)this.lastShadowTime=light?time:null;
   r.shadowMap.autoUpdate=refresh;
   try{paintWithOverlays(e,()=>{
    this.shading.paint({interactive:light});
-   if(this.shading.mode!=='solid')this.outline.paintBackground(light);
+   if(e.state.inkOnly&&e.state.backgroundInk!==false&&e.state.asset!=='empty'){
+    const alpha=r.getClearAlpha(),color=r.getClearColor(e.sun.color.clone()),autoClear=r.autoClear;
+    try{
+     // Preview ink on white paper. The separate cut capture keeps its alpha.
+     r.setClearColor(0xffffff,1);r.state.buffers.color.setMask(true);r.clear(true,false,false);
+     this.outline.paintBackground(light,true);
+     if(e.figures.visible&&e.figures.children.length){
+      const bg=e.scene.background,dome=e.skyDome?.visible,env=e.environment.visible,grid=e.grid.visible;
+      try{
+       r.autoClear=false;e.scene.background=null;e.environment.visible=e.grid.visible=false;
+       if(e.skyDome)e.skyDome.visible=false;
+       r.render(e.scene,e.camera);
+      }finally{
+       e.scene.background=bg;e.environment.visible=env;e.grid.visible=grid;
+       if(e.skyDome)e.skyDome.visible=dome;
+      }
+     }
+    }finally{r.setClearColor(color,alpha);r.autoClear=autoClear;}
+   }else if(this.shading.mode!=='solid')this.outline.paintBackground(light);
    this.outline.paint();
   });}
   finally{r.shadowMap.autoUpdate=auto;}
@@ -51,10 +72,15 @@ export class ScenePreview{
   // the follow camera. Keep the dirty frame until the landing crossfade.
   const airborne=e.movement?.active&&e.movement.figure?.userData.foldPhase?.some(p=>
    p.k>.001&&['jump','leap','leapMirror'].includes(p.name));
-  const capture=previewPending&&!airborne&&time-(this.lastPreview??-Infinity)>=Math.max(this.light?160:80,(this.captureMs||0)*3);
+  const orbit=moving&&!e.movement?.active&&!e.gizmo?.transform?.dragging&&!e.gizmo?.directDragging;
+  // Avoid resizing the canvas and replacing shadow maps mid-orbit. Allow
+  // the very first settled frame through the normal manuscript throttle.
+  const deferOrbit=this.light&&orbit;
+  if(deferOrbit)this.lastPreview=null;
+  const capture=previewPending&&!airborne&&!deferOrbit&&time-(this.lastPreview??-Infinity)>=Math.max(this.light?160:80,(this.captureMs||0)*3);
   if(capture){const captureStart=performance.now();this.setRenderQuality();e.preview();this.captureMs=performance.now()-captureStart;this.lastPreview=time;}
   const paintStart=performance.now();
-  this.paint(interactive,time);this.frames++;
+  this.paint(interactive,time,orbit);this.frames++;
   const active=!!(moving||e.fly?.active||e.movement?.active||previewPending&&e.previewDirty);
   this.measure(time,{start,motionMs,paintMs:performance.now()-paintStart,capture,manuscriptVisible,active});
   e.renderer.info.autoReset=true;

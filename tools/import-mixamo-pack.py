@@ -65,7 +65,7 @@ def import_pack(archive, destination, pack, genre, category):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('archive', type=Path)
-    parser.add_argument('--destination', type=Path, default=Path('D:/_codex/mixamo pose'))
+    parser.add_argument('--destination', type=Path, default=Path(__file__).resolve().parents[3] / 'mixamo pose')
     parser.add_argument('--pack', required=True)
     parser.add_argument('--genre', default='Combat')
     parser.add_argument('--category', required=True)

@@ -34,11 +34,15 @@ import {SceneAdvanced} from './scene-advanced.js?v=20261031-tabs1';
 import {installCameraDrag} from './camera-drag.js?v=20261031-selection';
 import {setupWardrobe} from './scene-wardrobe.js';
 import {scenePanels} from './scene-panels.js?v=20261028-guide3';
+import {installDirectActions,prepareActions,setupPartPicker} from './direct-actions.js';
+import {installVillaControls,bindVilla} from './villa-controls.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {prepareImportedBackground} from './imported-background.js?v=20261030-physics60';
 import {hotelId,hotelRig} from './hotel-lighting.js';
+import {installSubwayFloor} from './subway-floor.js';
 import {lightingProfile,isCafe} from './background-lighting.js';
+import {indoorRig} from './indoor-lighting.js';
 import {cafeRig} from './cafe-lighting.js';
 import {backgroundRows} from './background-library.js';
 import {setupSeatPresets} from './scene-seats.js?v=20261030-physics60';
@@ -61,7 +65,7 @@ export class SceneEditor{
   this.environment=new T.Group();this.figures=new T.Group();this.scene.add(this.environment,this.figures);this.grid=new SceneGrid();this.scene.add(this.grid);
   this.cache=new Map();this.index=0;this.isOpen=false;this.rebuildToken=0;
   this.renderer.domElement.addEventListener('click',e=>{if(this.fly?.active||this.movement?.active||!e.altKey||!this.state.people[this.index])return;const rect=this.renderer.domElement.getBoundingClientRect(),pointer=new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),ray=new T.Raycaster();ray.setFromCamera(pointer,this.camera);const hits=ray.intersectObjects(this.environment.children,true);let point=hits[0]?.point;if(!point){point=new T.Vector3();if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),point))return;}Object.assign(this.state.people[this.index],{x:point.x,y:point.y,z:point.z});this.controlsUI();this.updatePerson();});
-  document.querySelector('.view-hint').textContent='빈 공간 왼쪽 드래그: 회전 · Shift: 미세 회전 · 인물: 화살표 조작 · Shift + 오른쪽 / 휠 버튼 드래그: 화면 이동 · 오른쪽 드래그: 회전 · 휠: 확대';
+  document.querySelector('.view-hint').textContent='빈 공간 왼쪽 드래그: 회전 · Shift: 미세 회전 · 인물: 화살표 조작 · 휠 버튼 드래그 또는 Shift + 오른쪽 드래그: 화면 이동 · 오른쪽 드래그: 회전 · 휠: 확대';
   new ResizeObserver(()=>{if(this.isOpen)this.resize();}).observe($('sceneView'));
 
   const removePerson=$('removePerson');
@@ -97,12 +101,24 @@ export class SceneEditor{
   const inkLabel=document.createElement('div');
   inkLabel.innerHTML='<label><input id="backgroundInk" type="checkbox" checked> 배경 외곽선</label><label><input id="inkOnly" type="checkbox"> 선화만 출력</label>';
   $('scenePreset').parentElement.after(inkLabel);
-  $('backgroundInk').onchange=ev=>{this.state.backgroundInk=ev.target.checked;$('inkOnly').disabled=!ev.target.checked;this.invalidate();this.queueLive();};
-  $('inkOnly').onchange=ev=>{this.state.inkOnly=ev.target.checked;this.queueLive();};
+  $('backgroundInk').onchange=ev=>{this.state.backgroundInk=ev.target.checked;if(!ev.target.checked)this.state.inkOnly=$('inkOnly').checked=false;this.invalidate();this.queueLive();};
+  $('inkOnly').onchange=ev=>{this.state.inkOnly=ev.target.checked;if(ev.target.checked)this.state.backgroundInk=$('backgroundInk').checked=true;this.invalidate();this.queueLive();};
   $('scenePreset').onchange=e=>this.selectAsset(e.target.value).catch(err=>{$('liveStatus').textContent='배경 로드 실패: '+err.message;});
+  const exportPanel=document.createElement('details');
+  exportPanel.innerHTML='<summary>3D 배경 내보내기</summary><label>범위<select id="exportScope"><option value="visible">현재 보이는 배경</option><option value="selection">선택한 물체·그룹</option><option value="original">불러온 원본 모델</option></select></label><label>파일 형식<select id="exportFormat"><option>GLB</option><option>FBX</option><option>BLEND</option><option value="OBJ">OBJ + MTL · ZIP</option><option>SKP</option></select></label><button type="button" class="full">3D 파일 저장</button><small role="status">인물과 선화 효과 제외 · GLB 외에는 로컬 변환</small>';
+  $('scenePreset').closest('label').after(exportPanel);
+  const saveModel=exportPanel.querySelector('button'),status=exportPanel.querySelector('small');
+  saveModel.onclick=async()=>{
+   saveModel.disabled=true;status.textContent='배경 모델 준비 중…';
+   try{
+    const {saveBackground}=await import('./model-export.js');
+    await saveBackground(this,$('exportScope').value,$('exportFormat').value,status);
+   }catch(error){status.textContent=error.message;}
+   finally{saveModel.disabled=false;}
+  };
   document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{const type=b.dataset.camera;this.camera.position.set(0,type==='low'?.4:type==='high'?5:1.65,5);this.controls.target.set(0,1,0);this.storeCamera();});
   $('fitModel').onclick=()=>this.fit();$('captureScene').onclick=()=>this.apply();$('modelImport').onclick=()=>this.onImport();
-  this.loading=false;this.pending=false;this.openToken=0;this.gizmo=new PersonGizmo(this);scenePanels(this);installCameraDrag(this);this.advanced=new SceneAdvanced(this);this.tone=new SceneTone(this);this.doors=new SceneDoors(this);this.stairs=new SceneStairs(this);this.movement=new SceneMovement(this);this.models=setupFigureModels(this);this.figurePicker=setupFigurePicker(this);this.ground=setupEnvironmentGround(this);this.seats=setupSeatPresets(this);this.previewLoop=new ScenePreview(this);this.fly=new SceneFly(this);this.lens=setupLens(this);this.shot=new SceneShotCamera(this);setupPhone(this);setupSceneTopControls(this);this.props=new SceneProps(this);this.autoRigger=new SceneAutoRigger(this);this.cameraPresets=setupCameraPresets(this);this.wardrobe=setupWardrobe(this);this.proportions=setupProportions(this);setupSceneOrder();
+  this.loading=false;this.pending=false;this.openToken=0;this.gizmo=new PersonGizmo(this);scenePanels(this);installDirectActions(this);installCameraDrag(this);this.advanced=new SceneAdvanced(this);setupPartPicker(this);this.tone=new SceneTone(this);this.doors=new SceneDoors(this);installVillaControls(this);this.stairs=new SceneStairs(this);this.movement=new SceneMovement(this);this.models=setupFigureModels(this);this.figurePicker=setupFigurePicker(this);this.ground=setupEnvironmentGround(this);this.seats=setupSeatPresets(this);this.previewLoop=new ScenePreview(this);this.fly=new SceneFly(this);this.lens=setupLens(this);this.shot=new SceneShotCamera(this);setupPhone(this);setupSceneTopControls(this);this.props=new SceneProps(this);this.autoRigger=new SceneAutoRigger(this);this.cameraPresets=setupCameraPresets(this);this.wardrobe=setupWardrobe(this);this.proportions=setupProportions(this);setupSceneOrder();
  }
  storeCamera(){if(!this.state)return;if(!this.shot?.active){this.state.camera=this.camera.position.toArray();this.state.target=this.controls.target.toArray();this.state.fov=this.camera.fov;}this.shot?.track();this.lens?.sync();this.advanced?.lightFrame();this.queueLive();}
  queueLive({initial=false}={}){this.invalidate();if(!this.isOpen||this.loading||this.capturing||this.transient)return;this.initialCapture=initial;this.pending=true;this.previewDirty=true;$('liveStatus').textContent='● 실시간 미리보기';clearTimeout(this.liveTimer);if(this.fly?.active||this.movement?.active||this.gizmo.keyboard?.active||this.gizmo.directDragging||this.gizmo.transform.dragging)return;this.liveTimer=setTimeout(()=>{this.liveTimer=null;if(this.pending)this.apply({live:true});},400);}
@@ -124,10 +140,10 @@ export class SceneEditor{
    return images;
   }finally{this.camera.copy(camera);this.renderer.setPixelRatio(ratio);this.renderer.setSize(size.x,size.y,false);this.capturing=false;this.previewLoop.paint();}
  }
- close(){this.libraryTabs?.closeAll();this.figurePicker.close();this.movement?.library.close({focus:false});this.props?.close({focus:false});this.flush();this.shot.reset();this.advanced.skyPicker.close();this.isOpen=false;this.skyDome.setTexture(null);this.scene.environment=null;this.advanced.skies.dispose();this.previewLoop?.stop();++this.openToken;++this.rebuildToken;this.advanced.reset();this.gizmo.objectTarget=null;this.clear(this.environment);for(const entry of this.cache.values())releaseObjects(entry.scene,{source:true});this.cache.clear();this.geometryBytes=0;}
+ close(){this.libraryTabs?.closeAll();this.figurePicker.close();this.movement?.library.close({focus:false});this.props?.close({focus:false});this.flush();this.movement?.clearPrepared();this.shot.reset();this.advanced.skyPicker.close();this.isOpen=false;this.skyDome.setTexture(null);this.scene.environment=null;this.advanced.skies.dispose();this.previewLoop?.stop();++this.openToken;++this.rebuildToken;this.advanced.reset();this.gizmo.objectTarget=null;this.clear(this.environment);for(const entry of this.cache.values())releaseObjects(entry.scene,{source:true});this.cache.clear();this.geometryBytes=0;}
  async open(cut,{transient=false,newFigure=false}={}){this.libraryTabs?.closeAll();this.figurePicker.close();this.movement?.library.close({focus:false});this.props?.close({focus:false});this.flush();this.shot.reset();this.advanced.skyPicker.close();this.transient=transient;const token=++this.openToken;this.loading=true;this.controls.enableDamping=false;this.controls.update();this.controls.enableDamping=true;this.cut=cut;
   this.state=structuredClone(cut.scene||defaultScene());
-  $('backgroundInk').checked=this.state.backgroundInk!==false;$('inkOnly').checked=!!this.state.inkOnly;$('inkOnly').disabled=!$('backgroundInk').checked;
+  $('backgroundInk').checked=this.state.backgroundInk!==false;$('inkOnly').checked=!!this.state.inkOnly;$('inkOnly').disabled=false;
   this.index=restorePerson(cut,this.state);this.gizmo.personSelected=false;this.gizmo.objectTarget=null;this.movement?.reset();this.isOpen=true;this.camera.position.fromArray(this.state.camera);this.controls.target.fromArray(this.state.target);this.camera.fov=this.state.fov;this.camera.updateProjectionMatrix();this.grid.visible=this.state.grid;this.updateOptions();try{await Promise.all([this.buildEnvironment(),loadMannequin(this.state.people)]);if(token!==this.openToken)return;await this.advanced.skies.ready;if(token!==this.openToken)return;
   if(newFigure){await settleFigure(this);if(token!==this.openToken)return;}
   this.updatePeople();this.gizmo.setMode('translate');this.gizmo.setAxis(null);this.controls.update();this.resize();this.shot?.sync();this.lens?.sync();$('fov').value=this.state.fov;$('fovValue').textContent=this.state.fov+'°';$('gridToggle').checked=this.state.grid;$('wireToggle').checked=this.state.wire;}finally{if(token===this.openToken){this.loading=false;this.movement?.sceneReady();this.invalidate();}}
@@ -146,9 +162,9 @@ export class SceneEditor{
   this.flush();const token=++this.openToken,previous=this.state.asset,previousLock=this.state.backgroundLocked;this.loading=true;
   $('liveStatus').textContent='배경 불러오는 중…';
   try{
-   await this.resolveAsset(id);if(token!==this.openToken)return;
-   this.state.asset=id;this.state.backgroundLocked=true;this.updateOptions();await this.buildEnvironment();if(token!==this.openToken)return;
-   const gridKey=asset=>asset==='local-miyaso-office-r13'?'gridBeforeOffice':asset===hotelId?'gridBeforeHotel':asset==='local-miyaso-coffee-v4'?'gridBeforeCafe':null;
+   const loaded=await this.resolveAsset(id);if(token!==this.openToken)return;
+   this.state.asset=id;this.state.backgroundLocked=true;this.updateOptions();await this.buildEnvironment(loaded);if(token!==this.openToken)return;
+   const gridKey=asset=>asset==='local-seodam-station-r15'?'gridBeforeSeodamStation':asset==='local-seodam-villa'?'gridBeforeVilla':asset==='local-su-store-r4'?'gridBeforeStore':asset==='local-haeonnuri-r4'?'gridBeforeHospital':asset==='local-seoul-line02'?'gridBeforeSubway':asset==='local-miyaso-office-r13'?'gridBeforeOffice':asset===hotelId?'gridBeforeHotel':asset==='local-miyaso-coffee-v4'?'gridBeforeCafe':null;
    const from=gridKey(previousProfile),to=gridKey(this.lightProfile);
    if(previous!==id&&(from||to)){
     if(from&&typeof this.state[from]==='boolean'){this.state.grid=this.state[from];delete this.state[from];}
@@ -172,7 +188,7 @@ export class SceneEditor{
  material(color){return new T.MeshStandardMaterial({color,roughness:.9,side:T.DoubleSide});}
  box(w,h,d,x,y,z,color){let m=new T.Mesh(new T.BoxGeometry(w,h,d),this.material(color));m.position.set(x,y,z);return m;}
  clear(group){releaseObjects(group);}
- async buildEnvironment(){this.lightProfile=this.state.asset;this.updateCafe=null;this.updateHotel=null;const token=++this.rebuildToken;this.gizmo.objectTarget=null;this.advanced?.reset();this.clear(this.environment);this.environment.position.set(0,0,0);this.environment.rotation.set(0,0,0);this.environment.scale.set(1,1,1);this.presetCamera=null;this.environment.position.y=environmentHeight(this.state);const a=this.state.asset;for(const [id,entry]of this.cache)if(id!==a){releaseObjects(entry.scene,{source:true});this.cache.delete(id);}this.geometryBytes=0;let name='빈 공간';
+ async buildEnvironment(loaded){this.movement?.clearPrepared();this.resetActions();this.villa=null;this.lightProfile=this.state.asset;this.updateIndoor=null;this.updateCafe=null;this.updateHotel=null;const token=++this.rebuildToken;this.gizmo.objectTarget=null;this.advanced?.reset();this.clear(this.environment);this.environment.position.set(0,0,0);this.environment.rotation.set(0,0,0);this.environment.scale.set(1,1,1);this.presetCamera=null;this.environment.position.y=environmentHeight(this.state);const a=this.state.asset;for(const [id,entry]of this.cache)if(id!==a){releaseObjects(entry.scene,{source:true});this.cache.delete(id);}this.geometryBytes=0;let name='빈 공간';
   if(a==='room'){name='스튜디오';this.environment.add(this.box(12,.08,12,0,-.05,0,0xdddccc),this.box(12,4,.1,0,2,-4,0xc7d0c7),this.box(.1,4,8,-5,2,0,0xb9c7be));for(let x of [-3,0,3]){this.environment.add(this.box(1.5,1.8,.08,x,2.4,-3.9,0xeff3da));}const table=new T.Group();table.name="테이블";this.environment.add(table);table.add(this.box(2.3,.15,1.2,2,.8,-1,0x849987));for(let x of [1.1,2.9])for(let z of [-1.45,-.55])table.add(this.box(.1,.8,.1,x,.4,z,0x718474));}
   else if(a==='school-corridor'){name='학교 복도 · 창가';buildSchoolCorridor(this);}
   else if(a==='castle'){name='성문 · 샘플';this.environment.add(this.box(25,.1,25,0,-.06,0,0xc7ccba));for(let x of [-4,4]){this.environment.add(this.box(2.8,7,3,x,3.5,-4,0xadb9a4));for(let dx of [-.9,0,.9])this.environment.add(this.box(.5,.7,3,x+dx,7.2,-4,0xadb9a4));for(let y of [2,4.8])this.environment.add(this.box(.5,1.2,.08,x,y,-2.46,0x667969));}this.environment.add(this.box(5,2.5,1,0,4.8,-4,0xb7c2ac),this.box(1.5,3.5,1,-2,1.75,-4,0xb7c2ac),this.box(1.5,3.5,1,2,1.75,-4,0xb7c2ac));}
@@ -182,7 +198,11 @@ export class SceneEditor{
    if(cached?.data===asset.data)source=cached.scene;
    else{
     for(const entry of this.cache.values())releaseObjects(entry.scene,{source:true});this.cache.clear();
-    const response=await fetch(asset.data);if(!response.ok)throw Error('배경 파일을 불러오지 못했습니다.');const buf=await response.arrayBuffer();if(token!==this.rebuildToken)return;
+    let buf=loaded?.asset===asset?loaded.bytes:null;
+    if(!buf){
+     const response=await fetch(asset.data);if(!response.ok)throw Error('배경 파일을 불러오지 못했습니다.');buf=await response.arrayBuffer();
+    }
+    if(token!==this.rebuildToken)return;
     const decoder=new DRACOLoader().setDecoderPath(new URL('./vendor/draco/',import.meta.url).href).setWorkerLimit(2);let gltf;
     try{gltf=await new GLTFLoader().setDRACOLoader(decoder).parseAsync(buf,'');}finally{decoder.dispose();}
     if(token!==this.rebuildToken){releaseObjects(gltf.scene,{source:true});return;}
@@ -192,7 +212,40 @@ export class SceneEditor{
    const object=instantiateBackground(source);this.geometryBytes=geometryBytes(source);
    if(a===hotelId)this.updateHotel=hotelRig(object);
    this.lightProfile=lightingProfile(a,object);
+   if(this.lightProfile==='local-seodam-villa')this.villa=bindVilla(this,object);
+   const cabin=this.lightProfile==='local-seoul-line02'?installSubwayFloor(object):null;
+   this.updateIndoor=indoorRig(object,this.lightProfile,cabin);
+   if(a==='local-su-store-r4'){
+    const samples=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+    object.traverse(o=>{
+     const map=o.material?.map;
+     if(map&&map.anisotropy!==samples){map.anisotropy=samples;map.needsUpdate=true;}
+     // SU R4 has complete artwork on both faces plus a second offset set of letters.
+     const g=o.geometry;
+     if(o.material?.name!=='paper0'||!o.parent?.name.startsWith('05A')||
+        g?.attributes.position.count!==22641||g.index?.count!==33540)return;
+     const faces=new T.BufferGeometry();
+     for(const key of ['position','uv']){
+      const attr=g.attributes[key];
+      faces.setAttribute(key,new T.BufferAttribute(attr.array.slice(0,8*attr.itemSize),attr.itemSize,attr.normalized));
+     }
+     faces.setIndex(new T.BufferAttribute(g.index.array.slice(0,12),1));
+     faces.computeVertexNormals();
+     // The atlas is shared with other printed areas. Only the blade is backlit.
+     o.material=o.material.clone();
+     o.material.emissiveMap=map;o.material.emissive.setScalar(.3);
+     o.geometry=faces;o.userData.sharedGeometry=false;
+    });
+   }
    if(isCafe(this.lightProfile))this.updateCafe=cafeRig(object);
+   if(a==='local-seodam-station-r15'){
+    const {streetRig}=await import('./seodam-street.js');
+    if(token!==this.rebuildToken){releaseObjects(object);return;}
+    const street=await streetRig(object,this.renderer);
+    if(token!==this.rebuildToken){street.dispose();releaseObjects(object);return;}
+    this.street=street;
+   }
+   this.direct=prepareActions(this,object);
    const prepared=prepareImportedBackground(object,asset);this.environment.add(prepared.wrapper);this.environment.updateMatrixWorld(true);this.presetCamera=prepared.camera;if(this.presetCamera){this.presetCamera.position.y+=this.environment.position.y;this.presetCamera.target.y+=this.environment.position.y;}}}
   this.doors?.build();this.stairs?.build();await this.props?.build();if(token!==this.rebuildToken)return;applyEnvironmentPlacement(this);restoreSurfaceInk(this);$('modelLabel').textContent=name;this.advanced?.environmentReady();this.ground?.sync();this.seats?.sync();this.materialMode();
  }

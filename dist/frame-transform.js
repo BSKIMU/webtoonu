@@ -1,7 +1,12 @@
 import {elementPoint,rasterScale} from './canvas-coordinates.js?v=20261025-release1';
 import {snapResize,frameAtPoint,cutRect,frameBox,moveFrameBox,resizeFrameBox,rotateFrameBox,reframeCut} from './frame-geometry.js?v=20261025-release1';
+import {scrollFrame} from './scroll-frame.js';
 export function setupFrameTransform(api){
  const $=id=>document.getElementById(id),paper=$('paper'),viewport=$('viewport');let session=null,drag=null,handlesFor=null,paintQueued=0;const committed=new Set();
+ const scroll=scrollFrame(api,paper,viewport);
+ const split=document.createElement('button');split.hidden=true;split.textContent='컷 나누기';
+ split.onclick=()=>{apply();document.querySelector('#workflow [data-step="cuts"]')?.click();$('frameSplit').click();};
+ $('toolbarCreateCut').before(split);
  const box=document.createElement('div');box.id='frameTransform';box.hidden=true;box.tabIndex=-1;box.setAttribute('aria-label','컷 이동 · 회전 · 크기 조절');
  for(const [edge,style]of [['n',{left:'0',right:'0',top:'-7px',height:'14px'}],['s',{left:'0',right:'0',bottom:'-7px',height:'14px'}],['w',{left:'-7px',top:'0',bottom:'0',width:'14px'}],['e',{right:'-7px',top:'0',bottom:'0',width:'14px'}]]){const zone=document.createElement('div');zone.className='frame-move-edge';zone.dataset.handle='move';zone.title='테두리 드래그: 컷 이동 · 더블클릭: 적용';zone.setAttribute('aria-label',edge+' 컷 테두리 이동');Object.assign(zone.style,style);box.append(zone);}
  for(const [dir,x,y,label]of [['nw',0,0,'왼쪽 위'],['n',50,0,'위'],['ne',100,0,'오른쪽 위'],['e',100,50,'오른쪽'],['se',100,100,'오른쪽 아래'],['s',50,100,'아래'],['sw',0,100,'왼쪽 아래'],['w',0,50,'왼쪽']]){
@@ -27,10 +32,10 @@ export function setupFrameTransform(api){
  }
  function preview(){if(!session)return;position(session.box);$('frameTransformSize').textContent=`${Math.round(session.box.w)} × ${Math.round(session.box.h)} px · ${((session.box.angle%360+360)%360).toFixed(1)}°`;if(!paintQueued)paintQueued=requestAnimationFrame(()=>{paintQueued=0;if(session)paint(session.cut,true);});}
  function sync({showHandles=false}={}){const c=api.getSelected();if(session&&c?.id!==session.id)cancel();paper.querySelectorAll('.panel-wrap').forEach(el=>el.classList.toggle('frame-committed',committed.has(el.dataset.id)));if(showHandles)handlesFor=committed.has(c?.id)?null:api.getTool()==='select'?c?.id:null;const usable=valid(c);start.disabled=!usable;box.hidden=!usable||(!session&&(api.getTool()!=='select'||handlesFor!==c.id));if(box.hidden){box.remove();return;}if(box.parentNode!==paper)paper.append(box);position(session?.box||frameBox(c,api.getProject().width));if(session)preview();}
- function begin(){const c=api.getSelected();if(!valid(c)){api.toast('조절할 컷을 먼저 선택하세요.');return false;}if(session)return true;committed.delete(c.id);api.setTool('select');api.pauseScene();session={id:c.id,original:structuredClone(c),cut:structuredClone(c),box:frameBox(c,api.getProject().width),changed:false};position(session.box,ghost);paper.append(ghost);const current=session;Promise.resolve(api.preparePreview?.(c)).then(()=>{if(session===current)preview();}).catch(()=>api.toast('3D 미리보기를 준비하지 못했습니다. 저장된 가이드로 표시합니다.'));panel.hidden=false;box.classList.add('transforming');sync();preview();return true;}
+ function begin(){const c=api.getSelected();if(!valid(c)){api.toast('조절할 컷을 먼저 선택하세요.');return false;}if(session)return true;committed.delete(c.id);api.setTool('select');api.pauseScene();session={id:c.id,original:structuredClone(c),cut:structuredClone(c),box:frameBox(c,api.getProject().width),changed:false};position(session.box,ghost);paper.append(ghost);const current=session;Promise.resolve(api.preparePreview?.(c)).then(()=>{if(session===current)preview();}).catch(()=>api.toast('3D 미리보기를 준비하지 못했습니다. 저장된 가이드로 표시합니다.'));$('workflow')?.after?.(split);panel.hidden=split.hidden=false;box.classList.add('transforming');sync();preview();return true;}
  function release(){box.classList.remove('snapped');const d=drag;drag=null;if(d&&box.hasPointerCapture(d.pointer))box.releasePointerCapture(d.pointer);}
- function end(){ghost.remove();release();if(paintQueued)cancelAnimationFrame(paintQueued);paintQueued=0;session=null;handlesFor=null;panel.hidden=true;box.classList.remove('transforming');}
- function cancel(){if(!session)return;const original=session.original;end();paint(original);sync();}
+ function end(){ghost.remove();release();if(paintQueued)cancelAnimationFrame(paintQueued);paintQueued=0;session=null;handlesFor=null;panel.hidden=split.hidden=true;box.classList.remove('transforming');}
+ function cancel(){scroll.cancel();if(!session)return;const original=session.original;end();paint(original);sync();}
  function apply(){if(!session)return;const c=api.getSelected();if(c?.id!==session.id){cancel();return;}const {cut,changed}=session;committed.add(c.id);end();if(changed){api.checkpoint(c.name+' 틀 변경');Object.assign(c,cut);api.render();api.save();if(c.scene?.asset!=='empty'||c.scene?.people?.length)api.refreshScene?.();}else paint(c);sync();}
  $('frameTransformApply').onclick=apply;$('frameTransformCancel').onclick=cancel;
  const inCanvas=target=>viewport.contains(target)&&(box.contains(target)||!target.closest('button,a,input,select,textarea,summary,[role="button"],[contenteditable="true"]'));
@@ -38,7 +43,18 @@ export function setupFrameTransform(api){
   if(e.button!==0||api.getTool()!=='select'||api.hasBalloonSelection?.()||e.target.closest('.balloon-plane')||!inCanvas(e.target)||paper.classList.contains('frame-drawing'))return;
   if(session){e.preventDefault();e.stopImmediatePropagation();apply();return;}
   const p=api.getProject();let hit=null;
+  if(!p.pages){
+   if(scroll.doubleClick(e)){e.preventDefault();e.stopImmediatePropagation();}
+   return;
+  }
   if(p.cuts&&Number.isFinite(e.clientX)){const [x,y]=pagePoint(e);hit=frameAtPoint(p,p.activePage||api.getSelected()?.pageId,x,y);}
+  if(!hit&&Number.isFinite(e.clientX)){
+   const current=api.getSelected();
+   if(valid(current)&&!current.frame?.path?.length){
+    const [x,y]=pagePoint(e),r=cutRect(current,p.width),pad=10/api.getZoom();
+    if(x>=r.x-pad&&x<=r.x+r.w+pad&&y>=r.y-pad&&y<=r.y+r.h+pad)hit=current;
+   }
+  }
   if(hit){e.preventDefault();e.stopImmediatePropagation();api.clearArtwork?.();api.select?.(hit.id);begin();return;}
   if(!valid(api.getSelected()))return;e.preventDefault();e.stopImmediatePropagation();if(committed.has(api.getSelected()?.id)){begin();return;}begin();apply();
  },true);
@@ -65,7 +81,7 @@ export function setupFrameTransform(api){
   if((e.ctrlKey||e.metaKey)&&(e.code==='KeyZ'||e.key.toLowerCase()==='z')){const changed=session.changed;cancel();if(changed&&!e.shiftKey){e.preventDefault();e.stopImmediatePropagation();}return;}
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(delta){e.preventDefault();e.stopImmediatePropagation();const step=e.shiftKey?10:1;session.box=moveFrameBox(session.box,delta[0]*step,delta[1]*step,limits());session.cut=reframeCut(session.cut,api.getProject().width,session.box,mode.value==='all');session.changed=true;preview();}
  },true);
- document.addEventListener('pointerdown',e=>{if(!session||box.contains(e.target)||panel.contains(e.target)||e.target===start)return;if(inCanvas(e.target)){if(e.button===0){e.preventDefault();e.stopImmediatePropagation();}return;}cancel();},true);
+ document.addEventListener('pointerdown',e=>{if(!session||box.contains(e.target)||panel.contains(e.target)||e.target===start||e.target===split)return;if(inCanvas(e.target)){if(e.button===0){e.preventDefault();e.stopImmediatePropagation();}return;}cancel();},true);
  window.addEventListener('blur',cancelDrag);
  return {sync,cancel,apply};
 }

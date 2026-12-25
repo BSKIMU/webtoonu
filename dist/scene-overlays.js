@@ -4,9 +4,9 @@ import {NoToneMapping} from 'three';
 // Layers are temporary so picking and manuscript capture keep their usual masks.
 export function paintWithOverlays(editor,paintWorld){
  const {renderer:r,scene,camera}=editor,objects=new Map(),layer=31;
- const collect=root=>root?.traverse(o=>{if(!objects.has(o))objects.set(o,o.layers.mask);});
+ const collect=root=>{if(root?.visible)root.traverse(o=>objects.set(o,o.layers.mask));};
  collect(editor.gizmo?.helper);collect(editor.shot?.helper);
- editor.figures.traverse(o=>{if(o.userData.poseMarker)collect(o);});
+ editor.figures.traverseVisible(o=>{if(o.userData.poseMarker)collect(o);});
  const state={mask:camera.layers.mask,background:scene.background,environment:scene.environment,fog:scene.fog,autoClear:r.autoClear,toneMapping:r.toneMapping,shadows:r.shadowMap.autoUpdate};
  try{
   for(const o of objects.keys())o.layers.set(layer);

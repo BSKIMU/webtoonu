@@ -35,7 +35,7 @@ for(const [i,look] of looks.entries()){
   await loadOutfit(outfit);
   const p={...defaultPerson('maleA'),pose:'stand',outfit};
   const g=mannequin(p,0),motion=new PoseLabMotion(controller,g,p);
-  const e={figures:new T.Group(),sun:new T.DirectionalLight(),state:{look:{clothCel:true}}};
+  const e={figures:new T.Group(),sun:new T.DirectionalLight(),ambient:new T.HemisphereLight(),fillLight:new T.DirectionalLight(),state:{look:{clothCel:true}}};
   e.figures.add(g);syncCloth(e);
   motion.idleWeight=0;
   for(const name of ['walk','run']){

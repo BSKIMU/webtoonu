@@ -3,6 +3,21 @@ import R from './vendor/rapier.mjs';
 import {closedMeshVolume} from './mesh-volume.js?v=20261026-navigation3';
 import {assignedSeat} from './imported-background.js?v=20261030-physics60';
 import {findGroundSurface} from './environment-ground.js?v=20261030-physics60';
+// Cache a walking surface per shared geometry. Retain broad faces and
+// long thin stair nosings, omit tiny fasteners on dense architectural kits.
+const surfaces=new WeakMap();
+function surfaceIndex(g){
+ const source=g.index?.array;
+ if(!source||source.length<1500)return source;
+ if(surfaces.has(g))return surfaces.get(g);
+ const pos=g.attributes.position,a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),out=[];
+ for(let i=0;i<source.length;i+=3){
+  a.fromBufferAttribute(pos,source[i]);b.fromBufferAttribute(pos,source[i+1]).sub(a);c.fromBufferAttribute(pos,source[i+2]).sub(a);
+  if(b.lengthSq()<.09&&c.lengthSq()<.09&&b.cross(c).lengthSq()<1.6e-7)continue;
+  out.push(source[i],source[i+1],source[i+2]);
+ }
+ const result=Uint32Array.from(out);surfaces.set(g,result);return result;
+}
 let initialized;
 export const initCollision=()=>initialized??=R.init();
 const inherited=(o,key)=>{for(;o;o=o.parent)if(o.userData[key])return o;return null;};
@@ -10,23 +25,83 @@ const inherited=(o,key)=>{for(;o;o=o.parent)if(o.userData[key])return o;return n
 // visible meshes use the same path, including rotated and scaled furniture.
 export class SceneCollision{
  constructor(environment,person){
-  this.world=new R.World({x:0,y:-18,z:0});this.world.timestep=1/120;this.environment=environment;this.seats=[];this.platforms=[];this.volumes=[];this.dynamicDoors=[];const assignedSeats=[];
-  environment.updateWorldMatrix(true,true);const v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),normal=new T.Vector3();
-  environment.traverseVisible(mesh=>{const seat=assignedSeat(mesh);if(seat)assignedSeats.push(seat);
-   if(mesh.userData.dynamicDoor){const door=mesh.userData.dynamicDoor,g=mesh.geometry?.parameters||{width:door.spec.width,height:door.spec.height,depth:.055},scale=mesh.getWorldScale(new T.Vector3()),collider=this.world.createCollider(R.ColliderDesc.cuboid(g.width*scale.x/2,g.height*scale.y/2,g.depth*scale.z/2));this.dynamicDoors.push({mesh,collider,door});this.syncDoors();return;}
-   const pos=mesh.geometry?.attributes.position;if(!mesh.isMesh||!pos||inherited(mesh,'noCollision')||inherited(mesh,'dynamicDoor'))return;const verts=new Float32Array(pos.count*3);for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);verts.set(v.toArray(),i*3);}let indices=mesh.geometry.index?Uint32Array.from(mesh.geometry.index.array):Uint32Array.from({length:pos.count},(_,i)=>i);if(mesh.matrixWorld.determinant()<0)for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];const collider=this.world.createCollider(R.ColliderDesc.trimesh(verts,indices));collider.userData={name:mesh.name,seat:inherited(mesh,'scrollSeat')?.uuid};const box=new T.Box3().setFromObject(mesh);this.platforms.push({mesh,collider,box});const volume=closedMeshVolume(verts,indices,box);if(volume)this.volumes.push(volume);
-   if(inherited(mesh,'scrollSeat')||inherited(mesh,'scrollNoSeat'))return;
-   const planes=new Map();for(let i=0;i<indices.length;i+=3){a.fromArray(verts,indices[i]*3);b.fromArray(verts,indices[i+1]*3);c.fromArray(verts,indices[i+2]*3);normal.crossVectors(b.clone().sub(a),c.clone().sub(a));const area=Math.abs(normal.y)*.5;if(area<.0001||Math.abs(normal.y)<normal.length()*.92)continue;const y=(a.y+b.y+c.y)/3,key=Math.round(y/.04),p=planes.get(key)||{area:0,box:new T.Box3(),weighted:0};p.area+=area;p.weighted+=area*y;p.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);planes.set(key,p);}
-   for(const p of planes.values()){const size=p.box.getSize(v);if(p.area>=.07&&size.x>=.22&&size.z>=.22&&size.x<=5&&size.z<=5)this.seats.push({name:mesh.name||'가구',mesh,box:p.box,y:p.weighted/p.area,collider});}
+  this.layout=[];
+  environment.updateWorldMatrix(true,true);
+  environment.traverseVisible(o=>{
+   if(o.isMesh||o.userData.scrollSeat)this.layout.push([o,o.geometry,o.matrixWorld.clone(),o.geometry?.attributes?.position?.version,o.geometry?.index?.version,o.userData.dynamicDoor]);
   });
+  this.builder=this.build(environment);
+  if(person)this.resume(person);
+ }
+ matches(environment){
+  environment.updateWorldMatrix(true,true);
+  let i=0,ok=true;
+  environment.traverseVisible(o=>{
+   if(!o.isMesh&&!o.userData.scrollSeat)return;
+   const row=this.layout[i++];
+   if(!row||row[0]!==o||row[1]!==o.geometry||!row[2].equals(o.matrixWorld)||
+      row[3]!==o.geometry?.attributes?.position?.version||row[4]!==o.geometry?.index?.version||row[5]!==o.userData.dynamicDoor)ok=false;
+  });
+  return !this.stale&&ok&&i===this.layout.length;
+ }
+ prepare(ms){
+  const end=performance.now()+ms;
+  while(this.builder){
+   if(this.builder.next().done)this.builder=null;
+   if(performance.now()>=end)break;
+  }
+  return !this.builder;
+ }
+ *build(environment){
+  this.world=new R.World({x:0,y:-18,z:0});this.world.timestep=1/120;this.environment=environment;this.seats=[];this.platforms=[];this.volumes=[];this.dynamicDoors=[];const assignedSeats=[];
+  const v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),normal=new T.Vector3();
+  const imported=environment.children.find(o=>o.userData.scrollPresetFloor);
+  const kit=imported?.children.find(o=>o.userData.scrollSourceRoot);
+  this.presetFloor=imported?environment.position.y:null;
+  const edge1=new T.Vector3(),edge2=new T.Vector3();
+  const addMesh=mesh=>{const seat=assignedSeat(mesh);if(seat)assignedSeats.push(seat);
+   if(mesh.userData.dynamicDoor){const door=mesh.userData.dynamicDoor,g=mesh.geometry?.parameters||{width:door.spec.width,height:door.spec.height,depth:door.spec.depth||.055},scale=mesh.getWorldScale(new T.Vector3()),collider=this.world.createCollider(R.ColliderDesc.cuboid(g.width*scale.x/2,g.height*scale.y/2,g.depth*scale.z/2));this.dynamicDoors.push({mesh,collider,door});return;}
+   const pos=mesh.geometry?.attributes.position;if(!mesh.isMesh||!pos||inherited(mesh,'noCollision')||inherited(mesh,'dynamicDoor'))return;const source=kit?surfaceIndex(mesh.geometry):mesh.geometry.index?.array;
+   if(source?.length===0)return;
+   const verts=new Float32Array(pos.count*3);for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).toArray(verts,i*3);}let indices=source?Uint32Array.from(source):Uint32Array.from({length:pos.count},(_,i)=>i);if(mesh.matrixWorld.determinant()<0)for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];const collider=this.world.createCollider(R.ColliderDesc.trimesh(verts,indices));collider.userData={name:mesh.name,seat:inherited(mesh,'scrollSeat')?.uuid};const box=new T.Box3().setFromObject(mesh);this.platforms.push({mesh,collider,box});const volume=kit?null:closedMeshVolume(verts,indices,box);if(volume)this.volumes.push(volume);
+   if(inherited(mesh,'scrollSeat')||inherited(mesh,'scrollNoSeat'))return;
+   const planes=new Map();for(let i=0;i<indices.length;i+=3){a.fromArray(verts,indices[i]*3);b.fromArray(verts,indices[i+1]*3);c.fromArray(verts,indices[i+2]*3);normal.crossVectors(edge1.subVectors(b,a),edge2.subVectors(c,a));const area=Math.abs(normal.y)*.5;if(area<.0001||Math.abs(normal.y)<normal.length()*.92)continue;const y=(a.y+b.y+c.y)/3,key=Math.round(y/.04),p=planes.get(key)||{area:0,box:new T.Box3(),weighted:0};p.area+=area;p.weighted+=area*y;p.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);planes.set(key,p);}
+   for(const p of planes.values()){const size=p.box.getSize(v);if(p.area>=.07&&size.x>=.22&&size.z>=.22&&size.x<=5&&size.z<=5)this.seats.push({name:mesh.name||'가구',mesh,box:p.box,y:p.weighted/p.area,collider});}
+  };
+  for(const row of this.layout){
+   if(!row[2].equals(row[0].matrixWorld))this.stale=true;
+   addMesh(row[0]);yield;
+  }
+  this.assignedSeats=assignedSeats;
+  this.minimum=imported?Math.min(0,new T.Box3().setFromObject(imported).min.y-.25):null;
+ }
+ resume(person){
+  this.prepare(Infinity);
+  const first=!this.body,previousHalf=this.half,previousRadius=this.radius;
+  if(first){
+   this.grid=this.world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})));
+   this.controller=this.world.createCharacterController(.008);
+   this.controller.setMaxSlopeClimbAngle(Math.PI/4);
+   this.controller.setMinSlopeSlideAngle(Math.PI/3);
+   this.controller.enableAutostep(.20,.18,false);
+   this.controller.enableSnapToGround(.205);
+  }
+  this.syncDoors();
   // Outside imported floors, the editor grid is the ground plane.
   // An enormous thin cuboid loses contact precision in capsule shape casts.
   // A half-space represents the editor's infinite ground without distant edges.
-  this.grid=this.world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setTranslation(0,-.008,0));
+  const below=this.minimum??Math.min(0,person.y||0);
+  this.grid.setTranslation({x:0,y:below-.008,z:0});
   this.height=Math.max(.6,(person.height||175)/100*(person.scale?.[1]||1));const shoulderFactor=1+Math.max(-14,Math.min(14,Number(person.proportions?.shoulders)||0))*.01;
   this.radius=Math.min(this.height*.18,.23*shoulderFactor*Math.max(person.scale?.[0]||1,person.scale?.[2]||1));this.half=Math.max(.1,this.height/2-this.radius);
-  this.body=this.world.createCollider(R.ColliderDesc.capsule(this.half,this.radius).setTranslation(person.x||0,(person.y||0)+this.half+this.radius,person.z||0));
-  this.controller=this.world.createCharacterController(.008);this.controller.setMaxSlopeClimbAngle(Math.PI/4);this.controller.setMinSlopeSlideAngle(Math.PI/3);this.controller.enableAutostep(.20,.18,false);this.controller.enableSnapToGround(.14);this.velocityY=0;this.grounded=false;this.world.step();this.move(new T.Vector3(),1/120);this.seats=this.seats.filter(s=>{const center=s.box.getCenter(new T.Vector3()),samples=[[s.box.min.x-.25,center.z],[s.box.max.x+.25,center.z],[center.x,s.box.min.z-.25],[center.x,s.box.max.z+.25]].map(([x,z])=>this.floor({x,z},s.y-.12)).sort((a,b)=>a-b),ground=samples[1];return s.y-ground>=.26&&s.y-ground<=1.1;});this.seats.push(...assignedSeats);this.findBeds();
+  if(first)this.body=this.world.createCollider(R.ColliderDesc.capsule(this.half,this.radius));
+  else if(previousHalf!==this.half||previousRadius!==this.radius)
+   this.body.setShape(new R.Capsule(this.half,this.radius));
+  this.grounded=false;
+  this.setFeet({x:person.x||0,y:person.y||0,z:person.z||0});
+  this.move(new T.Vector3(),1/120);
+  if(!first)return;
+  this.seats=this.seats.filter(s=>{const center=s.box.getCenter(new T.Vector3()),samples=[[s.box.min.x-.25,center.z],[s.box.max.x+.25,center.z],[center.x,s.box.min.z-.25],[center.x,s.box.max.z+.25]].map(([x,z])=>this.floor({x,z},s.y-.12)).sort((a,b)=>a-b),ground=samples[1];return s.y-ground>=.26&&s.y-ground<=1.1;});this.seats.push(...this.assignedSeats);this.findBeds();
  }
  get feet(){const p=this.body.translation();return new T.Vector3(p.x,p.y-this.half-this.radius,p.z);}
  clearAt(feet){let clear=true;const center={x:feet.x,y:feet.y+this.half+this.radius+.025,z:feet.z};this.world.intersectionsWithShape(center,{x:0,y:0,z:0,w:1},this.body.shape,c=>{clear=false;return false;},undefined,undefined,this.body);return clear;}
@@ -34,7 +109,7 @@ export class SceneCollision{
  // Entering walking needs support under the feet AND room for a full standing
  // capsule. Snap-to-ground alone cannot escape an imported desk or bookshelf.
  walkingStart(preferred=this.feet){
-  const ground=findGroundSurface(this.environment),requireMesh=ground!==null;
+  const ground=this.presetFloor??findGroundSurface(this.environment),requireMesh=ground!==null;
   const support=(x,z,level)=>{
    const hit=this.world.castRayAndGetNormal(new R.Ray({x,y:level+.24,z},{x:0,y:-1,z:0}),.5,true,undefined,undefined,this.body,undefined,c=>!requireMesh||c.handle!==this.grid.handle);
    return hit&&hit.normal.y>.7?level+.24-hit.timeOfImpact:null;
@@ -98,5 +173,5 @@ export class SceneCollision{
   if(!best||distance<best.distance)best={...s,y:anchor.y,anchor,angle:lying?Math.atan2(s.axis.x,s.axis.z):angle,distance,floor:this.floor(p,p.y+.1)};
  }return best;}
 
- dispose(){this.world.free();}
+ dispose(){this.builder=null;this.world?.free();this.world=null;}
 }

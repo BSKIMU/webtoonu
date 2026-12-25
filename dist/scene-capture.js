@@ -18,13 +18,20 @@ export function captureSceneLayers(editor, consume){
   if(state?.asset&&state.asset!=='empty'&&state.backgroundInk!==false){
    // Keep environment depth even for a transparent, ink-only background.
    if(state.inkOnly){
-    renderer.setClearColor(0,0);
+    renderer.state?.buffers.color.setMask(true);renderer.setClearColor(0,0);
     renderer.clear(true,false,false);
    }
    editor.previewLoop?.outline.paintBackground(false,state.inkOnly);
   }
   consume('background',renderer.domElement);
   scene.background=null;renderer.setClearColor(0,0);
+  // Keep the transparent layer so removing the last person clears the cut.
+  if(!figures.children.length){
+   renderer.state?.buffers.color.setMask(true);
+   renderer.clear(true,false,false);
+   consume('guide',renderer.domElement);
+   return;
+  }
   if(editor.skyDome)editor.skyDome.visible=false;
   environment.traverse(object=>{for(const material of object.material?[].concat(object.material):[]){if(!writes.has(material))writes.set(material,material.colorWrite);material.colorWrite=false;}});
   renderer.state?.buffers.color.setMask(true);

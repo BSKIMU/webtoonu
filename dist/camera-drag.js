@@ -13,7 +13,7 @@ export function installCameraDrag(editor){
  settings.querySelector('input').value=Math.round(speed*100);settings.querySelector('output').textContent=Math.round(speed*100)+'%';settings.querySelector('input').oninput=e=>{speed=+e.target.value/100;settings.querySelector('output').textContent=e.target.value+'%';controls.rotateSpeed=speed;try{localStorage.setItem('scroll-camera-speed',speed);}catch{}};controls.rotateSpeed=speed;
  const mouseLook=cameraPointer(view,()=>{if(drag)end({pointerId:drag.id});});
  const start=e=>{
-  const pan=e.shiftKey&&(e.button===2||e.button===1);
+  const pan=e.button===1||e.shiftKey&&e.button===2;
   if(!editor.isOpen||editor.loading||editor.fly?.active||editor.gizmo.keyboard?.active||editor.gizmo.transform.dragging||(!pan&&e.button!==0)||e.altKey||e.pointerType==='touch'||(e.target!==view&&e.target!==surface))return;
   const r=surface.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   const inCanvas=Math.abs(pointer.x)<=1&&Math.abs(pointer.y)<=1;

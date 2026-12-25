@@ -42,27 +42,36 @@ export class SelectionOutline{
   if(!e.state?.asset||e.state.asset==='empty'||e.state.backgroundInk===false||(!only&&e.state.look?.lines))return;
   this.normal??=new T.MeshNormalMaterial({side:T.DoubleSide});
   this.edges??=new T.ShaderMaterial({
-   transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
-   uniforms:T.UniformsUtils.clone(this.material.uniforms),vertexShader:this.material.vertexShader,
+   depthWrite:false,depthTest:false,toneMapped:false,
+   uniforms:{...T.UniformsUtils.clone(this.material.uniforms),threshold:{value:.33}},vertexShader:this.material.vertexShader,
    fragmentShader:`
     uniform sampler2D mask;uniform vec2 texel;uniform vec3 color;varying vec2 uvMask;
+    uniform float threshold;
     float edgeAt(vec2 p){
      vec3 n=texture2D(mask,p).rgb;
      vec3 dx=texture2D(mask,p+vec2(texel.x,0.)).rgb;
      vec3 dy=texture2D(mask,p-vec2(0.,texel.y)).rgb;
      vec3 delta=max(abs(n-dx),abs(n-dy));
-     return smoothstep(.18,.48,max(delta.r,max(delta.g,delta.b)));
+     return smoothstep(max(.015,threshold-.15),threshold+.15,max(delta.r,max(delta.g,delta.b)));
     }
     void main(){
      vec2 d=.25*fwidth(uvMask);
      float coverage=edgeAt(uvMask-d)+edgeAt(uvMask+d)+edgeAt(uvMask+vec2(d.x,-d.y))+edgeAt(uvMask+vec2(-d.x,d.y));
-     gl_FragColor=vec4(color,.115*coverage);
+     gl_FragColor=vec4(.25*coverage,0.,0.,1.);
     }`
   });
   const chosen=new Map();
   e.environment.traverseVisible(o=>{
    if(o.isMesh&&[].concat(o.material).some(m=>!m.transparent||m.opacity>=.5))chosen.set(o,this.normal);
   });
+  const {lineartStrength=60,lineartThickness=1,lineartGap=1}=e.state.look||{};
+  const strength=T.MathUtils.clamp(lineartStrength/100,0,1);
+  this.edges.uniforms.threshold.value=.6-.45*strength;
+  this.finish??=backgroundInk(this.material.vertexShader);
+  const u=this.finish.uniforms;
+  u.opacity.value=(only?1:.46)*(.25+1.25*strength);
+  u.radius.value=T.MathUtils.clamp(lineartThickness-1,0,3);
+  u.gap.value=T.MathUtils.clamp(lineartGap,0,2);
   if(chosen.size)this.draw(chosen,this.edges,'#17191e',false,interactive?1:2);
  }
  draw(chosen,shader,color,ink=false,density=1){
@@ -107,9 +116,58 @@ export class SelectionOutline{
    for(const [o,m]of materials)o.material=m;for(const [o,v]of hidden)o.visible=v;
    e.scene.background=background;e.scene.environment=environment;r.shadowMap.autoUpdate=shadow;r.setRenderTarget(target);r.setClearColor(clear,alpha);r.autoClear=auto;
   }
-  try{r.autoClear=false;r.render(this.screen,this.camera);}finally{r.autoClear=auto;}
+  try{
+   r.autoClear=false;
+   if(shader===this.edges){
+    const mask=this.edgeMask??=new T.WebGLRenderTarget(size.x,size.y,{format:T.RedFormat,depthBuffer:false});
+    mask.setSize(size.x,size.y);
+    r.setRenderTarget(mask);
+    r.render(this.screen,this.camera);
+    r.setRenderTarget(target);
+    this.quad.material=this.finish;
+    this.finish.uniforms.mask.value=mask.texture;
+    this.finish.uniforms.pixel.value.set(1/size.x,1/size.y);
+   }
+   r.render(this.screen,this.camera);
+  }finally{r.setRenderTarget(target);r.autoClear=auto;}
  }
- release(){this.backgroundTarget?.dispose();this.backgroundTarget=null;this.target?.dispose();this.target=null;}
+ release(){this.edgeMask?.dispose();this.edgeMask=null;this.backgroundTarget?.dispose();this.backgroundTarget=null;this.target?.dispose();this.target=null;}
+}
+
+function backgroundInk(vertexShader){
+ return new T.ShaderMaterial({
+  transparent:true,depthWrite:false,depthTest:false,toneMapped:false,vertexShader,
+  uniforms:{mask:{value:null},pixel:{value:new T.Vector2()},opacity:{value:1},radius:{value:0},gap:{value:1}},
+  fragmentShader:`
+   varying vec2 uvMask;
+   uniform sampler2D mask;
+   uniform vec2 pixel;
+   uniform float opacity,radius,gap;
+   float sampleInk(vec2 offset){return texture2D(mask,uvMask+offset*pixel).r;}
+   void main(){
+    float ink=sampleInk(vec2(0.));
+    for(int i=0;i<4;i++){
+     vec2 dir=i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(1,1):vec2(1,-1);
+     if(gap>0.){
+      float a=sampleInk(dir),b=sampleInk(-dir);
+      float forward=sampleInk(2.*dir),back=sampleInk(-2.*dir);
+      // Require support beyond an endpoint so parallel bars don't fuse.
+      float bridge=min(min(a,b),max(forward,back));
+      if(gap>1.){
+       bridge=max(bridge,min(min(a,back),max(forward,sampleInk(-3.*dir))));
+       bridge=max(bridge,min(min(b,forward),max(back,sampleInk(3.*dir))));
+      }
+      ink=max(ink,bridge);
+     }
+     for(int j=1;j<=3;j++){
+      if(float(j)>radius)break;
+      vec2 d=normalize(dir)*float(j);
+      ink=max(ink,max(sampleInk(d),sampleInk(-d)));
+     }
+    }
+    gl_FragColor=vec4(.008,.009,.013,min(1.,ink*opacity));
+   }`
+ });
 }
 
 function inkMaterial(){

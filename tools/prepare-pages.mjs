@@ -12,6 +12,8 @@ if(!/^[a-f\d]{40,64}$/i.test(commit))throw Error('Expected a Git commit ID');
 const tracked=execFileSync('git',['ls-files','-z','dist'],{cwd:root,encoding:'utf8',windowsHide:true}).split('\0').filter(Boolean);
 for(const source of tracked){
  if(source==='dist/ink-check.html'||source.startsWith('dist/assets/local-skies/'))continue;
+ // Keep private wardrobe experiments out even if accidentally staged.
+ if(/^dist\/(?:female-(?:atlas|denim|wardrobe)\.|assets\/(?:(?:md-d1[02]|d12|female-a|female-denim|mia)\/|bodychanFit\.json|(?:wardrobe|portraits)\/(?:femaleA|d12Body)\.))/i.test(source))continue;
  const dest=join(output,source.slice(5));mkdirSync(dirname(dest),{recursive:true});copyFileSync(join(root,source),dest);
 }
 for(const entry of readdirSync(output,{withFileTypes:true,recursive:true})){

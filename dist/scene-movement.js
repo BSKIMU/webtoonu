@@ -90,9 +90,32 @@ export class SceneMovement{
   });
  }
  get engaged(){return !!(this.active||this.starting||this.resumeAfterLoad);}
- sceneReady(){this.sync();if(this.resumeAfterLoad)queueMicrotask(()=>{if(this.resumeAfterLoad)this.start();});}
+ sceneReady(){this.sync();if(this.resumeAfterLoad)queueMicrotask(()=>{if(this.resumeAfterLoad)this.start();});else if(this.e.state?.people?.length||this.e.state?.asset==='local-seodam-villa'||this.e.state?.asset==='local-seoul-line02')this.prepareBackground();}
+ preload(){
+  this.prepareBackground();
+  Promise.all([loadPoseLab(),loadInteractionClips()]).catch(()=>{});
+ }
+ clearPrepared(){
+  this.advance=null;
+  this.prepared?.dispose();this.prepared=null;
+ }
+ prepareBackground(){
+  const e=this.e;
+  if(this.engaged||this.advance||this.prepared||!e.isOpen||e.loading)return;
+  const advance=()=>{
+   if(this.advance!==advance)return;
+   if(this.engaged||!e.isOpen||e.loading){this.advance=null;return;}
+   try{
+    const world=this.prepared??=new SceneCollision(e.environment);
+    if(world.prepare(7))this.advance=null;
+    else setTimeout(advance,0);
+   }catch(err){this.clearPrepared();console.warn('Collision preparation',err);}
+  };
+  this.advance=advance;
+  initCollision().then(advance,()=>{if(this.advance===advance)this.advance=null;});
+ }
  settings(){const s=this.e.state;if(!s)return {...movementDefaults};const settings=s.movement??={};for(const [key,min,max]of [['walk',.3,3],['run',1,6]])settings[key]=Number.isFinite(settings[key])?Math.max(min,Math.min(max,settings[key])):movementDefaults[key];settings.follow=typeof settings.follow==='boolean'?settings.follow:movementDefaults.follow;settings.seatTiming=['auto','fast','natural','slow'].includes(settings.seatTiming)?settings.seatTiming:'auto';settings.stairStyle=['stairs-up','stairs-ascend','stairs-run'].includes(settings.stairStyle)?settings.stairStyle:'stairs-up';return settings;}
- reset(){this.stop({flush:false});this.person=null;this.figure=null;this.status(this.e.state?.people[this.e.index]?'움직임 탭을 누르면 바로 조작합니다.':'인물 탭에서 인물 가이드를 추가하세요.');}
+ reset(){this.stop({flush:false});this.clearPrepared();this.person=null;this.figure=null;this.status(this.e.state?.people[this.e.index]?'움직임 탭을 누르면 바로 조작합니다.':'인물 탭에서 인물 가이드를 추가하세요.');}
  sync(){const s=this.settings();for(const [id,key]of speeds){$(id).value=s[key];$(id+'Value').textContent=$(id).value+' m/s';}$('moveFollow').checked=s.follow;
   const lock=$('cameraLock');if(lock){lock.setAttribute('aria-pressed',String(!s.follow));lock.classList.toggle('active',!s.follow);lock.title=s.follow?'카메라 고정 · WASD로 인물만 이동':'카메라 고정 해제 · 인물 따라가기';}
   $('movementStop').disabled=!this.engaged;const icon=$('cameraMovement');if(icon){icon.classList.toggle('active',this.engaged);icon.setAttribute('aria-pressed',String(this.engaged));}this.e.gizmo.transform.enabled=!this.engaged&&!this.e.fly?.active;$('sceneDialog').classList.toggle('movement-active',this.engaged);this.e.gizmo.sync();}
@@ -119,7 +142,11 @@ export class SceneMovement{
    const [controller,,bank]=await Promise.all([loadPoseLab(),initCollision(),loadInteractionClips()]);
    if(token!==this.startToken||!e.isOpen||e.loading||e.state.people[e.index]!==p||e.figures.children[e.index]!==figure)return;
    const resume=p.motionPose?.seatExit||p.motionPose?.feet,feet=Array.isArray(resume)&&resume.length===3&&resume.every(Number.isFinite)?figure.localToWorld(new T.Vector3(...resume)):new T.Vector3(p.x||0,p.y||0,p.z||0);
-   this.physics=new SceneCollision(e.environment,{...p,x:feet.x,y:feet.y,z:feet.z});
+   const cached=this.prepared;
+   if(cached?.matches(e.environment)){this.physics=cached;this.prepared=null;}
+   this.clearPrepared();
+   this.physics??=new SceneCollision(e.environment);
+   this.physics.resume({...p,x:feet.x,y:feet.y,z:feet.z});
    const standing=this.physics.walkingStart(feet);
    if(!standing){this.physics.dispose();this.physics=null;this.status('주변에 서 있을 바닥과 빈 공간을 찾지 못했습니다. 인물을 넓은 바닥으로 옮겨 주세요.');return;}
    const relocated=standing.distanceTo(feet)>.08;this.physics.setFeet(standing);
@@ -134,7 +161,7 @@ export class SceneMovement{
   this.library?.live.cancel();
   const wasLoading=this.starting||this.resumeAfterLoad;this.resumeAfterLoad=false;this.cancelFurnitureClick?.();++this.startToken;this.starting=false;this.keys.clear();this.runInput.reset();
   if(!this.active){if(wasLoading){this.sync();this.status('정지 · 움직임 탭으로 다시 조작');}return;}
-  this.active=false;this.lastTime=0;this.motion.freeze();this.motion=null;this.physics?.dispose();this.physics=null;$('interactSeat').hidden=true;$('interactLie').hidden=true;$('interactionTimeline').hidden=true;this.panel.querySelectorAll('[data-move]').forEach(b=>b.classList.remove('active'));
+  this.active=false;this.lastTime=0;this.motion.freeze();this.motion=null;this.clearPrepared();this.prepared=this.physics;this.physics=null;$('interactSeat').hidden=true;$('interactLie').hidden=true;$('interactionTimeline').hidden=true;this.panel.querySelectorAll('[data-move]').forEach(b=>b.classList.remove('active'));
   document.querySelector('.view-hint').textContent=this.previousHint;
   const e=this.e;e.gizmo.setMode('translate');e.gizmo.setAxis(null);e.gizmo.sync();e.controlsUI();
   if(this.changed){e.movementCommit=true;e.queueLive();if(flush)e.flush();}

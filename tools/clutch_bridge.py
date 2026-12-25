@@ -7,7 +7,7 @@ Runtime and MANO assets stay outside the distributable application.
 from pathlib import Path
 import json, os, re, sys, time
 
-INSTALL = Path(os.environ.get('CLUTCH_PATH', 'D:/_codex/CLUTCH'))
+INSTALL = Path(os.environ.get('CLUTCH_PATH', Path(__file__).resolve().parents[3] / 'CLUTCH'))
 
 def load_models():
     import torch

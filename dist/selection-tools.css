@@ -73,7 +73,15 @@ body #layerPanel #layerMenuButton,body #layerPanel #layerSearch,body #layerPanel
 #lightSphereToggle{position:static;width:32px;height:32px;padding:4px;z-index:6}
 #clothCelToggle{position:static;width:30px;height:32px;padding:3px;display:grid;place-items:center;color:#343a47}
 #clothCelToggle[aria-pressed=true]{background:#c2d4ed;box-shadow:inset 0 0 0 2px #42699d}
-#lightSpherePanel{position:absolute;top:46px;right:10px;width:188px;padding:10px;background:#d6d6d6;color:#232323;border:1px solid #5b5b5b;border-radius:3px;z-index:12;box-shadow:0 5px 14px #0005}
+#lightSpherePanel label{display:flex;align-items:center;gap:5px;font-size:12px;border-top:1px solid #aaa;padding-top:8px;margin-top:8px}
+#lightSpherePanel label input{flex:1;min-width:0;width:0;margin:0;accent-color:#496783}
+#lightSpherePanel label b{min-width:32px;text-align:right;font-variant-numeric:tabular-nums}
+#lightSpherePanel{position:absolute;top:46px;right:52px;width:min(188px,calc(100% - 58px));max-height:calc(100% - 52px);overflow:auto;padding:10px;background:#d6d6d6;color:#232323;border:1px solid #5b5b5b;border-radius:3px;z-index:12;box-shadow:0 5px 14px #0005}
+.light-details>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-size:12px;padding:5px 0;color:#385066}
+.light-details>summary::after{content:'+';font-size:16px;line-height:1}
+.light-details[open]>summary::after{content:'−'}
+#sceneLightingPanel{grid-column:1/-1;min-width:0;width:100%}
+#sceneLightingPanel fieldset{min-width:0}
 #lightSpherePanel[hidden]{display:none}#lightSpherePanel header{display:flex;align-items:center;justify-content:space-between}#lightSpherePanel canvas{display:block;margin:4px auto;cursor:grab;touch-action:none}#lightSpherePanel canvas:active{cursor:grabbing}#lightSpherePanel output,#lightSpherePanel small{display:block;text-align:center;font-size:11px;margin:4px 0;color:#232323}#sceneLightingPanel fieldset,#sceneAtmosphere{margin:10px 0;padding:8px;border:1px solid #979797}#sceneLightingPanel legend,#sceneAtmosphere legend{padding:0 4px;color:#232323}
 .layer-quick-controls{display:flex;align-items:center;gap:8px;padding:7px 5px;flex:0 0 auto;background:#d6d6d6;border-bottom:1px solid #979797}.layer-quick-controls label{display:flex;align-items:center;gap:4px;margin:0;min-width:0}.layer-quick-controls label:first-child{flex:1}.layer-quick-controls label:last-child{flex:1.1}.layer-quick-controls select{min-width:0;width:100%}.layer-quick-controls input{min-width:30px;width:100%}.layer-quick-controls output{min-width:33px;font-size:11px;font-variant-numeric:tabular-nums}.layer-list-scroll #layerRows{min-height:0;max-height:none;overflow:visible}#focusLineOptions label{display:block;margin:10px 0}#focusLineOptions label input{width:100%}#focusLineOptions p{font-size:12px;line-height:1.6}#focusLineOptions output{font-variant-numeric:tabular-nums}.tool-insertion-marker[hidden]{display:none!important}
 

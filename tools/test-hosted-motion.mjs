@@ -48,6 +48,17 @@ for(site of process.env.SCROLL_VERIFIED_SITE?[process.env.SCROLL_VERIFIED_SITE]:
  const {canChooseOutfit,casual}=await import(new URL('wardrobe-sets.js',site));
  for(const model of [undefined,'bodychan','bodychanFit','femaleA','d12Body','mixamo','custom-xyz'])assert(!canChooseOutfit(model));
  for(const model of ['maleA','bodykun','bodykunFit'])assert(canChooseOutfit(model));
+ const retired=['bodychanFit','femaleA','d12Body'];
+ for(const model of retired)assert(!Object.hasOwn(figureModels,model));
+ const savedWomen=['bodychan',...retired].map(model=>({...defaultPerson(model),outfit:{...casual}}));
+ const beforeWardrobe=requests.length;
+ await loadMannequin(savedWomen);
+ for(const person of savedWomen){
+  const restored=mannequin(person,0);
+  assert.ok(restored?.userData.motionRig);
+  assert(!restored.userData.outfit&&!restored.userData.updateFit);
+ }
+ assert(!requests.slice(beforeWardrobe).some(url=>/\/(?:md-d1[02]|female-denim|posefold)\/|bodychanFit\.json/.test(url)));
  // Reproduce a cached release calling into a second copy of the cloth module.
  const other=await import(new URL('posefold.js?second-release',site));
  const dressed={...defaultPerson('maleA'),outfit:{...casual}};

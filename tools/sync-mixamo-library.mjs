@@ -1,6 +1,7 @@
 // Convert the personal FBX collection to bounded, lazy-loaded animation samples.
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {registerHooks} from 'node:module';
 const root=new URL('../',import.meta.url);
@@ -9,7 +10,7 @@ globalThis.ProgressEvent=class{constructor(t,v){Object.assign(this,v);}};
 globalThis.self=globalThis;
 const {importFBX}=await import('../dist/pose-library-import.js');
 const {classifyMotion}=await import('../dist/pose-library-taxonomy.js');
-const source=resolve(process.argv[2]||'D:/_codex/mixamo pose');
+const source=resolve(process.argv[2]||fileURLToPath(new URL('../../mixamo pose/',root)));
 const library=new URL('local/pose-library/',root);
 let imported=0,skipped=0;const failed=[],metadata=new Map();
 async function collect(folder){const result=[];for(const item of await readdir(folder,{withFileTypes:true})){if(item.name==='_archives')continue;const path=join(folder,item.name);if(item.isDirectory())result.push(...await collect(path));else if(item.name==='mixamo-pack.json'){const data=JSON.parse(await readFile(path,'utf8'));for(const entry of data.entries)metadata.set(resolve(source,entry.file),entry);}else if(/\.fbx$/i.test(item.name))result.push(path);}return result;}

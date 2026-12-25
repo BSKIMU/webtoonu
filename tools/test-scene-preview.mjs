@@ -5,12 +5,13 @@ const {ScenePreview}=await import('../dist/scene-preview.js');
 const {captureSceneLayers}=await import('../dist/scene-capture.js');
 const {Color,Group}=await import('three');
 for(const [ink,only,want] of [[true,false,'color+ink'],[false,false,'color'],[true,true,'+ink']]){
- let pixels='';
+ let pixels='',renders=0;
  const renderer={domElement:{},getClearColor:()=>new Color(),getClearAlpha:()=>1,setClearColor(){},
-  render(){pixels='color';},clear(color,depth){assert.equal(depth,false);pixels='';}};
+  render(){renders++;pixels='color';},clear(color,depth){assert.equal(depth,false);pixels='';}};
  const scene={renderer,state:{asset:'school',backgroundInk:ink,inkOnly:only},scene:{},environment:new Group(),figures:new Group(),grid:{},gizmo:{helper:{}},
   previewLoop:{outline:{paintBackground(){pixels+='+ink';}}}};
- captureSceneLayers(scene,kind=>{if(kind==='background')assert.equal(pixels,want);});
+ captureSceneLayers(scene,kind=>assert.equal(pixels,kind==='background'?want:''));
+ assert.equal(renders,1,'Empty guide clears the old person without rendering the set again');
 }
 
 let maximized=true,fullscreen=false,captures=0,paints=0,ticks=0,lastPaintInteractive,lastCaptureInteractive;
@@ -46,12 +47,17 @@ assert(editor.previewDirty);
 editor.movement.figure.userData.foldPhase=[{name:'idle',k:1}];
 loop.draw(7600);
 assert.equal(captures,before+2,'Landing restores live cut capture');
-editor.isOpen=false;assert.equal(loop.draw(7000),false);assert.equal(info.autoReset,true);
+editor.movement.active=false;editor.previewDirty=true;editor.controls.update=()=>true;
+const beforeOrbit=captures;
+assert(loop.draw(8000));assert.equal(captures,beforeOrbit);
+editor.controls.update=()=>false;
+assert.equal(loop.draw(8016),false);assert.equal(captures,beforeOrbit+1);
+editor.isOpen=false;assert.equal(loop.draw(8100),false);assert.equal(info.autoReset,true);
 console.log('PASS: display-cadence motion, hidden/fullscreen capture suppression, dock refresh, idle sleep and pending sky');
 
 const T=await import('three');globalThis.devicePixelRatio=2;
 let ratio=1,resizes=0;const shadowFrames=[],qualities=[];
-const renderEditor={scene:new T.Scene(),camera:new T.PerspectiveCamera(),figures:new T.Group(),sun:new T.DirectionalLight(),renderer:{getPixelRatio:()=>ratio,setPixelRatio(v){ratio=v;resizes++;},shadowMap:{autoUpdate:true}}};
+const renderEditor={state:{asset:'local-seodam-station-r15',inkOnly:false,backgroundInk:true},scene:new T.Scene(),camera:new T.PerspectiveCamera(),figures:new T.Group(),sun:new T.DirectionalLight(),renderer:{getPixelRatio:()=>ratio,setPixelRatio(v){ratio=v;resizes++;},shadowMap:{autoUpdate:true}}};
 renderEditor.sun.shadow.map={width:512,height:512,dispose(){}};
 let inkFrames=0;
 const budget=Object.assign(Object.create(ScenePreview.prototype),{editor:renderEditor,light:true,shading:{paint(options){shadowFrames.push(renderEditor.renderer.shadowMap.autoUpdate);qualities.push(options.interactive);}},outline:{paintBackground(){inkFrames++;},paint(){}}});
@@ -60,6 +66,11 @@ assert.equal(inkFrames,12,'Background ink stays visible during navigation');
 assert.equal(shadowFrames.filter(Boolean).length,2,'Shadows refresh at 10 Hz while animation renders at 60 Hz');
 assert.equal(ratio,.75);assert.equal(resizes,1,'No per-frame drawing buffer reallocation');
 assert(qualities.every(Boolean));assert.equal(renderEditor.renderer.shadowMap.autoUpdate,true,'Global renderer state is restored');
+renderEditor.sun.castShadow=true;
+renderEditor.sun.shadow.camera.position.copy(renderEditor.sun.position);
+budget.paint(true,205,true);assert.equal(shadowFrames.at(-1),false,'Fixed sun can reuse its map during orbit');
+renderEditor.sun.position.x++;
+budget.paint(true,208,true);assert.equal(shadowFrames.at(-1),true,'Changed light returns to normal shadow cadence');
 budget.paint(false,210);assert.equal(ratio,1);assert.equal(qualities.at(-1),false);assert.equal(shadowFrames.at(-1),true);assert.equal(renderEditor.sun.shadow.mapSize.x,2048);
 budget.light=false;budget.paint(true,220);assert.equal(ratio,1.5);assert.equal(qualities.at(-1),false);
 budget.light=true;renderEditor.sun.shadow.map={width:512,height:512,dispose(){}};budget.shading.paint=()=>{throw Error('render failed');};

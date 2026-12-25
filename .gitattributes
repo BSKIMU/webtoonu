@@ -6,6 +6,7 @@
 *.yml text eol=lf
 *.md text eol=lf
 *.glb binary
+*.glb.gz binary
 *.fbx binary
 *.ttf binary
 *.woff2 binary

@@ -133,7 +133,7 @@ export function twoTone(material,direction,folds=false,panel=false,head=false,ge
 function scenePalette(e){
  const s=e.state.look,p=e.celPalette??={lit:new Color(),shade:new Color()};
  const ambient=e.ambient,key=e.sun;
- const sky=s.hdriNatural!==false&&s.skyPreset?.startsWith('hdri-')&&e.hdriLighting;
+ const sky=ambient.intensity===0&&s.hdriNatural!==false&&s.skyPreset?.startsWith('hdri-')&&e.hdriLighting;
  const bounce=ambient.color.clone().lerp(ambient.groundColor,.36);
  const daylight=sky?e.fillLight.color:ambient.color;
  const strength=sky?.mean!=null?Math.min(1.3,sky.mean*(s.hdriLight??1))*.26:

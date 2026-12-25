@@ -18,4 +18,7 @@ const world=()=>{paints++;assert(camera.layers.test(body.layers));assert(!camera
 paintWithOverlays(editor,world);assert.equal(paints,1);
 function restored(){assert.deepEqual([camera,body,marker,gizmo,arrow,shot].map(o=>o.layers.mask),masks);assert.equal(scene.background,savedBackground);assert.equal(scene.fog,savedFog);assert.equal(r.toneMapping,T.ACESFilmicToneMapping);assert(r.autoClear&&r.shadowMap.autoUpdate);}
 restored();assert.throws(()=>paintWithOverlays(editor,()=>{throw Error('render failure');}));restored();
+gizmo.visible=shot.visible=marker.visible=false;
+r.render=()=>assert.fail('Hidden helpers need no second scene pass');
+paintWithOverlays(editor,()=>paints++);restored();assert.equal(paints,2);
 console.log('PASS: joint/XYZ/camera helpers excluded from world effects; unlit overlay and render/picking state restored even on failure');

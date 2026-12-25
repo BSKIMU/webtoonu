@@ -12,7 +12,7 @@ BACKGROUND_PRESETS['tea-time.glb']={'id':'local-tea-time','name':'Tea Time · �
 BACKGROUND_PRESETS['hotel608-r7-fine.glb']={'id':'local-hotel608-r7','name':'호텔 608 · 객실과 욕실','meshes':240,'scale':1,'version':7,'path':ROOT/'output'/'five'/'hotel608-r7-fine.glb'}
 BACKGROUND_PRESETS['miyaso-school.glb']={'id':'local-miyaso-school','name':'미야소고등학교 · 2학년 5반 · 복도 · 계단','meshes':779,'scale':1,'version':3,'path':ROOT/'school'/'v3-center'/'Miyaso-School.glb'}
 POSE_ASSETS={name:ROOT/'local'/'pose-lab'/name for name in ['walk-reference.fbx','jump-reference.glb','motion-clips/idle.json','motion-clips/stop.json','motion-clips/run.json','motion-clips/leap.json','motion-clips/leapMirror.json']}
-BLENDER=next((p for p in [os.environ.get('BLENDER_PATH',''),r'E:\_codex\#3d\local\runtime\blender-4.5.9-windows-x64\blender.exe',r'C:\Program Files\Blender Foundation\Blender 3.4\blender.exe'] if p and Path(p).is_file()),None)
+BLENDER=next((p for p in [os.environ.get('BLENDER_PATH',''),str(ROOT.parents[1]/'#3d/local/runtime/blender-4.5.9-windows-x64/blender.exe'),r'C:\Program Files\Blender Foundation\Blender 3.4\blender.exe'] if p and Path(p).is_file()),None)
 lock=threading.Lock()
 class StudioHTTPServer(ThreadingHTTPServer):
     # Module loading opens many short-lived connections; the default backlog of
@@ -56,6 +56,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(200);self.send_header('Content-Type',content_type);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-cache');self.end_headers();self.wfile.write(data)
     def do_POST(self):
         if not self.allowed(): return self.send_error(403)
+        if self.path.startswith('/api/model-export/'):
+            from model_export import convert
+            return convert(self,BLENDER,lock)
         if self.path.startswith('/api/character-library/'): return character_library_api.post(self,BLENDER)
         if self.path.startswith('/api/pose-library/'): return pose_library_api.post(self)
         if self.path=='/api/project-backup':

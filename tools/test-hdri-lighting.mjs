@@ -35,3 +35,25 @@ assert.deepEqual(lightState(),beforeQuality,'HDRI energy, color and wall/window 
 setShadowQuality(e);assert.deepEqual(lights.map(l=>l.shadow.mapSize.x),[2048,1024,1024]);assert.equal(disposed,6);
 allocate();setShadowQuality(e);assert.equal(disposed,6,'Repeated captures reuse full-quality shadow targets');
 console.log('PASS: interactive shadow budget, stable target reuse, full output restoration, unchanged lighting');
+
+const {modelDaylight}=await import('../dist/background-lighting.js');
+for(const id of ['local-miyaso-school','local-seoul-line02','local-su-store-r4','local-haeonnuri-r4']){
+ e.lightProfile=id;
+ const preset=modelDaylight(id);
+ const look={...settings,...preset};
+ applyLighting(e,look);
+ const key=e.sun.intensity,bounce=e.ambient.intensity;
+ assert(key>0&&bounce>0);
+ assert.equal(e.sun.castShadow,preset.shadows);
+ assert(!e.fillLight.castShadow&&!e.rimLight.castShadow);
+ const before=e.sun.position.clone();
+ e.camera.position.set(-5,1,-5);updateLightFrame(e,look);
+ assert(before.distanceTo(e.sun.position)<1e-6);
+ applyLighting(e,{...look,hdriLight:0});
+ assert.equal(e.scene.environmentIntensity,0);
+ assert.equal(e.sun.intensity,preset.shadows?0:key);
+ assert(e.ambient.intensity>0&&e.ambient.intensity<bounce);
+ applyLighting(e,{...look,hdriNatural:false,sun:2.7});
+ assert.equal(e.sun.intensity,2.7);
+}
+console.log('PASS: daylight response, camera independence, fluorescent key, manual adjustment');

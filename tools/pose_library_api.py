@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIBRARY = ROOT / 'local' / 'pose-library'
 INSTALL = Path(os.environ.get('KIMODO_PATH', 'E:/다운로드/kimodo.cpp'))
 JOB_LOCK = threading.Lock()
-MOTIONBRICKS = Path(os.environ.get('MOTIONBRICKS_PATH', 'E:/_codex/motionbricks'))
+MOTIONBRICKS = Path(os.environ.get('MOTIONBRICKS_PATH', ROOT.parents[1] / 'motionbricks'))
 CUDA_HOME = Path(os.environ.get('KIMODO_CUDA_HOME', Path(os.environ.get('LOCALAPPDATA', ''))/'ScrollStudio/kimodo-cuda'))
 
 def kimodo_cuda():

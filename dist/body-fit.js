@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {clothPositions,resolveContacts} from './posefold-contact.js';
 
-export const fittedBase={bodychanFit:'bodychan',bodykunFit:'bodykun'};
+export const fittedBase={bodykunFit:'bodykun'};
 export const bodyKey=key=>Object.hasOwn(fittedBase,key)?fittedBase[key]:key;
 const fits=new Map();
 export async function loadFit(key){
+ if(!Object.hasOwn(fittedBase,key))throw Error('Unsupported fit');
  if(fits.has(key))return;
  const r=await fetch(new URL('./assets/'+key+'.json',import.meta.url),{cache:'no-cache'});
  if(!r.ok)throw Error('Blender 피팅 파일을 찾지 못했습니다.');
@@ -27,7 +28,7 @@ export function bindFit(g,key,model,bones){
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.BufferAttribute(points.slice(),3));
  geometry.setIndex(indices);
- const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:key==='bodychanFit'?0xe1aca7:0x343539,roughness:.92,side:T.DoubleSide}));
+ const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x343539,roughness:.92,side:T.DoubleSide}));
  mesh.name='Blender · Crew';mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;
  g.add(mesh);
  const inverse=new T.Matrix4(),v=new T.Vector3();
