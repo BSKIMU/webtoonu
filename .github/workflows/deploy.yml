@@ -10,13 +10,15 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: false
+  # Normal pushes queue as before. An explicit retry can replace a stalled run.
+  cancel-in-progress: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, '[retry-pages]') }}
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        timeout-minutes: 5
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
