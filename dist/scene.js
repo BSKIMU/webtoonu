@@ -1,3 +1,4 @@
+import {tagLayout} from './scene-layout-export.js';
 import {setupProportions,referenceHeight} from './avatar-shape.js';
 import {setupSceneOrder} from './scene-order.js';
 import {syncCloth} from './cloth-cel.js';
@@ -105,14 +106,14 @@ export class SceneEditor{
   $('inkOnly').onchange=ev=>{this.state.inkOnly=ev.target.checked;if(ev.target.checked)this.state.backgroundInk=$('backgroundInk').checked=true;this.invalidate();this.queueLive();};
   $('scenePreset').onchange=e=>this.selectAsset(e.target.value).catch(err=>{$('liveStatus').textContent='배경 로드 실패: '+err.message;});
   const exportPanel=document.createElement('details');
-  exportPanel.innerHTML='<summary>3D 배경 내보내기</summary><label>범위<select id="exportScope"><option value="visible">현재 보이는 배경</option><option value="selection">선택한 물체·그룹</option><option value="original">불러온 원본 모델</option></select></label><label>파일 형식<select id="exportFormat"><option>GLB</option><option>FBX</option><option>BLEND</option><option value="OBJ">OBJ + MTL · ZIP</option><option>SKP</option></select></label><button type="button" class="full">3D 파일 저장</button><small role="status">인물과 선화 효과 제외 · GLB 외에는 로컬 변환</small>';
+  exportPanel.innerHTML='<summary>3D 배경 내보내기</summary><label>범위<select id="exportScope"><option value="visible">현재 보이는 배경</option><option value="selection">선택한 물체·그룹</option><option value="original">불러온 원본 모델</option></select></label><label>파일 형식<select id="modelExportFormat"><option>GLB</option><option>FBX</option><option value="BLEND" disabled>BLEND · 일시 중지</option><option value="OBJ">OBJ + MTL · ZIP</option><option>SKP</option></select></label><button type="button" class="full">3D 파일 저장</button><small role="status">기본 배경 SKP는 가구 배치를 반영합니다. 추가 소품·숨김·선택 내보내기는 GLB를 이용하세요.</small>';
   $('scenePreset').closest('label').after(exportPanel);
   const saveModel=exportPanel.querySelector('button'),status=exportPanel.querySelector('small');
   saveModel.onclick=async()=>{
    saveModel.disabled=true;status.textContent='배경 모델 준비 중…';
    try{
     const {saveBackground}=await import('./model-export.js');
-    await saveBackground(this,$('exportScope').value,$('exportFormat').value,status);
+    await saveBackground(this,$('exportScope').value,$('modelExportFormat').value,status);
    }catch(error){status.textContent=error.message;}
    finally{saveModel.disabled=false;}
   };
@@ -206,6 +207,7 @@ export class SceneEditor{
     const decoder=new DRACOLoader().setDecoderPath(new URL('./vendor/draco/',import.meta.url).href).setWorkerLimit(2);let gltf;
     try{gltf=await new GLTFLoader().setDRACOLoader(decoder).parseAsync(buf,'');}finally{decoder.dispose();}
     if(token!==this.rebuildToken){releaseObjects(gltf.scene,{source:true});return;}
+    tagLayout(gltf);
     source=gltf.scene;this.cache.set(a,{data:asset.data,scene:source});
    }
    if(token!==this.rebuildToken)return;

@@ -49,9 +49,12 @@ export async function backgroundGLB(editor,scope){
 
 export async function saveBackground(editor,scope,format,status){
  const name=editor.assets()[editor.state.asset]?.name||'배경';
- let blob=await backgroundGLB(editor,scope),ext=format.toLowerCase();
- if(ext!=='glb'){
-  if(!['localhost','127.0.0.1'].includes(location.hostname))throw Error('이 형식은 로컬 실행판에서 지원합니다.');
+ let ext=format.toLowerCase();
+ if(ext==='blend')throw Error('BLEND 내보내기는 현재 중지되어 있습니다.');
+ const skp=ext==='skp'&&await (await import('./skp-export.js')).skpBackground(editor,scope,status);
+ if(!skp&&ext!=='glb'&&!['localhost','127.0.0.1'].includes(location.hostname))throw Error('이 형식 또는 범위는 로컬 실행판에서 지원합니다.');
+ let blob=skp||await backgroundGLB(editor,scope);
+ if(!skp&&ext!=='glb'){
   status.textContent=format+' 변환 중…';
   const res=await fetch('/api/model-export/'+ext,{method:'POST',body:blob,headers:{'Content-Type':'model/gltf-binary'}});
   if(!res.ok)throw Error(res.status===404?'로컬 웹툰 서버를 다시 시작하세요.':await res.text());
@@ -62,5 +65,5 @@ export async function saveBackground(editor,scope,format,status){
  link.href=URL.createObjectURL(blob);
  link.download=name.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
- status.textContent='다운로드 요청 완료 · '+link.download;
+ status.textContent=(skp?'SKP 다운로드 요청 · ':'다운로드 요청 완료 · ')+link.download;
 }
